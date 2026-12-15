@@ -1,0 +1,44 @@
+{
+  "name": "meridian",
+  "private": true,
+  "version": "0.1.0",
+  "description": "A Web3 intelligence, productivity and discovery hub. Base first, built for several chains.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "oxlint --type-aware src scripts --fix; s=$?; oxlint --fix .; exit $((s>0?s:$?))",
+    "typecheck": "tsc --noEmit",
+    "check": "bash scripts/check.sh",
+    "check:api": "bun run ./scripts/check-api-imports.ts",
+    "check:i18n": "bun run ./scripts/check-translations.ts"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "^5.62.7",
+    "clsx": "^2.1.1",
+    "connectkit": "^1.9.2",
+    "lucide-react": "^0.468.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "sonner": "^1.7.1",
+    "viem": "2.57.5",
+    "wagmi": "^2.19.5"
+  },
+  "overrides": {
+    "viem": "2.57.5"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "^10.4.20",
+    "oxlint": "1.91.0",
+    "oxlint-tsgolint": "7.0.2005",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.17",
+    "typescript": "~7.0.2",
+    "vite": "^6.0.5"
+  }
+}
