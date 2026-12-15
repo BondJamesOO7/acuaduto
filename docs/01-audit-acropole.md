@@ -116,3 +116,17 @@ Legend: **A** reuse as is, **B** reuse with changes, **C** remove or replace, **
 - **Provider terms.** CoinGecko, DefiLlama and Zerion have limits and terms. Keys must be requested one by one.
 - **Mainnet.** The first version is testnet only (Base Sepolia). Real value changes the review needed.
 - **AI.** Any assistant must run on the server and see only data the user chose to share.
+
+## 7. Result of the preparation
+
+| Check | Acropole | New base |
+|---|---|---|
+| Lines of code (src, server, api) | about 18,000 | about 1,600 |
+| Runtime dependencies | 20 | 9 |
+| `bun audit` advisories | 47 (1 critical, 25 high) | 5 (3 high, 2 moderate), all transitive |
+| Lint, typecheck, API import check, translation check, build | passing | passing |
+| Serverless routes | 7 | 2 (`health`, `assistant`) |
+| Contracts, keys that sign, cron jobs | yes | none |
+
+The remaining advisories come through the wallet connection libraries (WalletConnect and its `ws` dependency) and should be
+re-checked when those packages are upgraded.
