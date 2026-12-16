@@ -48,3 +48,8 @@ export function chainByKey(key: string): ChainEntry | undefined {
 export function chainById(id: number | undefined): ChainEntry | undefined {
   return id === undefined ? undefined : CHAINS.find((c) => c.chain?.id === id)
 }
+
+/** The registry entry of an ACTIVE chain with this id. A planned chain is not "recognized": the app cannot read it yet. */
+export function activeChainById(id: number | undefined): ChainEntry | undefined {
+  return id === undefined ? undefined : CHAINS.find((c) => c.status === 'active' && c.chain?.id === id)
+}

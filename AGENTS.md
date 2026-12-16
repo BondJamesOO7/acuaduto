@@ -1,6 +1,6 @@
 # Project memory
 
-Meridian: Web3 intelligence, productivity and discovery hub (working name). Base first, multichain ready. Foundation only.
+Meridian: Web3 intelligence, productivity and discovery hub (working name). Base first, multichain ready. Wallet Intelligence V1 is built (Dashboard and Wallets show real Base Sepolia data); the other modules are placeholders.
 
 ## Hard rules
 - Read only. No transactions, contracts, tokens or payments. No private key on the server.
@@ -10,11 +10,14 @@ Meridian: Web3 intelligence, productivity and discovery hub (working name). Base
 
 ## Layout
 `src/app` shell, `src/features/*` modules, `src/services` data access, `src/data` types and storage, `src/chains` registry,
-`src/ai` assistant contract, `src/ui` design system, `src/lib` helpers, `src/config` env and wallet, `server` + `api` backend.
+`src/ai` assistant contract, `src/ui` design system, `src/lib` helpers, `src/config` env and wallet, `src/shared` code used by browser and server, `server` + `api` backend (`server/engine` is the Data Engine), `tests`.
+Details of the wallet data layer: `docs/03-wallet-intelligence-v1.md`.
 
 ## Habits
 - Texts are written in English inside `t('...')` or `T('...')` and translated for pt and es (`bun run check:i18n`).
-- `bun run check` (lint + typecheck), `bun run check:api` and `bun run build` before every commit.
+- `bun run check` (lint, typecheck and tests), `bun run check:api`, `bun run check:i18n` and `bun run build` before every commit. `bun run lint` never writes files; `bun run lint:fix` does.
+- No blockchain or provider call in a React component: component, hook, `src/services`, Meridian API, `server/engine`, provider adapter.
+- Raw amounts are digit strings and `bigint`, never floats. No prices for testnet assets.
 - Only `src/config/env.ts` reads `import.meta.env`. Server code reads `process.env`.
 - Serverless code never imports from the `@/` alias (`check:api` enforces it).
 

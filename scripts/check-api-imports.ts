@@ -30,7 +30,10 @@ function visit(file: string) {
   }
 }
 
-for (const name of readdirSync('api')) if (name.endsWith('.ts')) visit(join('api', name))
+function entries(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? entries(join(dir, e.name)) : e.name.endsWith('.ts') ? [join(dir, e.name)] : []))
+}
+for (const file of entries('api')) visit(file)
 
 if (problems.length > 0) {
   console.error(problems.join('\n'))

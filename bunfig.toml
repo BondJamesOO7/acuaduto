@@ -1,0 +1,3 @@
+[test]
+# Browser globals the tests need (localStorage, document). Tests never call a live service.
+preload = ["./tests/setup.ts"]

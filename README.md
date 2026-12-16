@@ -6,9 +6,10 @@ chains.
 
 > Meridian is a working name. It lives in `src/config/brand.ts` and `index.html`.
 
-**Status: foundation.** This repository is a prepared base, not the product. The shell, the wallet connection, the chain
-registry, the design system, the translations and the AI contract are in place. The modules show what they will do and are
-marked "Not built yet". Nothing here sends transactions, and there are no contracts or tokens.
+**Status: Wallet Intelligence V1.** A connected wallet shows its real Base Sepolia data: native ETH balance, ERC-20 tokens
+and recent activity, on the Dashboard and Wallets pages, with real URLs. Projects, Alerts, Discover and the AI assistant are
+still placeholders marked "Not built yet". Everything is read only: nothing here signs or sends a transaction, and there are
+no contracts, tokens or prices (Base Sepolia assets have no market value).
 
 ## Stack
 
@@ -22,25 +23,28 @@ Prerequisites: [Bun](https://bun.sh) (see `.bun-version`).
 ```bash
 bun install
 cp .env.example .env     # optional: every variable has a safe default
-bun run dev              # http://localhost:5173
+bun run dev              # http://localhost:5173 (the API functions run inside the dev server)
 ```
 
 | Command | What it does |
 |---|---|
 | `bun run dev` | Starts the frontend |
 | `bun run build` | Production build into `dist/` |
-| `bun run check` | Lint and typecheck |
+| `bun run test` | Automated tests (mocked providers, no network) |
+| `bun run lint` | Lint, read only (`bun run lint:fix` fixes files) |
+| `bun run check` | Lint, typecheck and tests |
 | `bun run check:api` | Makes sure the serverless functions only import server safe code |
 | `bun run check:i18n` | Makes sure every text is translated for the required languages (pt, es) |
 
-The serverless functions in `api/` are not served by `bun run dev`. Set `VITE_API_BASE_URL` to a deployment, or run them
-with your host's own dev tool.
+The serverless functions in `api/` are served by `bun run dev` itself (`scripts/dev-api.ts`, development only). Wallet data
+comes from the Base Sepolia RPC and from Blockscout's public API; no account or key is needed.
 
 ## Environment variables
 
-Listed with their purpose in `.env.example`. Public ones start with `VITE_`: `VITE_APP_NAME`, `VITE_RPC_URL_BASE_SEPOLIA`,
-`VITE_API_BASE_URL`. Server only: `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` (or `KV_REST_API_URL`,
-`KV_REST_API_TOKEN`), `AI_PROVIDER`, `AI_API_KEY`. Never commit a `.env` file.
+All optional, listed with their purpose in `.env.example`. Public ones start with `VITE_`: `VITE_APP_NAME`,
+`VITE_RPC_URL_BASE_SEPOLIA`, `VITE_API_BASE_URL`. Server only: `BASE_SEPOLIA_RPC_URL`, `BLOCKSCOUT_ENABLED`,
+`BLOCKSCOUT_API_KEY`, `WALLET_RATE_LIMIT_PER_MINUTE`, `PROVIDER_TIMEOUT_MS`. `UPSTASH_*`, `AI_PROVIDER` and `AI_API_KEY` are
+reserved and not read yet. Never commit a `.env` file.
 
 ## Structure
 
@@ -49,15 +53,18 @@ src/app         shell and navigation
 src/features    one folder per module (dashboard, wallets, projects, alerts, discover, assistant)
 src/services    typed data access (frontend)
 src/data        product types and browser storage
+src/shared      code used by both browser and server (addresses, exact amounts, API response types)
 src/chains      registry of networks (Base Sepolia active)
 src/ai          assistant contract and providers
 src/ui          design system pieces
 src/lib         i18n, theme, time, wallet helpers
 src/config      env, brand, wallet config
-server, api     serverless backend
-docs            audit of the source project and the architecture
+server, api     serverless backend (server/engine is the Data Engine, api/wallet the endpoints)
+tests           automated tests
+docs            audits, architecture and the wallet intelligence design
 ```
 
+How the wallet data works, the API, the providers and their verified limits: [docs/03-wallet-intelligence-v1.md](docs/03-wallet-intelligence-v1.md).
 More in [docs/02-architecture.md](docs/02-architecture.md). Where the code came from and what was left behind is in
 [docs/01-audit-acropole.md](docs/01-audit-acropole.md).
 

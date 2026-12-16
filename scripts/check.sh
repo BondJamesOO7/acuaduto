@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sequential lint + typecheck with a hard per-step timeout.
+# Sequential lint + typecheck + tests with a hard per-step timeout. Nothing here writes to the source files (use `bun run lint:fix` for that).
 #
 # Sequential on purpose: one agent round trip instead of two, and each step
 # still gets the sandbox's full CPU rather than splitting it with the other.
@@ -52,5 +52,6 @@ run_step() {
 
 run_step lint bun run lint
 run_step typecheck bun run typecheck
+run_step test bun run test
 
 exit "${fail}"

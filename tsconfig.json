@@ -24,6 +24,6 @@
       "viem/_types/*": ["./node_modules/viem/_types/*"]
     }
   },
-  "include": ["src", "scripts", "server", "api"]
+  "include": ["src", "scripts", "server", "api", "tests"]
 }
 
