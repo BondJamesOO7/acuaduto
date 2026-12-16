@@ -1,22 +1,26 @@
 import { ConnectKitButton } from 'connectkit'
+import { Loader2, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 import { useSwitchChain } from 'wagmi'
 import { Link } from '@/app/router'
+import { ActivityCard } from '@/features/wallets/ActivityCard'
+import { useFormatters } from '@/features/wallets/format'
+import { DataNotices } from '@/features/wallets/WalletView'
+import { SectionProblem } from '@/features/wallets/parts'
+import { DisconnectedState, ErrorState, LoadingState, TestnetNote, UnsupportedNetworkState } from '@/features/wallets/StateViews'
+import { useWalletOverview } from '@/features/wallets/useWalletOverview'
 import { shortAddress } from '@/shared/address'
 import { SUPPORTED_CHAIN } from '@/shared/wallet'
 import { Card } from '@/ui/Card'
-import { useFormatters } from '@/features/wallets/format'
-import { ActivityCard } from '@/features/wallets/Sections'
-import { DisconnectedState, ErrorState, LoadingState, TestnetNote, UnsupportedNetworkState } from '@/features/wallets/StateViews'
-import { failedSections } from '@/features/wallets/state'
-import { useWalletOverview } from '@/features/wallets/useWalletOverview'
-import { ComingSoon } from '@/ui/ComingSoon'
 
-/** The dashboard: a short summary of the connected wallet, with a link to the full Wallets page. */
+/**
+ * The dashboard: a short summary of the connected wallet, built from the same reading as the Wallets page (one query, so the
+ * numbers cannot differ), with links to the full detail and the full history.
+ */
 export function Dashboard() {
   const f = useFormatters()
   const t = f.t
-  const { state, refresh, tokens, activity } = useWalletOverview()
+  const { state, refresh, refreshError, tokens, activity } = useWalletOverview()
   const { switchChain, isPending } = useSwitchChain()
   const [switchFailed, setSwitchFailed] = useState(false)
 
@@ -40,6 +44,13 @@ export function Dashboard() {
       {state.kind === 'ready' && (
         <>
           <Card>
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <p className="text-sm font-semibold" style={{ color: 'var(--ink)' }}>{t('Your wallet')}</p>
+              <button type="button" onClick={() => void refresh()} disabled={state.refreshing} aria-busy={state.refreshing} className="glass-inner flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold disabled:opacity-60" style={{ color: 'var(--ink)' }}>
+                {state.refreshing ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <RefreshCw className="size-4" aria-hidden="true" />}
+                {state.refreshing ? t('Refreshing...') : t('Refresh')}
+              </button>
+            </div>
             <dl className="grid gap-4 text-sm sm:grid-cols-3">
               <div>
                 <dt className="text-xs" style={{ color: 'var(--subtle)' }}>{t('Wallet')}</dt>
@@ -48,38 +59,39 @@ export function Dashboard() {
               </div>
               <div>
                 <dt className="text-xs" style={{ color: 'var(--subtle)' }}>{t('Native balance')}</dt>
-                <dd className="font-semibold tabular-nums">
+                <dd className="font-semibold tabular-nums" title={state.overview.nativeBalance.status === 'ok' ? `${state.overview.nativeBalance.data.formatted} ETH` : undefined}>
                   {state.overview.nativeBalance.status === 'ok' ? `${f.amount(state.overview.nativeBalance.data.raw, 18, 6)} ETH` : t('Unavailable')}
                 </dd>
               </div>
               <div>
                 <dt className="text-xs" style={{ color: 'var(--subtle)' }}>{t('Tokens found')}</dt>
-                <dd className="font-semibold tabular-nums">
-                  {state.overview.tokens.status === 'ok' ? `${tokens.items.length}${tokens.hasMore ? '+' : ''}` : t('Unavailable')}
-                </dd>
+                <dd className="font-semibold tabular-nums">{state.overview.tokens.status === 'ok' ? `${tokens.items.length}${tokens.hasMore ? '+' : ''}` : t('Unavailable')}</dd>
               </div>
             </dl>
-            {failedSections(state.overview).length > 0 && (
-              <p role="status" className="mt-3 text-xs" style={{ color: 'var(--muted)' }}>
-                {t('Some data could not be loaded. Open the Wallets page for details.')}
-              </p>
-            )}
+            <p className="mt-3 text-xs" style={{ color: 'var(--subtle)' }}>
+              <Link to="/wallets" className="font-semibold underline-offset-2 hover:underline" style={{ color: 'var(--accent)' }}>{t('See all wallet details')}</Link>
+            </p>
           </Card>
 
-          <ActivityCard section={state.overview.activity} items={activity.items} hasMore={false} loadingMore={false} onLoadMore={() => undefined} limit={5} />
+          <DataNotices overview={state.overview} stale={state.stale} refreshError={refreshError} />
 
-          <Link to="/wallets" className="glass-inner flex min-h-11 items-center justify-center rounded-2xl text-sm font-semibold" style={{ color: 'var(--ink)' }}>
-            {t('See all wallet details')}
+          {state.overview.activity.status === 'error' ? (
+            <Card title={t('Recent activity')}>
+              <SectionProblem error={state.overview.activity.error} />
+            </Card>
+          ) : (
+            <ActivityCard key={state.overview.address} section={state.overview.activity} items={activity.items} hasMore={false} loadingMore={false} onLoadMore={() => undefined} limit={5} />
+          )}
+          <Link to="/wallets#activity" className="glass-inner flex min-h-11 items-center justify-center rounded-2xl text-sm font-semibold" style={{ color: 'var(--ink)' }}>
+            {t('View full activity history')}
           </Link>
           <TestnetNote />
         </>
       )}
 
-      <ComingSoon
-        title={t('Your Web3 dashboard')}
-        description={t('One screen for what you follow: balances, activity, alerts and opportunities.')}
-        planned={[t('Alerts that need your attention'), t('Followed wallets and projects')]}
-      />
+      <Card title={t('Not available yet')}>
+        <p className="text-sm" style={{ color: 'var(--muted)' }}>{t('Followed wallets, alerts, discovery and the assistant are planned. They do nothing today.')}</p>
+      </Card>
     </section>
   )
 }

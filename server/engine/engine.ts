@@ -31,7 +31,7 @@ export function createWalletEngine(deps: EngineDeps) {
   async function section<T>(source: SourceId, key: string, ttlMs: number, refresh: boolean | undefined, load: () => Promise<T>): Promise<Section<T>> {
     const result = await cache.getOrLoad(key, { ttlMs, errorTtlMs: TTL.errorMs, refresh, minRefreshMs: TTL.minRefreshMs }, load)
     const fetchedAt = new Date(result.at).toISOString()
-    if (result.ok) return { status: 'ok', source, fetchedAt, cached: result.cached, data: result.value as T }
+    if (result.ok) return { status: 'ok', source, fetchedAt, cached: result.cached, data: result.value as T, ...(result.staleError !== undefined ? { stale: toSectionError(result.staleError) } : {}) }
     return { status: 'error', source, fetchedAt, cached: result.cached, error: toSectionError(result.error) }
   }
 

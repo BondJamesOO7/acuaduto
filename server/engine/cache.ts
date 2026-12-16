@@ -5,13 +5,21 @@
  * Limit: serverless functions keep this memory only while an instance is warm, and every instance has its own copy. It
  * lowers repeated calls, it does not guarantee them. A shared cache would need a store, which is not part of this version.
  */
-export type CacheResult<T> = { ok: true; value: T; cached: boolean; at: number } | { ok: false; error: unknown; cached: boolean; at: number }
+export type CacheResult<T> =
+  | { ok: true; value: T; cached: boolean; at: number; /** Set when the latest update failed and `value` is the last good reading (at the time `at`). */ staleError?: unknown }
+  | { ok: false; error: unknown; cached: boolean; at: number }
 
 interface Entry<T> {
   at: number
   expires: number
   outcome: { ok: true; value: T } | { ok: false; error: unknown }
+  /** The last successful reading, kept so a failed update does not erase valid data. */
+  lastGood?: { value: T; at: number }
+  staleError?: unknown
 }
+
+/** A last good reading older than this is no longer shown when an update fails. */
+export const MAX_STALE_MS = 10 * 60_000
 
 export interface LoadOptions {
   ttlMs: number
@@ -44,7 +52,7 @@ export class TtlCache<T> {
     const hit = this.entries.get(key)
     if (hit && hit.expires > now) {
       const tooYoungToRefresh = now - hit.at < (options.minRefreshMs ?? 5000)
-      if (!options.refresh || tooYoungToRefresh) return { ...hit.outcome, cached: true, at: hit.at }
+      if (!options.refresh || tooYoungToRefresh) return { ...hit.outcome, cached: true, at: hit.at, ...(hit.staleError !== undefined ? { staleError: hit.staleError } : {}) }
     }
     const running = this.inflight.get(key)
     if (running) return running
@@ -53,9 +61,15 @@ export class TtlCache<T> {
       const at = this.now()
       try {
         const value = await loader()
-        this.store(key, { at, expires: at + options.ttlMs, outcome: { ok: true, value } })
+        this.store(key, { at, expires: at + options.ttlMs, outcome: { ok: true, value }, lastGood: { value, at } })
         return { ok: true, value, cached: false, at }
       } catch (error) {
+        // A failed update keeps the last good reading (for a limited time) instead of replacing it with an error.
+        const good = this.entries.get(key)?.lastGood
+        if (good && at - good.at <= MAX_STALE_MS) {
+          this.store(key, { at: good.at, expires: at + options.errorTtlMs, outcome: { ok: true, value: good.value }, lastGood: good, staleError: error })
+          return { ok: true, value: good.value, cached: true, at: good.at, staleError: error }
+        }
         this.store(key, { at, expires: at + options.errorTtlMs, outcome: { ok: false, error } })
         return { ok: false, error, cached: false, at }
       } finally {

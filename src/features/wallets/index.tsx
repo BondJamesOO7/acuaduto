@@ -10,7 +10,7 @@ import { useWalletOverview } from './useWalletOverview'
 /** The Wallets page: the connected wallet's real data on Base Sepolia, in whatever state it is. */
 export function Wallets() {
   const t = useT()
-  const { state, refresh, tokens, activity, moreError } = useWalletOverview()
+  const { state, refresh, refreshError, tokens, activity, moreError } = useWalletOverview()
   const { switchChain, isPending } = useSwitchChain()
   const [switchFailed, setSwitchFailed] = useState(false)
 
@@ -29,7 +29,7 @@ export function Wallets() {
       )}
       {state.kind === 'loading' && <LoadingState />}
       {state.kind === 'error' && <ErrorState code={state.code} onRetry={() => void refresh()} />}
-      {state.kind === 'ready' && <WalletView overview={state.overview} refreshing={state.refreshing} onRefresh={() => void refresh()} tokens={tokens} activity={activity} moreError={moreError} />}
+      {state.kind === 'ready' && <WalletView overview={state.overview} refreshing={state.refreshing} stale={state.stale} refreshError={refreshError} onRefresh={() => void refresh()} tokens={tokens} activity={activity} moreError={moreError} />}
     </section>
   )
 }

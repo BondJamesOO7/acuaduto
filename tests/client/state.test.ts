@@ -36,12 +36,12 @@ describe('deriveViewState', () => {
   })
   test('data is ready, and a background refetch is "refreshing", not "loading"', () => {
     const data = overview()
-    expect(deriveViewState({ network: 'supported', query: { ...idle, isPending: false, data } })).toEqual({ kind: 'ready', overview: data, refreshing: false })
+    expect(deriveViewState({ network: 'supported', query: { ...idle, isPending: false, data } })).toEqual({ kind: 'ready', overview: data, refreshing: false, stale: false })
     expect(deriveViewState({ network: 'supported', query: { ...idle, isPending: false, isFetching: true, data } })).toMatchObject({ kind: 'ready', refreshing: true })
   })
-  test('old data is kept on screen when a refresh fails', () => {
+  test('old data is kept on screen when a refresh fails, and is marked as possibly out of date', () => {
     const data = overview()
-    expect(deriveViewState({ network: 'supported', query: { ...idle, isPending: false, isError: true, data, error: new Error('x') } }).kind).toBe('ready')
+    expect(deriveViewState({ network: 'supported', query: { ...idle, isPending: false, isError: true, data, error: new Error('x') } })).toMatchObject({ kind: 'ready', stale: true, overview: data })
   })
 })
 

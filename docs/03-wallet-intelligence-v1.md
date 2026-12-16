@@ -260,7 +260,7 @@ without a wallet, call the API directly, for example `curl "http://localhost:517
 
 ## 9. Tests
 
-183 tests in 10 files, all with mocked providers and no network:
+249 tests in 13 files (183 from V1, 66 added by the evolution in section 13), all with mocked providers and no network:
 
 | Area | File |
 |---|---|
@@ -316,3 +316,122 @@ refused with 400, 400, 400, 400 and 405. A repeated request was served from the 
 - **Looking up any address, followed wallets, alerts:** the endpoints already take an address; the UI hook takes it from
   the connected wallet today.
 - **The AI assistant:** the normalized sections carry `source` and `fetchedAt`, which is what an AI context builder needs.
+
+
+## 13. Evolution: Activity Intelligence, token quality, Dashboard and Wallets
+
+This section describes what was added on top of V1. Everything in sections 1 to 12 still applies.
+
+### 13.1 Facts and interpretations are kept apart
+
+| Layer | Where | What it holds |
+|---|---|---|
+| Facts from the indexer | `ActivityItem` (`src/shared/wallet.ts`), built in `server/engine/normalize/` | hash, log index, block, block time, from, to, value, token, method name, status, decoded approve input |
+| Interpretation | `src/shared/interpret.ts` (pure, no network) | one `ActivityType` per row, the `basis` it rests on, and `inferred: true` when it rests on a method name |
+
+`interpretActivity` returns:
+
+| Type | When | Inferred? |
+|---|---|---|
+| Sent / Received / Sent to self | the indexer reports a native value or an ERC-20 transfer event, and the wallet is the sender, the recipient or both | No: it follows from the addresses |
+| Token approval | contract call whose decoded method name is exactly `approve` | Yes, by method name |
+| Bet | contract call whose method name is exactly `bet` | Yes, by method name |
+| Market creation | contract call whose method name is exactly `createMarket` | Yes, by method name |
+| Contract interaction | any other contract call, with or without a decoded method | No: nothing more is claimed |
+| Created a contract | the indexer marks a contract creation | No |
+| Unidentified activity | not enough data (unknown kind, or a transfer the wallet is not part of) | n/a |
+
+The names `bet` and `createMarket` come from the Acropole contract ABI (read only). Matching is exact and case sensitive
+(`Bet`, `placeBet`, `createmarket` are plain contract interactions). Meridian does not read or verify the contract, so any
+contract that exposes one of these names is read the same way; the row details say exactly that. A call named `transfer`
+with no transfer event is a contract interaction, never a transfer.
+
+**Approvals.** On real Base Sepolia data the same name `approve` is used by ERC-20 tokens (spender, amount) and by NFTs
+(`approve(address to, uint256 tokenId)`). So the row is labelled only "Token approval". Its details show the spender and
+either the amount in raw units ("Unlimited (maximum value)" when it equals the maximum uint256) or the token id, depending
+on the decoded parameter name. Nothing is read when the input was not decoded as `approve(address,uint256)`.
+
+### 13.2 Status
+
+Shown exactly as the indexer reports it: Completed (`ok`), Failed (`error`), Pending (no status and no block), Status
+unknown (hidden in the row). There is no "Rejected" anywhere: a transaction that is absent from the history, or that failed,
+is not called rejected, because the indexer has no evidence of a wallet rejection. A failed transaction shows the
+indexer's own reason (`result`) in the details when it is more than the placeholder `awaiting_internal_transactions`
+(seen on real failed transactions).
+
+A token transfer row has no status of its own in the indexer. If its transaction row is on the same page, it takes that
+status (`statusBasis: "indexer"`). Otherwise it is shown as Completed with `statusBasis: "event"`, and the details say that
+this is deduced because transfer events are only recorded for transactions that succeeded.
+
+### 13.3 Rows, events and transactions
+
+One transaction can produce several rows. A plain call to a token contract (the transaction goes to the token that emitted
+the transfer, no ETH) appears once, as the transfer. Any other transaction that also moves tokens (a bet, a swap) keeps its
+own row next to its transfer rows. Rows are unique by `hash` (and `hash:logIndex` for transfers), never by value, time or
+address. The list says "Loaded: N events from M transactions", and a row that shares its hash with others says "One of N
+events in the same transaction". Balances are never derived from the history.
+
+### 13.4 Search, filters and pagination
+
+On the Wallets page the activity card has a search box and three filters (type, status, asset), offering only values that
+exist in the loaded rows. Search needs no exact match: every word must appear in the type name (in the current language,
+accents ignored), the hash, an address, the method, the token symbol or the token contract. Filters and search apply to
+the rows already loaded; the order is the order returned by the indexer (newest first, merged from its two lists). "Load
+older activity" keeps using the API cursor, and extra pages are merged by id (no duplicates, no loss). With filters on and
+no match, the card says so, offers "Clear search and filters", and, when more history exists, says only loaded activity is
+searched. The Dashboard shows the latest five rows without filters.
+
+The card says the history is read from an indexer and is not the full history of the wallet. The indexer reports one
+timestamp per row (the block time). It does not report an indexing time, so only the block time is shown.
+
+### 13.5 Tokens
+
+Each token shows its name (or "Unknown token"), symbol (or the abbreviated contract), the exact formatted balance (cut,
+never rounded up, with the full value in the tooltip, or raw units when decimals are unknown), the abbreviated contract, a
+copy button and the explorer link. The card states that name and symbol are set by the token's creator, are not verified,
+and that a token called USDC is not necessarily the official USDC. No price, value, market cap or total is shown anywhere.
+
+### 13.6 Freshness and failures
+
+- The server cache keeps the **last good reading**. If an update fails, the section is returned with that reading and a
+  `stale` field (the error), and `fetchedAt` stays the time of the good reading. A reading older than 10 minutes is no longer
+  served as stale. The screens say "Showing the last successful reading of ... The latest update failed, so it may be out
+  of date".
+- If the browser's own update fails, the previous data stays on screen with "The data could not be updated, so what you see
+  may be out of date." A failed Refresh also shows its reason.
+- Refresh and "load more" cannot run at the same time, show a busy state, and keep the data on screen while loading.
+- All progress and extra pages are tied to the wallet and network they were loaded for (`ownerKey`). Switching wallet or
+  network never shows the previous wallet's rows, and an answer that arrives late for a previous wallet is dropped.
+- The Dashboard and the Wallets page read the same query, so balance, token count and activity cannot differ.
+
+### 13.7 Navigation
+
+The Dashboard links to `/wallets` (details) and `/wallets#activity` (history). The router keeps the anchor and scrolls to it.
+Modules that are not built are listed once, plainly, as "Not available yet".
+
+### 13.8 Verified against real data
+
+On Base Sepolia (read only calls) the live API returned, for a busy wallet, 100 rows classified as transfers sent and
+received, contract interactions and 18 approvals (NFT style, with the token id and spender decoded), all Completed. A real
+`approve` and real failed transactions (status `error`, result `awaiting_internal_transactions`) were inspected before the
+rules were written. No `bet` or `createMarket` transactions exist on Base Sepolia for the wallets checked, so those two
+types are covered by fixtures only.
+
+### 13.9 Limitations that remain
+
+- `bet` and `createMarket` are recognized by method name only, and only when the indexer decoded the method (the contract
+  must be verified on the explorer for the name to be known). Unverified contracts show a hex selector, which is a plain
+  contract interaction.
+- Search, filters and the asset list only see loaded rows. The server does not filter.
+- Internal transactions, NFTs and approvals of NFT collections as such are still not listed separately.
+- The interface was not exercised in a real browser in this environment (no browser available). It is covered by
+  rendering tests and by checks against the live API.
+
+### 13.10 Tests added (66)
+
+Interpretation rules and labels; approvals (amount, maximum, token id, malformed); status and failure reasons; absence of
+"rejected" in every label and translation; filters and search (partial, accents, Portuguese, combined, whitespace, clear,
+order preserved); options and counts; paging without loss or duplication; token and wallet ownership of extra pages and late
+answers; stale-on-failure in the cache and the engine; merge of a bet with its transfer; rendering of the activity card
+(types, statuses, network, links, details, empty and no-match states, dashboard mode), of tokens (fallbacks, exact large
+values, decimals, copy and explorer actions, no prices) and of data notices; router anchors.

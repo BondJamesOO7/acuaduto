@@ -40,7 +40,16 @@ export interface SectionError {
 
 /** One piece of the overview (balance, tokens, activity). Each one can succeed or fail on its own. */
 export type Section<T> =
-  | { status: 'ok'; source: SourceId; fetchedAt: string; cached: boolean; data: T }
+  | {
+      status: 'ok'
+      source: SourceId
+      /** When the data was read from the source. For stale data this is the time of the last successful reading. */
+      fetchedAt: string
+      cached: boolean
+      data: T
+      /** Set when the latest attempt to update failed and `data` is the last good reading, so it may be out of date. */
+      stale?: SectionError
+    }
   | { status: 'error'; source: SourceId; fetchedAt: string; cached: boolean; error: SectionError }
 
 export interface NativeBalance {
@@ -91,10 +100,20 @@ export interface ActivityAsset {
   formatted: string | null
 }
 
+/** From the decoded input of a call to approve(): who may spend, and an amount or a token id. Reported by the indexer. */
+export interface ApprovalInfo {
+  spender: Address
+  /** "amount" for an allowance (ERC-20 style), "token-id" when the second parameter is named tokenId (NFT style). */
+  kind: 'amount' | 'token-id'
+  raw: string
+}
+
 export interface ActivityItem {
   /** Unique in a list: the transaction hash, or hash plus log index for a token transfer. */
   id: string
   hash: string
+  /** The log index of the transfer event inside its transaction. Null for a transaction row. */
+  logIndex: number | null
   /** ISO 8601 time, or null for a pending transaction. */
   timestamp: string | null
   blockNumber: number | null
@@ -103,6 +122,12 @@ export interface ActivityItem {
   direction: TxDirection
   kind: TxKind
   status: TxStatus
+  /** "indexer": the status was reported for the transaction. "event": deduced because a transfer event exists (events are only recorded for successful transactions). */
+  statusBasis: 'indexer' | 'event'
+  /** The indexer's own note for a transaction that did not succeed (its "result"). Untrusted text. */
+  statusDetail: string | null
+  /** Only for a call to approve(), when the indexer decoded its input. */
+  approval?: ApprovalInfo
   asset: ActivityAsset | null
   /** Decoded method name when the indexer knows it (for example "transfer"). Untrusted text. */
   method: string | null

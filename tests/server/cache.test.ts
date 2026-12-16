@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { TtlCache } from '../../server/engine/cache'
+import { MAX_STALE_MS, TtlCache } from '../../server/engine/cache'
 import { RateLimiter, Semaphore } from '../../server/engine/limits'
 
 const opts = { ttlMs: 1000, errorTtlMs: 200 }
@@ -109,5 +109,47 @@ describe('Semaphore', () => {
     }
     await Promise.all(Array.from({ length: 6 }, () => gate.run(task)))
     expect(peak).toBe(2)
+  })
+})
+
+describe('TtlCache keeps the last good reading when an update fails', () => {
+  const fresh = { ttlMs: 1000, errorTtlMs: 200 }
+  test('a failed update returns the previous value marked stale, with its original time', async () => {
+    let now = 0
+    const cache = new TtlCache<string>(10, () => now)
+    await cache.getOrLoad('k', fresh, () => Promise.resolve('good'))
+    now = 2000
+    const result = await cache.getOrLoad('k', fresh, () => Promise.reject(new Error('down')))
+    expect(result.ok && result.value).toBe('good')
+    expect(result.ok && result.staleError instanceof Error).toBe(true)
+    expect(result.at).toBe(0)
+    expect(result.cached).toBe(true)
+  })
+  test('the stale value is served for a short time, then the update is tried again and can recover', async () => {
+    let now = 0
+    const cache = new TtlCache<string>(10, () => now)
+    let tries = 0
+    await cache.getOrLoad('k', fresh, () => Promise.resolve('good'))
+    now = 2000
+    await cache.getOrLoad('k', fresh, () => ((tries += 1), Promise.reject(new Error('down'))))
+    now = 2100
+    await cache.getOrLoad('k', fresh, () => ((tries += 1), Promise.reject(new Error('down'))))
+    expect(tries).toBe(1)
+    now = 2300
+    const healed = await cache.getOrLoad('k', fresh, () => Promise.resolve('newer'))
+    expect(healed.ok && healed.value).toBe('newer')
+    expect(healed.ok && healed.staleError).toBeUndefined()
+  })
+  test('a reading older than the limit is not shown as stale: the error is reported', async () => {
+    let now = 0
+    const cache = new TtlCache<string>(10, () => now)
+    await cache.getOrLoad('k', fresh, () => Promise.resolve('good'))
+    now = MAX_STALE_MS + 1000
+    const result = await cache.getOrLoad('k', fresh, () => Promise.reject(new Error('down')))
+    expect(result.ok).toBe(false)
+  })
+  test('with no earlier good reading a failure is still an error', async () => {
+    const cache = new TtlCache<string>()
+    expect((await cache.getOrLoad('k', fresh, () => Promise.reject(new Error('down')))).ok).toBe(false)
   })
 })

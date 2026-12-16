@@ -26,13 +26,23 @@ export function usePath(): string {
   return useSyncExternalStore(subscribe, () => normalizePath(window.location.pathname), () => '/')
 }
 
+/** Splits "/wallets#activity" into its path and its anchor. */
+export function splitTarget(to: string): { path: string; hash: string } {
+  const at = to.indexOf('#')
+  return { path: normalizePath(at >= 0 ? to.slice(0, at) : to), hash: at >= 0 ? to.slice(at + 1) : '' }
+}
+
 export function navigate(to: string, options: { replace?: boolean } = {}): void {
-  const target = normalizePath(to)
-  if (target === normalizePath(window.location.pathname) && !to.includes('?')) return
-  if (options.replace) window.history.replaceState(null, '', target)
-  else window.history.pushState(null, '', target)
+  const { path, hash } = splitTarget(to)
+  const samePage = path === normalizePath(window.location.pathname)
+  if (samePage && !hash && !to.includes('?')) return
+  const url = hash ? `${path}#${hash}` : path
+  if (options.replace) window.history.replaceState(null, '', url)
+  else window.history.pushState(null, '', url)
   window.dispatchEvent(new Event(EVENT))
-  window.scrollTo({ top: 0 })
+  // Open at the top, or at the anchor once the new page has drawn it.
+  if (hash) setTimeout(() => document.getElementById(hash)?.scrollIntoView({ block: 'start' }), 60)
+  else window.scrollTo({ top: 0 })
 }
 
 /** A link inside the app. A plain click navigates without reloading; modified clicks keep the browser's behavior. */

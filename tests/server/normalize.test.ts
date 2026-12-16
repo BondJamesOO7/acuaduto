@@ -185,6 +185,22 @@ describe('mergeActivity', () => {
   })
 })
 
+describe('mergeActivity: transactions that are more than a plain token call', () => {
+  test('a bet that moves tokens keeps the bet row and the transfer row, both with the real transaction status', () => {
+    const MARKET = '0x6666666666666666666666666666666666666666'
+    const txs = normalizeTransactionsPage(page([txRow({ hash: HASH_2, from: WALLET, to: MARKET, types: ['contract_call', 'token_transfer'], method: 'bet', status: 'error' })]), w, EXPLORER).items
+    const transfers = normalizeTransfersPage(page([transferRow({ hash: HASH_2, from: WALLET, to: MARKET, method: 'bet' })]), w, EXPLORER).items
+    const merged = mergeActivity(txs, transfers)
+    expect(merged).toHaveLength(2)
+    expect(merged.map((m) => m.id).sort()).toEqual([HASH_2, `${HASH_2}:0`].sort())
+    expect(merged.every((m) => m.status === 'failed' && m.statusBasis === 'indexer')).toBe(true)
+  })
+  test('transaction rows carry no log index, transfer rows carry theirs', () => {
+    expect(normalizeTransactionsPage(page([txRow()]), w, EXPLORER).items[0].logIndex).toBeNull()
+    expect(normalizeTransfersPage(page([transferRow({ logIndex: 7 })]), w, EXPLORER).items[0].logIndex).toBe(7)
+  })
+})
+
 describe('guards', () => {
   test('cleanText strips control and direction characters and caps length', () => {
     expect(cleanText('a\u0007b\u202Ec', 10)).toBe('a b c')

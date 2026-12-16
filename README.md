@@ -7,7 +7,7 @@ chains.
 > Meridian is a working name. It lives in `src/config/brand.ts` and `index.html`.
 
 **Status: Wallet Intelligence V1.** A connected wallet shows its real Base Sepolia data: native ETH balance, ERC-20 tokens
-and recent activity, on the Dashboard and Wallets pages, with real URLs. Projects, Alerts, Discover and the AI assistant are
+and recent activity (read as sent, received, approval, bet, market creation or contract interaction, with search, filters and details), on the Dashboard and Wallets pages, with real URLs. Projects, Alerts, Discover and the AI assistant are
 still placeholders marked "Not built yet". Everything is read only: nothing here signs or sends a transaction, and there are
 no contracts, tokens or prices (Base Sepolia assets have no market value).
 

@@ -16,6 +16,7 @@ export const token = (over: Partial<TokenHolding> = {}): TokenHolding => ({ stan
 export const activity = (over: Partial<ActivityItem> = {}): ActivityItem => ({
   id: HASH_1,
   hash: HASH_1,
+  logIndex: null,
   timestamp: '2026-12-16T13:19:54.000Z',
   blockNumber: 1,
   from: OTHER,
@@ -23,6 +24,8 @@ export const activity = (over: Partial<ActivityItem> = {}): ActivityItem => ({
   direction: 'incoming',
   kind: 'native-transfer',
   status: 'success',
+  statusBasis: 'indexer',
+  statusDetail: null,
   asset: { type: 'native', symbol: 'ETH', decimals: 18, raw: '1500000000000000000', formatted: '1.5' },
   method: null,
   explorerUrl: `https://sepolia.basescan.org/tx/${HASH_1}`,

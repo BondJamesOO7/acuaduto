@@ -1,6 +1,7 @@
 import { T, localeTag, useI18n, type Lang } from '@/lib/i18n'
 import { formatAmount } from '@/shared/units'
-import { SUPPORTED_CHAIN, type ActivityItem, type ErrorCode, type TokenHolding } from '@/shared/wallet'
+import type { ActivityType } from '@/shared/interpret'
+import { SUPPORTED_CHAIN, type ActivityItem, type ErrorCode, type TokenHolding, type TxStatus } from '@/shared/wallet'
 
 /** Formatters bound to the current language. Amounts come from exact integer strings and are cut, never rounded. */
 export function useFormatters() {
@@ -42,14 +43,30 @@ export const ERROR_TEXT_KEYS: Record<ErrorCode | 'unknown', string> = {
   unknown: T('Something went wrong. Try again.'),
 }
 
-export function activityTitleKey(item: ActivityItem): string {
-  if (item.kind === 'contract-creation') return T('Created a contract')
-  if (item.kind === 'contract-call') return T('Contract call')
-  if (item.kind === 'native-transfer' || item.kind === 'token-transfer') {
-    if (item.direction === 'incoming') return T('Received')
-    if (item.direction === 'outgoing') return T('Sent')
-    if (item.direction === 'self') return T('Sent to self')
-    return T('Transfer')
-  }
-  return T('Transaction')
+export const TYPE_LABELS: Record<ActivityType, string> = {
+  'transfer-received': T('Received'),
+  'transfer-sent': T('Sent'),
+  'transfer-self': T('Sent to self'),
+  approval: T('Token approval'),
+  bet: T('Bet'),
+  'create-market': T('Market creation'),
+  'contract-interaction': T('Contract interaction'),
+  'contract-creation': T('Created a contract'),
+  unidentified: T('Unidentified activity'),
 }
+
+export const STATUS_LABELS: Record<TxStatus, string> = {
+  success: T('Completed'),
+  failed: T('Failed'),
+  pending: T('Pending'),
+  unknown: T('Status unknown'),
+}
+
+/** The transaction link, only when the hash is a real transaction hash and the link is exactly the Base Sepolia explorer page of that hash. */
+export function txExplorerUrl(item: Pick<ActivityItem, 'hash' | 'explorerUrl'>): string | null {
+  if (!/^0x[0-9a-fA-F]{64}$/.test(item.hash)) return null
+  return item.explorerUrl === `${SUPPORTED_CHAIN.explorerUrl}/tx/${item.hash}` ? item.explorerUrl : null
+}
+
+const MAX_UINT256 = (2n ** 256n - 1n).toString()
+export const isMaxApproval = (raw: string) => raw === MAX_UINT256

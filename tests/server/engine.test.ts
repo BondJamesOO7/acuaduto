@@ -29,9 +29,10 @@ describe('wallet engine: overview', () => {
     expect(overview.nativeBalance).toMatchObject({ status: 'ok', source: 'rpc', cached: false, data: { raw: '2000000000000000000', formatted: '2', symbol: 'ETH' } })
     expect(overview.tokens).toMatchObject({ status: 'ok', source: 'blockscout' })
     expect(overview.activity.status === 'ok' && overview.activity.data.items.length).toBe(2)
-    // The only mention of prices is the note saying there are none.
-    const { notes: _notes, ...withoutNotes } = overview
-    expect(JSON.stringify(withoutNotes)).not.toMatch(/"[a-z_]*(usd|price|fiat|exchange_rate|valuation|total)[a-z_]*":/i)
+    // No field is a price, a fiat value or a total (the notes only say there are none).
+    const keys: string[] = []
+    JSON.stringify(overview, (key, value: unknown) => (keys.push(key), value))
+    expect(keys.filter((k) => /^(usd|price|fiat|valuation|total|exchange_rate|marketCap|value_usd)/i.test(k))).toEqual([])
   })
 
   test('an empty wallet is not an error', async () => {
@@ -163,5 +164,38 @@ describe('wallet engine: pagination', () => {
     const engine = createWalletEngine({ rpc: f.rpc, blockscout: f.blockscout })
     expect(await rejectionCode(engine.getTokens(w, { cursor: '!!!' }))).toBe('invalid_parameter')
     expect(f.calls.tokens).toBe(0)
+  })
+})
+
+describe('wallet engine: a failed update does not erase valid data', () => {
+  test('the section keeps its last good data, says the update failed, and keeps the original reading time', async () => {
+    let now = 10_000_000
+    let fail = false
+    const f = fakes({}, () => (fail ? Promise.reject(new EngineError('provider_unavailable')) : Promise.resolve(2n * 10n ** 18n)))
+    const engine = createWalletEngine({ rpc: f.rpc, blockscout: f.blockscout, now: () => now })
+    const first = await engine.getNativeBalance(w)
+    now += TTL.balanceMs + 1000
+    fail = true
+    const second = await engine.getNativeBalance(w)
+    expect(second.status).toBe('ok')
+    if (second.status === 'ok' && first.status === 'ok') {
+      expect(second.data.formatted).toBe('2')
+      expect(second.stale).toEqual({ code: 'provider_unavailable', message: 'The data provider is not available right now.' })
+      expect(second.fetchedAt).toBe(first.fetchedAt)
+    }
+  })
+  test('the indexer failing after a good reading keeps tokens and activity too', async () => {
+    let now = 20_000_000
+    let down = false
+    const gate = <T,>(value: () => Promise<T>) => (down ? Promise.reject(new EngineError('provider_timeout')) : value())
+    const f = fakes({ listTokens: () => gate(() => Promise.resolve(page([tokenRow()]))), listTransactions: () => gate(() => Promise.resolve(page([txRow()]))), listTokenTransfers: () => gate(() => Promise.resolve(page([]))) })
+    const engine = createWalletEngine({ rpc: f.rpc, blockscout: f.blockscout, now: () => now })
+    await engine.getOverview(w)
+    now += TTL.tokensMs + 1000
+    down = true
+    const overview = await engine.getOverview(w)
+    expect(overview.tokens.status === 'ok' && overview.tokens.data.items).toHaveLength(1)
+    expect(overview.tokens.status === 'ok' && overview.tokens.stale?.code).toBe('provider_timeout')
+    expect(overview.activity.status === 'ok' && overview.activity.data.items.length).toBeGreaterThan(0)
   })
 })
