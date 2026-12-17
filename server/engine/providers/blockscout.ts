@@ -3,6 +3,7 @@ import type { CursorParams } from '../cursor.js'
 import { Semaphore } from '../limits.js'
 import { EngineError } from '../errors.js'
 import { fetchJson } from '../http.js'
+import { withRetry, type RetryPolicy } from '../retry.js'
 
 /**
  * The Blockscout explorer API, used for what plain RPC cannot do: the tokens an address holds, and its transactions and
@@ -27,6 +28,8 @@ export interface BlockscoutOptions {
   fetchImpl?: typeof fetch
   /** At most this many provider calls at the same time per server instance. */
   concurrency?: number
+  /** Overrides of the retry policy (tests pass a no-wait sleep). */
+  retry?: Partial<RetryPolicy>
 }
 
 export function createBlockscout(options: BlockscoutOptions): BlockscoutPort {
@@ -38,8 +41,10 @@ export function createBlockscout(options: BlockscoutOptions): BlockscoutPort {
     for (const [k, v] of Object.entries(params)) url.searchParams.set(k, String(v))
     if (options.apiKey) url.searchParams.set('apikey', options.apiKey)
     try {
-      return await gate.run(() =>
-        fetchJson(url, { allowedHosts: ALLOWED_HOSTS, timeoutMs: options.timeoutMs, fetchImpl: options.fetchImpl, headers: { 'user-agent': 'meridian-web3/0.1' } }),
+      // The retry loop is outside the gate, so a waiting retry does not hold a slot other requests need.
+      return await withRetry(
+        () => gate.run(() => fetchJson(url, { allowedHosts: ALLOWED_HOSTS, timeoutMs: options.timeoutMs, fetchImpl: options.fetchImpl, headers: { 'user-agent': 'meridian-web3/0.1' } })),
+        options.retry,
       )
     } catch (error) {
       // An address the indexer has never seen can answer 404. That is an empty wallet, not a failure.

@@ -35,7 +35,10 @@ export const STATUS_BY_CODE: Record<ErrorCode, number> = {
 export class EngineError extends Error {
   constructor(
     readonly code: ErrorCode,
+    /** The HTTP status the source answered with, when there was one. */
     readonly detail?: number,
+    /** How long the source asked us to wait (Retry-After), in milliseconds, when it said. */
+    readonly retryAfterMs?: number,
   ) {
     super(SAFE_MESSAGES[code])
     this.name = 'EngineError'

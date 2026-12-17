@@ -27,7 +27,7 @@ export async function fetchJson(url: URL, options: FetchJsonOptions): Promise<un
       signal: controller.signal,
       headers: { accept: 'application/json', ...options.headers },
     })
-    if (!res.ok) throw statusError(res.status)
+    if (!res.ok) throw statusError(res.status, res.headers.get('retry-after'))
     if (!(res.headers.get('content-type') ?? '').toLowerCase().includes('json')) throw new EngineError('provider_bad_response')
     const text = await readLimited(res, options.maxBytes ?? 1_500_000)
     try {
@@ -44,8 +44,11 @@ export async function fetchJson(url: URL, options: FetchJsonOptions): Promise<un
   }
 }
 
-function statusError(status: number): EngineError {
-  if (status === 429) return new EngineError('provider_rate_limited', status)
+function statusError(status: number, retryAfter: string | null = null): EngineError {
+  if (status === 429) {
+    const seconds = retryAfter && /^\d{1,4}$/.test(retryAfter.trim()) ? Number(retryAfter) : NaN
+    return new EngineError('provider_rate_limited', status, Number.isFinite(seconds) ? seconds * 1000 : undefined)
+  }
   if (status === 401 || status === 402 || status === 403) return new EngineError('provider_blocked', status)
   if (status === 408 || status === 504) return new EngineError('provider_timeout', status)
   if (status >= 500) return new EngineError('provider_unavailable', status)

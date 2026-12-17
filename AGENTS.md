@@ -11,7 +11,7 @@ Meridian: Web3 intelligence, productivity and discovery hub (working name). Base
 ## Layout
 `src/app` shell, `src/features/*` modules, `src/services` data access, `src/data` types and storage, `src/chains` registry,
 `src/ai` assistant contract, `src/ui` design system, `src/lib` helpers, `src/config` env and wallet, `src/shared` code used by browser and server, `server` + `api` backend (`server/engine` is the Data Engine), `tests`.
-Details of the wallet data layer: `docs/03-wallet-intelligence-v1.md`.
+Details of the wallet data layer: `docs/03-wallet-intelligence-v1.md`. Intelligence Core (canonical data, provenance, Context Engine): `docs/04-intelligence-core-data-and-context.md`.
 
 ## Habits
 - Texts are written in English inside `t('...')` or `T('...')` and translated for pt and es (`bun run check:i18n`).
@@ -24,3 +24,9 @@ Details of the wallet data layer: `docs/03-wallet-intelligence-v1.md`.
 ## Origin
 The base was prepared from a prediction market app (Acropole) that stays untouched in its own repository. What was reused
 and what was dropped is in `docs/01-audit-acropole.md`.
+
+## Intelligence Core rules
+- New consumers (interpretation, knowledge, reasoning, API) read a `WalletContext` from `server/intelligence`; they never call an adapter.
+- Every id contains the network. A relation exists only where a record states it. Similar transactions are never merged.
+- A failed source is an error, never an empty result. Conflicts keep every value and its origin. Token identity is always unverified.
+- Tests that use made up provider answers are marked `[fixture]` and must never be described as real checks.

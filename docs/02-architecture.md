@@ -15,50 +15,58 @@
 ## Layers
 
 ```
- browser                                          server (Vercel functions)
- -----------------------------------------        ----------------------------------
- features/*   screens of each module              api/*.ts      thin HTTP handlers
-    |                                                |
- services/*   typed data access  -- HTTP /api -->  server/*.ts  providers, cache (kv), AI proxy
-    |
- data/*       types and local storage
- chains/*     registry of networks (viem)
- ai/*         assistant contract and providers (the engine itself runs on the server)
- ui/*         design system pieces
- lib/*        i18n, theme, time, wallet, small helpers
- config/*     environment, brand, wallet config
+ browser                                            server (Vercel functions)
+ ------------------------------------------         -----------------------------------------------------
+ features/*   screens of each module                api/*.ts            thin HTTP handlers
+ app/*        shell, router, routes                    |
+    |                                               server/engine/    handler, cache, adapters, normalizers, retries
+ services/*   typed calls to /api   -- HTTP /api -->    |   RpcPort (Base Sepolia RPC), BlockscoutPort (indexer)
+    |                                               server/intelligence/   Data Intelligence Layer (canonical data)
+ shared/*     code used by both sides                  |
+   shared/intelligence/   canonical model, ids, Context Engine, validation (pure)
+ chains/*     the one registry of networks
+ ai/*         assistant contract (the engine is not connected)
+ ui/*  lib/*  config/*   design system, i18n/theme/wallet helpers, env and wallet config
 ```
+
+Direction of dependency: screens -> services -> HTTP -> handlers -> engine -> adapters. The Data Intelligence Layer reads
+**through** the engine (one cache, one set of provider calls) and the Context Engine reads only canonical records. Screens do
+not use the Intelligence Core yet. Details of the core: [04-intelligence-core-data-and-context.md](04-intelligence-core-data-and-context.md).
+Details of the wallet endpoints: [03-wallet-intelligence-v1.md](03-wallet-intelligence-v1.md).
 
 ## Folders
 
 | Path | Role |
 |---|---|
-| `src/app/` | The shell: header, module navigation, the active module. One line adds a module |
-| `src/features/<module>/` | One folder per module: dashboard, wallets, projects, alerts, discover, assistant |
-| `src/services/` | `api()` client plus one file per data service (none built yet) |
-| `src/data/` | Product types (`types.ts`) and versioned browser storage (`storage.ts`) |
-| `src/chains/` | The chain registry (Base Sepolia active, Ethereum Sepolia and Base planned) |
-| `src/ai/` | `AssistantProvider` contract, a "none" provider, a remote provider that calls the server |
-| `src/ui/` | `Card`, `Sheet`, `ComingSoon`, `LanguageSwitcher`, `AppLogo` |
-| `src/lib/` | i18n (14 languages), theme, time formatting, wallet hook |
-| `src/config/` | `env.ts` (the only reader of `import.meta.env`), `brand.ts`, `wagmi.ts` |
-| `server/`, `api/` | Serverless backend: `kv.ts`, `GET /api/health`, `GET/POST /api/assistant` (answers "not configured") |
-| `docs/` | This documentation |
-| `scripts/` | `check.sh` (lint plus typecheck), `check-api-imports.ts`, `check-translations.ts` |
+| `src/app/` | The shell, the History API router and the route table (`/dashboard`, `/wallets`, `/projects`, `/alerts`, `/discover`, `/assistant`) |
+| `src/features/<module>/` | One folder per module. `wallets` holds the activity, token and balance views and the hook behind Dashboard and Wallets |
+| `src/services/` | `api()` client and `wallet.ts` (typed calls to the wallet endpoints) |
+| `src/shared/` | Pure code for browser and server: addresses, exact amounts, API response types, activity interpretation and filters |
+| `src/shared/intelligence/` | Canonical model, entity ids, chain catalog, Context Engine, conflict detection, runtime validation |
+| `src/chains/` | The chain registry (Base Sepolia active; Ethereum Sepolia and Base planned) |
+| `src/data/` | Foundation types and browser storage (not used by any screen yet) |
+| `src/ai/` | `AssistantProvider` contract, a "none" provider, a remote provider |
+| `src/ui/`, `src/lib/`, `src/config/` | Design system, i18n and theme, env and wagmi config |
+| `server/engine/` | Wallet engine: handler, validation, cache, rate limit, retries, RPC and Blockscout adapters, normalizers |
+| `server/intelligence/` | Data Intelligence Layer: source registry, canonical normalization, `getWalletData`, `getWalletContext` |
+| `api/` | `health`, `assistant`, and `wallet/{overview,balance,tokens,transactions}` |
+| `tests/` | Automated tests (no network); tests using made up provider answers are marked `[fixture]` |
+| `scripts/` | `check.sh`, `check-api-imports.ts`, `check-translations.ts`, `dev-api.ts` (dev server), `intelligence-probe.ts` (developer tool) |
 
 ## How to add a module
 
 1. Create `src/features/<name>/index.tsx` that exports a screen.
-2. Add it to `MODULES` in `src/app/App.tsx`.
-3. Put its data shapes in `src/data/types.ts` and its data access in `src/services/<name>.ts`.
-4. Add any server code as `server/<name>.ts` plus a thin `api/<name>.ts`.
-5. Write the texts in English inside `t('...')` and translate them for `pt` and `es` (`bun run check:i18n` checks it).
+2. Add it to `ROUTES` in `src/app/routes.ts` and to the icons in `src/app/App.tsx`.
+3. Put data access in `src/services/<name>.ts`; a screen never calls a source.
+4. Add server code under `server/` plus a thin `api/` handler; run `bun run check:api`.
+5. Write texts in English inside `t('...')` and translate them for `pt` and `es` (`bun run check:i18n`).
 
 ## How to add a chain
 
-Add an entry to `CHAINS` in `src/chains/registry.ts`, set `status: 'active'`, and (if it needs one) add a
-`VITE_RPC_URL_<KEY>` variable in `src/config/env.ts`. The wallet config, the connection card and every service that reads
-the registry pick it up. Mainnet networks need an explicit decision first.
+Add an entry to `CHAINS` in `src/chains/registry.ts` and set `status: 'active'`. The wallet connection and the chain catalog
+of the Intelligence Core pick it up, but reading the chain also needs a **binding**: an engine for that chain with its own
+sources, registered in `server/intelligence/index.ts` and in the source registry. Until then the chain is refused
+(`unsupported_chain`). Mainnet networks need an explicit decision and a provider and cost review first.
 
 ## The AI assistant
 
@@ -70,11 +78,12 @@ and suggests but never signs or sends, and cites the source of chain or market d
 ## Environment variables
 
 See `.env.example`. Public (`VITE_`): `VITE_APP_NAME`, `VITE_RPC_URL_BASE_SEPOLIA`, `VITE_API_BASE_URL`. Server only:
-`UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` (or the `KV_REST_API_*` pair), `AI_PROVIDER`, `AI_API_KEY`.
+`BASE_SEPOLIA_RPC_URL`, `BLOCKSCOUT_ENABLED`, `BLOCKSCOUT_API_KEY`, `WALLET_RATE_LIMIT_PER_MINUTE`, `PROVIDER_TIMEOUT_MS`. Reserved and
+not read yet: `UPSTASH_REDIS_REST_*`, `AI_PROVIDER`, `AI_API_KEY`.
 Networks, contracts, provider keys and AI keys are separate variables, and none of them has a default that points at a
 production service.
 
 ## Deploy
 
-Vercel, framework Vite, build `bun run build`, output `dist`, functions in `api/`. There is no cron. Create a new Vercel
+Vercel, framework Vite, build `bun run build`, output `dist`, functions in `api/` (also nested). Rewrites send every non API path to the app, and security headers are set in `vercel.json`. There is no cron. Create a new Vercel
 project for this repository. Do not reuse the settings or environment variables of any other project.

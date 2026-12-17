@@ -42,6 +42,18 @@ export class TtlCache<T> {
     return this.entries.size
   }
 
+  /** Removes every entry whose key starts with the prefix (for example one wallet on one network). Returns how many. */
+  deletePrefix(prefix: string): number {
+    let n = 0
+    for (const key of [...this.entries.keys()]) {
+      if (key.startsWith(prefix)) {
+        this.entries.delete(key)
+        n += 1
+      }
+    }
+    return n
+  }
+
   clear(): void {
     this.entries.clear()
     this.inflight.clear()

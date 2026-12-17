@@ -33,7 +33,8 @@ function visit(file: string) {
 function entries(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? entries(join(dir, e.name)) : e.name.endsWith('.ts') ? [join(dir, e.name)] : []))
 }
-for (const file of entries('api')) visit(file)
+// The Intelligence Core runs on the server too (and will sit behind a future API), so it is held to the same rules.
+for (const file of [...entries('api'), 'server/intelligence/index.ts']) visit(file)
 
 if (problems.length > 0) {
   console.error(problems.join('\n'))

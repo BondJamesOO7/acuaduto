@@ -1,6 +1,6 @@
 import type { Address } from '../../src/shared/address.js'
 import { toDecimalString } from '../../src/shared/units.js'
-import { SUPPORTED_CHAIN, type ActivityData, type NativeBalance, type Section, type SectionError, type SourceId, type TokensData, type WalletOverview } from '../../src/shared/wallet.js'
+import { SUPPORTED_CHAIN, type ActivityData, type ActivityItem, type NativeBalance, type Section, type SectionError, type SourceId, type TokensData, type WalletOverview } from '../../src/shared/wallet.js'
 import { TtlCache } from './cache.js'
 import { decodeActivityCursor, decodeTokensCursor, encodeCursor, type CursorParams } from './cursor.js'
 import { EngineError, toSectionError } from './errors.js'
@@ -14,6 +14,16 @@ export interface EngineDeps {
   /** Null when the indexer is turned off. Tokens and activity then report "provider_disabled" and the balance still works. */
   blockscout: BlockscoutPort | null
   now?: () => number
+}
+
+/** Normalized indexer rows of one activity page, kept apart (transactions, and token transfer events). */
+export interface ActivityParts {
+  transactions: ActivityItem[]
+  transfers: ActivityItem[]
+  dropped: number
+  complete: boolean
+  nextCursor: string | null
+  warnings: SectionError[]
 }
 
 export interface ReadOptions {
@@ -53,7 +63,11 @@ export function createWalletEngine(deps: EngineDeps) {
     })
   }
 
-  async function getActivity(address: Address, options: ReadOptions & { cursor?: string } = {}): Promise<Section<ActivityData>> {
+  /**
+   * The two indexer lists exactly as normalized, before they are merged for a screen. This is what is cached; the merged list
+   * is derived from it, so the screens and the Intelligence Core share one reading and one provider call.
+   */
+  async function getActivityParts(address: Address, options: ReadOptions & { cursor?: string } = {}): Promise<Section<ActivityParts>> {
     const cursor = options.cursor ? decodeActivityCursor(options.cursor) : null
     return await section('blockscout', `${prefix(address)}:activity:${options.cursor ?? ''}`, TTL.activityMs, options.refresh, async () => {
       const port = deps.blockscout
@@ -73,14 +87,23 @@ export function createWalletEngine(deps: EngineDeps) {
       const nextT: CursorParams | null = t?.next ?? null
       const nextR: CursorParams | null = r?.next ?? null
       return {
-        items: mergeActivity(t?.items ?? [], r?.items ?? []),
+        transactions: t?.items ?? [],
+        transfers: r?.items ?? [],
         dropped: (t?.dropped ?? 0) + (r?.dropped ?? 0),
         // A failed list means history is missing, so it is never "complete".
         complete: warnings.length === 0 && !nextT && !nextR,
         nextCursor: nextT || nextR ? encodeCursor({ t: nextT, r: nextR }) : null,
         warnings,
-      } satisfies ActivityData
+      } satisfies ActivityParts
     })
+  }
+
+  /** The activity as a screen shows it: the two lists merged into one, newest first. */
+  async function getActivity(address: Address, options: ReadOptions & { cursor?: string } = {}): Promise<Section<ActivityData>> {
+    const parts = await getActivityParts(address, options)
+    if (parts.status === 'error') return parts
+    const { transactions, transfers, ...rest } = parts.data
+    return { ...parts, data: { ...rest, items: mergeActivity(transactions, transfers) } }
   }
 
   async function getOverview(address: Address, options: ReadOptions = {}): Promise<WalletOverview> {
@@ -96,7 +119,13 @@ export function createWalletEngine(deps: EngineDeps) {
     }
   }
 
-  return { getNativeBalance, getTokens, getActivity, getOverview, clearCache: () => cache.clear() }
+  /**
+   * Forgets what is cached for one wallet (balance, every tokens page, every activity page), so the next read goes to the
+   * sources. Cache keys are `<chain id>:<address>:balance`, `...:tokens:<cursor>` and `...:activity:<cursor>`.
+   */
+  const invalidate = (address: Address): number => cache.deletePrefix(`${prefix(address)}:`)
+
+  return { getNativeBalance, getTokens, getActivity, getActivityParts, getOverview, invalidate, clearCache: () => cache.clear() }
 }
 
 export type WalletEngine = ReturnType<typeof createWalletEngine>

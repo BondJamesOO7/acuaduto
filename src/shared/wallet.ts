@@ -126,6 +126,11 @@ export interface ActivityItem {
   statusBasis: 'indexer' | 'event'
   /** The indexer's own note for a transaction that did not succeed (its "result"). Untrusted text. */
   statusDetail: string | null
+  /**
+   * The native value (wei, digits) the source reported for a transaction row, "0" included. Null for transfer rows, which
+   * carry no such field. A reported zero and a value that was not reported are different things.
+   */
+  valueRaw: string | null
   /** Only for a call to approve(), when the indexer decoded its input. */
   approval?: ApprovalInfo
   asset: ActivityAsset | null

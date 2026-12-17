@@ -26,6 +26,7 @@ export const activity = (over: Partial<ActivityItem> = {}): ActivityItem => ({
   status: 'success',
   statusBasis: 'indexer',
   statusDetail: null,
+  valueRaw: '1500000000000000000',
   asset: { type: 'native', symbol: 'ETH', decimals: 18, raw: '1500000000000000000', formatted: '1.5' },
   method: null,
   explorerUrl: `https://sepolia.basescan.org/tx/${HASH_1}`,

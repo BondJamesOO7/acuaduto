@@ -53,18 +53,19 @@ src/app         shell and navigation
 src/features    one folder per module (dashboard, wallets, projects, alerts, discover, assistant)
 src/services    typed data access (frontend)
 src/data        product types and browser storage
-src/shared      code used by both browser and server (addresses, exact amounts, API response types)
+src/shared      code used by both browser and server (addresses, exact amounts, API types); src/shared/intelligence holds the canonical model and the Context Engine
 src/chains      registry of networks (Base Sepolia active)
 src/ai          assistant contract and providers
 src/ui          design system pieces
 src/lib         i18n, theme, time, wallet helpers
 src/config      env, brand, wallet config
-server, api     serverless backend (server/engine is the Data Engine, api/wallet the endpoints)
+server, api     serverless backend (server/engine reads the sources, server/intelligence is the Data Intelligence Layer, api/wallet the endpoints)
 tests           automated tests
-docs            audits, architecture and the wallet intelligence design
+docs            audits, architecture, wallet intelligence and the Intelligence Core design
 ```
 
 How the wallet data works, the API, the providers and their verified limits: [docs/03-wallet-intelligence-v1.md](docs/03-wallet-intelligence-v1.md).
+The Intelligence Core (data layer and context engine, not shown in the interface yet): [docs/04-intelligence-core-data-and-context.md](docs/04-intelligence-core-data-and-context.md).
 More in [docs/02-architecture.md](docs/02-architecture.md). Where the code came from and what was left behind is in
 [docs/01-audit-acropole.md](docs/01-audit-acropole.md).
 
