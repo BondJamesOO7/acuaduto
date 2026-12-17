@@ -49,3 +49,16 @@ if (first.status === 'created') {
   const ai = toAiReadyInput(first.knowledge)
   console.log('ai input', { observed: ai.observed.length, interpreted: ai.interpreted.length, hypotheses: ai.hypotheses.length, missing: ai.missingInformation.length })
 }
+
+// The reasoning engine, with the configuration of this environment (no AI provider unless AI_* variables are set).
+if (first.status === 'created') {
+  const { createReasoningEngineFrom } = await import('../server/reasoning/index')
+  const { loadReasoningConfig } = await import('../server/reasoning/config')
+  const reasoning = createReasoningEngineFrom(loadReasoningConfig(process.env))
+  const input = toAiReadyInput(first.knowledge)
+  const overview = await reasoning.analyze(input)
+  const open = await reasoning.analyze(input, { question: 'Tell me the story of what this wallet has been doing' })
+  console.log('reasoning engine', reasoning.describe().provider ?? 'no provider')
+  console.log(' overview:', overview.answer.status, overview.answer.origin, overview.answer.conclusions.map((c) => c.category).join(','), '| generative:', overview.meta.generative.status)
+  console.log(' open question:', open.answer.origin, '| generative:', open.meta.generative.status, '-', open.meta.generative.detail)
+}

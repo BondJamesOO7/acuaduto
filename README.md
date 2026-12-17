@@ -43,8 +43,8 @@ comes from the Base Sepolia RPC and from Blockscout's public API; no account or 
 
 All optional, listed with their purpose in `.env.example`. Public ones start with `VITE_`: `VITE_APP_NAME`,
 `VITE_RPC_URL_BASE_SEPOLIA`, `VITE_API_BASE_URL`. Server only: `BASE_SEPOLIA_RPC_URL`, `BLOCKSCOUT_ENABLED`,
-`BLOCKSCOUT_API_KEY`, `WALLET_RATE_LIMIT_PER_MINUTE`, `PROVIDER_TIMEOUT_MS`. `UPSTASH_*`, `AI_PROVIDER` and `AI_API_KEY` are
-reserved and not read yet. Never commit a `.env` file.
+`BLOCKSCOUT_API_KEY`, `WALLET_RATE_LIMIT_PER_MINUTE`, `PROVIDER_TIMEOUT_MS`. The optional `AI_*` variables (`AI_PROVIDER`, `AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY` and limits) configure the
+server side AI reasoning engine; without them it answers from fixed rules. `UPSTASH_*` is reserved and not read yet. Never commit a `.env` file.
 
 ## Structure
 
@@ -65,7 +65,7 @@ docs            audits, architecture, wallet intelligence and the Intelligence C
 ```
 
 How the wallet data works, the API, the providers and their verified limits: [docs/03-wallet-intelligence-v1.md](docs/03-wallet-intelligence-v1.md).
-The Intelligence Core (data layer and context engine, not shown in the interface yet): [docs/04-intelligence-core-data-and-context.md](docs/04-intelligence-core-data-and-context.md) and the interpretation and knowledge engines: [docs/05-interpretation-and-knowledge.md](docs/05-interpretation-and-knowledge.md).
+The Intelligence Core (data layer and context engine, not shown in the interface yet): [docs/04-intelligence-core-data-and-context.md](docs/04-intelligence-core-data-and-context.md) the interpretation and knowledge engines: [docs/05-interpretation-and-knowledge.md](docs/05-interpretation-and-knowledge.md), and the AI reasoning engine (server side, off until a provider is configured): [docs/06-ai-reasoning-engine.md](docs/06-ai-reasoning-engine.md).
 More in [docs/02-architecture.md](docs/02-architecture.md). Where the code came from and what was left behind is in
 [docs/01-audit-acropole.md](docs/01-audit-acropole.md).
 

@@ -31,7 +31,7 @@
 
 Direction of dependency: screens -> services -> HTTP -> handlers -> engine -> adapters. The Data Intelligence Layer reads
 **through** the engine (one cache, one set of provider calls) and the Context Engine reads only canonical records. Screens do
-not use the Intelligence Core yet. Details of the core: [04-intelligence-core-data-and-context.md](04-intelligence-core-data-and-context.md) and [05-interpretation-and-knowledge.md](05-interpretation-and-knowledge.md).
+not use the Intelligence Core yet. Details of the core: [04-intelligence-core-data-and-context.md](04-intelligence-core-data-and-context.md) [05-interpretation-and-knowledge.md](05-interpretation-and-knowledge.md) and [06-ai-reasoning-engine.md](06-ai-reasoning-engine.md).
 Details of the wallet endpoints: [03-wallet-intelligence-v1.md](03-wallet-intelligence-v1.md).
 
 ## Folders
@@ -50,6 +50,8 @@ Details of the wallet endpoints: [03-wallet-intelligence-v1.md](03-wallet-intell
 | `src/ai/` | `AssistantProvider` contract, a "none" provider, a remote provider |
 | `src/ui/`, `src/lib/`, `src/config/` | Design system, i18n and theme, env and wagmi config |
 | `server/engine/` | Wallet engine: handler, validation, cache, rate limit, retries, RPC and Blockscout adapters, normalizers |
+| `src/shared/intelligence/reasoning/` | AI Reasoning Engine, pure part: contracts, confidence, prompt, output gate, deterministic answers |
+| `server/reasoning/` | AI Reasoning Engine, server part: configuration, budget, the provider adapter, engine, service |
 | `server/intelligence/` | Data Intelligence Layer (source registry, canonical normalization, `getWalletData`, `getWalletContext`) and the knowledge service that reads the sources only when stored knowledge is not fresh |
 | `api/` | `health`, `assistant`, and `wallet/{overview,balance,tokens,transactions}` |
 | `tests/` | Automated tests (no network); tests using made up provider answers are marked `[fixture]` |
@@ -80,8 +82,8 @@ and suggests but never signs or sends, and cites the source of chain or market d
 ## Environment variables
 
 See `.env.example`. Public (`VITE_`): `VITE_APP_NAME`, `VITE_RPC_URL_BASE_SEPOLIA`, `VITE_API_BASE_URL`. Server only:
-`BASE_SEPOLIA_RPC_URL`, `BLOCKSCOUT_ENABLED`, `BLOCKSCOUT_API_KEY`, `WALLET_RATE_LIMIT_PER_MINUTE`, `PROVIDER_TIMEOUT_MS`. Reserved and
-not read yet: `UPSTASH_REDIS_REST_*`, `AI_PROVIDER`, `AI_API_KEY`.
+`BASE_SEPOLIA_RPC_URL`, `BLOCKSCOUT_ENABLED`, `BLOCKSCOUT_API_KEY`, `WALLET_RATE_LIMIT_PER_MINUTE`, `PROVIDER_TIMEOUT_MS`, and the optional `AI_*`
+variables of the reasoning engine (see `.env.example`). Reserved and not read yet: `UPSTASH_REDIS_REST_*`.
 Networks, contracts, provider keys and AI keys are separate variables, and none of them has a default that points at a
 production service.
 
