@@ -39,7 +39,7 @@ describe('layer boundaries', () => {
   })
   test('the Context Engine and the validators depend only on the contracts, not on sources or the server', () => {
     for (const file of walk('src/shared/intelligence')) {
-      for (const spec of importsOf(file)) expect(`${file} -> ${spec}`).not.toMatch(/server|api\/|engine|blockscout|viem$/)
+      for (const spec of importsOf(file)) expect(`${file} -> ${spec}`).not.toMatch(/-> .*(\bserver\/|\bapi\/|providers\/|blockscout|viem$)/)
     }
   })
   test('the Data Intelligence Layer reaches sources only through the engine, never through a provider module', () => {

@@ -31,7 +31,7 @@
 
 Direction of dependency: screens -> services -> HTTP -> handlers -> engine -> adapters. The Data Intelligence Layer reads
 **through** the engine (one cache, one set of provider calls) and the Context Engine reads only canonical records. Screens do
-not use the Intelligence Core yet. Details of the core: [04-intelligence-core-data-and-context.md](04-intelligence-core-data-and-context.md).
+not use the Intelligence Core yet. Details of the core: [04-intelligence-core-data-and-context.md](04-intelligence-core-data-and-context.md) and [05-interpretation-and-knowledge.md](05-interpretation-and-knowledge.md).
 Details of the wallet endpoints: [03-wallet-intelligence-v1.md](03-wallet-intelligence-v1.md).
 
 ## Folders
@@ -43,12 +43,14 @@ Details of the wallet endpoints: [03-wallet-intelligence-v1.md](03-wallet-intell
 | `src/services/` | `api()` client and `wallet.ts` (typed calls to the wallet endpoints) |
 | `src/shared/` | Pure code for browser and server: addresses, exact amounts, API response types, activity interpretation and filters |
 | `src/shared/intelligence/` | Canonical model, entity ids, chain catalog, Context Engine, conflict detection, runtime validation |
+| `src/shared/intelligence/interpretation/` | Interpretation Engine: classification, sessions, patterns, anomalies, confidence rules |
+| `src/shared/intelligence/knowledge/` | Knowledge Engine: snapshots, queries, repository port and in-memory repository, input contract for the future AI engine |
 | `src/chains/` | The chain registry (Base Sepolia active; Ethereum Sepolia and Base planned) |
 | `src/data/` | Foundation types and browser storage (not used by any screen yet) |
 | `src/ai/` | `AssistantProvider` contract, a "none" provider, a remote provider |
 | `src/ui/`, `src/lib/`, `src/config/` | Design system, i18n and theme, env and wagmi config |
 | `server/engine/` | Wallet engine: handler, validation, cache, rate limit, retries, RPC and Blockscout adapters, normalizers |
-| `server/intelligence/` | Data Intelligence Layer: source registry, canonical normalization, `getWalletData`, `getWalletContext` |
+| `server/intelligence/` | Data Intelligence Layer (source registry, canonical normalization, `getWalletData`, `getWalletContext`) and the knowledge service that reads the sources only when stored knowledge is not fresh |
 | `api/` | `health`, `assistant`, and `wallet/{overview,balance,tokens,transactions}` |
 | `tests/` | Automated tests (no network); tests using made up provider answers are marked `[fixture]` |
 | `scripts/` | `check.sh`, `check-api-imports.ts`, `check-translations.ts`, `dev-api.ts` (dev server), `intelligence-probe.ts` (developer tool) |

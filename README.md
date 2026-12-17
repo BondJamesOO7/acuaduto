@@ -65,7 +65,7 @@ docs            audits, architecture, wallet intelligence and the Intelligence C
 ```
 
 How the wallet data works, the API, the providers and their verified limits: [docs/03-wallet-intelligence-v1.md](docs/03-wallet-intelligence-v1.md).
-The Intelligence Core (data layer and context engine, not shown in the interface yet): [docs/04-intelligence-core-data-and-context.md](docs/04-intelligence-core-data-and-context.md).
+The Intelligence Core (data layer and context engine, not shown in the interface yet): [docs/04-intelligence-core-data-and-context.md](docs/04-intelligence-core-data-and-context.md) and the interpretation and knowledge engines: [docs/05-interpretation-and-knowledge.md](docs/05-interpretation-and-knowledge.md).
 More in [docs/02-architecture.md](docs/02-architecture.md). Where the code came from and what was left behind is in
 [docs/01-audit-acropole.md](docs/01-audit-acropole.md).
 

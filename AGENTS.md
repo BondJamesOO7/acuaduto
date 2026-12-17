@@ -30,3 +30,4 @@ and what was dropped is in `docs/01-audit-acropole.md`.
 - Every id contains the network. A relation exists only where a record states it. Similar transactions are never merged.
 - A failed source is an error, never an empty result. Conflicts keep every value and its origin. Token identity is always unverified.
 - Tests that use made up provider answers are marked `[fixture]` and must never be described as real checks.
+- Interpretation and Knowledge: every output is a finding that says fact, interpretation or hypothesis. Confidence comes only from explicit criteria (`confidence.ts`); never write a level by hand. Time or similarity never link transactions on their own; a session is a hypothesis unless the records state the link. An anomaly never means fraud. The knowledge repository is process memory, not persistence. Details: `docs/05-interpretation-and-knowledge.md`.

@@ -1,4 +1,4 @@
-import type { ActivityItem } from './wallet'
+import type { ActivityItem } from './wallet.js'
 
 /**
  * Activity Intelligence: a deterministic reading of one activity row. It never changes the data; it only names what the

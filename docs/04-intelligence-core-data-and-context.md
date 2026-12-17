@@ -192,3 +192,8 @@ No other source was integrated. Alchemy, Goldsky, Moralis and others remain unap
 - Sessions plug into `ActivitySessionDetector` using `timeline[].anchor` (`sequence`, `transactionOrdinal`, `counterparty`, `methodName`); the context already keeps every transaction separate, in order, with its events.
 - The engine can ask the layer for more pages with the cursors in the dataset (`nextCursor`) and re-build the context; `invalidateWallet` gives a clean read.
 - `gaps` and `conflicts` tell it what not to claim.
+
+
+## Update: engines built on this layer
+
+The Interpretation Engine and the Knowledge Engine (delivery 2/4) read the `WalletContext` described here and write only under `extensions.interpretation`. See [05-interpretation-and-knowledge.md](05-interpretation-and-knowledge.md).
