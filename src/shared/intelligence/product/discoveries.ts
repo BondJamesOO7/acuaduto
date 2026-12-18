@@ -1,7 +1,7 @@
 import type { Finding } from '../interpretation/types.js'
 import type { WalletKnowledge } from '../knowledge/types.js'
 import type { DiscoveryKind, DiscoveryView } from './types.js'
-import { lastActivityAt } from './util.js'
+import { consolidations, lastActivityAt } from './util.js'
 
 /**
  * A discovery is a finding that is worth exploring: a recurring pattern, a provable relation (an approval whose spender is the
@@ -34,11 +34,12 @@ export function discoveryIdFor(findingId: string): string {
 export function deriveDiscoveries(k: WalletKnowledge): DiscoveryView[] {
   if (k.sample.level === 'insufficient') return []
   const seen = new Set<string>()
+  const { absorbedBy } = consolidations(k)
   const out: DiscoveryView[] = []
   for (const record of Object.values(k.findings)) {
     const f: Finding = record.finding
     const kind = discoveryKindOf(f.type)
-    if (!kind) continue
+    if (!kind || absorbedBy.has(f.id)) continue
     const signature = `${f.type}|${[...f.records].sort().join(',')}`
     if (seen.has(signature)) continue
     seen.add(signature)

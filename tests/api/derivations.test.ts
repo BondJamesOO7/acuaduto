@@ -11,8 +11,9 @@ import { richHistory } from '../fixtures/reasoning'
 
 const OPTIONS = { explorerUrl: 'https://sepolia.basescan.org', now: NOW() }
 const spread = (n: number, step = 7 * 60, over: Parameters<typeof call>[1] = {}) => Array.from({ length: n }, (_, i) => call(i * step, { method: 'claim', ...over }))
-/** A history with a burst: an anomaly, hence an alert, and enough records for every rule. */
-const burstHistory = () => [...spread(33, 180), ...Array.from({ length: 14 }, (_, i) => call(50 * 180 + i, { method: 'claim' }))]
+/** A history with a cluster of failures (an anomaly, hence an alert) and a burst of volume (context only), enough for every rule. */
+const failures = () => Array.from({ length: 6 }, (_, i) => call(34 * 180 + i, { method: 'claim', status: 'failed' }))
+const burstHistory = () => [...spread(34, 180), ...failures(), ...Array.from({ length: 14 }, (_, i) => call(50 * 180 + i, { method: 'claim' }))]
 
 describe('[fixture] the overview: one snapshot, every module reads the same', () => {
   test('counts, summary, readings and findings agree with each other, and per-record readings are not listed as findings', async () => {
@@ -122,7 +123,7 @@ describe('[fixture] findings pages never skip or repeat', () => {
 describe('[fixture] finding detail: the whole trail', () => {
   test('criteria, the evidence statements, records with transaction links, related findings and where else it appears', async () => {
     const k = await knowledgeOf(burstHistory())
-    const burst = allFindingViews(k).find((f) => f.type === 'activity-burst')
+    const burst = allFindingViews(k).find((f) => f.type === 'failure-cluster')
     const d = buildDetail(k, burst?.id ?? '', OPTIONS)
     expect(d?.finding.epistemic).toBe('interpretation')
     expect(d?.criteria.some((c) => c.weight === 'unverifiable' && !c.met)).toBe(true)
@@ -146,7 +147,7 @@ describe('[fixture] alerts: one per finding, with a life cycle', () => {
     const alerts = deriveAlerts(k)
     expect(alerts.length).toBeGreaterThan(0)
     for (const a of alerts) {
-      expect(['activity-burst', 'outsized-native-value', 'failure-cluster', 'behavior-change', 'activity-concentration']).toContain(a.type)
+      expect(['outsized-native-value', 'failure-cluster', 'behavior-change']).toContain(a.type)
       expect(a.id).toBe(`alert:${a.findingId}`)
       expect(k.findings[a.findingId]).toBeDefined()
     }
@@ -160,7 +161,7 @@ describe('[fixture] alerts: one per finding, with a life cycle', () => {
     const first = await knowledgeOf(base, {}, engine)
     expect(deriveAlerts(first).every((a) => a.state === 'first-analysis')).toBe(true)
     // More activity changes the conclusions: revision 2. The burst continues to exist, so it is known, not new.
-    const second = await knowledgeOf([...base, call(60 * 180, { method: 'claim' })], {}, engine)
+    const second = await knowledgeOf([...base, call(70 * 180, { method: 'claim' })], {}, engine)
     expect(second.revision).toBe(2)
     const states = deriveAlerts(second).map((a) => a.state)
     expect(states).toContain('known')
@@ -169,18 +170,23 @@ describe('[fixture] alerts: one per finding, with a life cycle', () => {
 
   test('a finding that is no longer produced stays visible as resolved, with the revision, and its details are not invented', async () => {
     const engine = createKnowledgeEngine({ repository: new InMemoryKnowledgeRepository(), now: NOW })
-    const burst = Array.from({ length: 14 }, (_, i) => call(50 * 180 + i, { method: 'claim' }))
-    const base = spread(33, 180)
-    const first = await knowledgeOf([...base, ...burst], {}, engine)
-    const alert = deriveAlerts(first).find((a) => a.type === 'activity-burst')
+    const base = spread(34, 180)
+    const first = await knowledgeOf([...base, ...failures()], {}, engine)
+    const alert = deriveAlerts(first).find((a) => a.type === 'failure-cluster')
     expect(alert).toBeDefined()
-    // The burst is no longer in the loaded window.
+    // The failures are no longer in the loaded window (it is limited: this says nothing about the past, only about what is loaded).
     const later = await knowledgeOf([...base, call(60 * 180, { method: 'claim' })], {}, engine)
     const resolved = deriveAlerts(later).find((a) => a.id === alert?.id)
     expect(resolved).toMatchObject({ state: 'resolved', findingId: alert?.findingId, records: [], observedAt: null })
     expect(resolved?.resolvedAtRevision).toBe(later.revision)
     const all = deriveAlerts(later)
     expect(all[all.length - 1]?.state).toBe('resolved') // resolved ones come last
+  })
+
+  test('volume and timing alone never become alerts, however large', async () => {
+    const k = await knowledgeOf([...spread(34, 180), ...Array.from({ length: 30 }, (_, i) => call(50 * 180 + i, { method: 'claim' }))])
+    expect(allFindingViews(k).some((f) => f.type === 'activity-burst')).toBe(true)
+    expect(deriveAlerts(k)).toEqual([])
   })
 
   test('with too little history there are no alerts at all (no speculation)', async () => {
@@ -236,7 +242,7 @@ describe('[fixture] contracts: unknown by design, evolution only with evidence',
     const k = await knowledgeOf(burstHistory())
     const c = contractViews(k, OPTIONS)[0]
     expect(c).toMatchObject({ identity: 'unknown', roles: ['call-target'] })
-    expect(c.interactions).toBe(47)
+    expect(c.interactions).toBe(54)
     expect(c.explorerUrl).toBe(`https://sepolia.basescan.org/address/${c.address}`)
     expect(Object.keys(c)).not.toContain('name')
     expect(c.records.length).toBeLessThanOrEqual(20)
@@ -255,5 +261,53 @@ describe('[fixture] contracts: unknown by design, evolution only with evidence',
   test('only contracts the wallet itself called count as interactions (no vague links)', async () => {
     const k = await knowledgeOf([call(0, { from: W, to: MARKET })])
     expect(contractViews(k, OPTIONS).every((c) => c.interactions >= 0)).toBe(true)
+  })
+})
+
+describe('[fixture] near-identical findings are shown once, and nothing is lost', () => {
+  const runs = () => {
+    const out = []
+    for (let r = 0; r < 3; r++) {
+      for (let i = 0; i < 4; i++) out.push(call(r * 600 + i * 5, { method: 'createMarket' }))
+      out.push(call(r * 600 + 200, { method: 'claim' }))
+    }
+    return out
+  }
+
+  test('three runs of the same operation on the same contract are one group in the overview, with every record counted', async () => {
+    const k = await knowledgeOf(runs())
+    const all = allFindingViews(k)
+    const sequences = all.filter((f) => f.type === 'sequential-same-operation')
+    expect(sequences).toHaveLength(3)
+    const rep = sequences.filter((f) => f.consolidation)
+    expect(rep).toHaveLength(1)
+    expect(rep[0].consolidation).toMatchObject({ size: 3, records: 12 })
+    expect(sequences.filter((f) => f.consolidatedInto === rep[0].id)).toHaveLength(2)
+    const o = buildOverview(k, OPTIONS)
+    expect(o.findings.filter((f) => f.type === 'sequential-same-operation')).toHaveLength(1)
+    expect(o.counts.consolidated).toBe(2)
+  })
+
+  test('the absorbed findings are still there: a page lists them, a detail opens them, and their records are untouched', async () => {
+    const k = await knowledgeOf(runs())
+    const page = pageFindings(k, { type: 'sequential-same-operation' }, null, 10)
+    if (page === 'stale-cursor') throw new Error('setup')
+    expect(page.items).toHaveLength(3)
+    for (const f of page.items) {
+      const d = buildDetail(k, f.id, OPTIONS)
+      expect(d?.records.length).toBeGreaterThanOrEqual(4)
+      expect(d?.unavailable).toEqual([])
+    }
+    // Every transaction of the history is still a record of the knowledge.
+    expect(Object.keys(buildOverview(k, OPTIONS).readings)).toHaveLength(15)
+  })
+
+  test('different contracts or different methods are never grouped, and a discovery is made only for the representative', async () => {
+    const mixed = [...runs().slice(0, 5), call(700, { method: 'bet' }), call(705, { method: 'bet' }), call(710, { method: 'bet' }), call(715, { method: 'bet' })]
+    const k = await knowledgeOf(mixed)
+    expect(allFindingViews(k).some((f) => f.consolidation || f.consolidatedInto)).toBe(false)
+    const grouped = await knowledgeOf(runs())
+    const discoveries = deriveDiscoveries(grouped).filter((d) => d.type === 'sequential-same-operation')
+    expect(discoveries).toHaveLength(1)
   })
 })

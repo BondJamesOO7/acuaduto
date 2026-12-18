@@ -91,6 +91,10 @@ export interface FindingView {
   lastSeenRevision: number
   /** The latest timestamp among the records it rests on, when known. */
   lastActivityAt: string | null
+  /** Set on the finding shown for a group of near-identical ones. Every member keeps its own id, records and evidence. */
+  consolidation?: { size: number; ids: string[]; records: number }
+  /** Set on a finding that is shown inside another one's group (the id of that finding). It is still available by id. */
+  consolidatedInto?: string
   /** Sessions only. */
   session?: { members: EntityId[]; support: EntityId[]; links: Array<{ from: EntityId; to: EntityId; kind: string }>; window: { first: string | null; last: string | null; maxGapSeconds: number | null }; contracts: EntityId[] }
 }
@@ -167,7 +171,7 @@ export interface DiscoveryView {
 }
 
 export interface OverviewData {
-  counts: { findings: number; facts: number; interpretations: number; hypotheses: number; sessions: number; patterns: number; anomalies: number; alerts: number; discoveries: number }
+  counts: { findings: number; facts: number; interpretations: number; hypotheses: number; sessions: number; patterns: number; anomalies: number; alerts: number; discoveries: number; consolidated: number }
   /** Counts of the loaded records, from the activity summary fact (null when there is none). */
   summary: { transactions: number; events: number; walletTransactions: number; failed: number; firstTimestamp: string | null; lastTimestamp: string | null; activeDays: number } | null
   /** Every finding that is not a per-record classification, in a fixed order. Classifications are in `readings`. */

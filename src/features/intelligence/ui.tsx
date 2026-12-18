@@ -11,7 +11,7 @@ import { T, useI18n } from '@/lib/i18n'
 import type { ApiMeta, FindingView } from '@/shared/intelligence/product/types'
 import { SUPPORTED_CHAIN } from '@/shared/wallet'
 import { Card } from '@/ui/Card'
-import { EPISTEMIC_HELP, EPISTEMIC_LABEL, LEVEL_LABEL, findingSummary, findingTitle, type Tr } from './describe'
+import { CONTEXT_HELP, CONTEXT_LABEL, EPISTEMIC_HELP, EPISTEMIC_LABEL, LEVEL_LABEL, findingSummary, findingTitle, type Tr } from './describe'
 import type { IntelligenceState } from './useIntelligence'
 
 const EPISTEMIC_ICON = { fact: Database, interpretation: Lightbulb, hypothesis: HelpCircle } as const
@@ -52,9 +52,23 @@ export function FindingCard({ finding, tr, action }: { finding: FindingView; tr?
       <div className="flex flex-wrap items-center gap-1.5">
         <EpistemicBadge epistemic={finding.epistemic} tr={tr} />
         <LevelBadge level={finding.confidence?.level ?? null} tr={tr} />
+        {finding.attributes.role === 'context' && (
+          <span title={t(CONTEXT_HELP)} className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: 'var(--surface-strong)', color: 'var(--subtle)' }}>{t(CONTEXT_LABEL)}</span>
+        )}
       </div>
       <p className="mt-2 text-sm font-semibold" style={{ color: 'var(--ink)' }}>{findingTitle(finding.type, t)}</p>
       <p className="mt-1 text-sm leading-relaxed" style={{ color: 'var(--ink-2)' }}>{findingSummary(finding, t)}</p>
+      {finding.consolidation && (
+        <details className="mt-1">
+          <summary className="min-h-9 cursor-pointer py-1.5 text-xs font-semibold" style={{ color: 'var(--accent)' }}>{t('Stands for {n} similar findings ({records} records in all)', { n: finding.consolidation.size, records: finding.consolidation.records })}</summary>
+          <p className="text-xs" style={{ color: 'var(--subtle)' }}>{t('They are grouped only to read less. Each one keeps its own evidence, and every transaction is still its own record.')}</p>
+          <ul className="mt-1 flex flex-wrap gap-2">
+            {finding.consolidation.ids.map((id, i) => (
+              <li key={id}><Link to={`/wallets?finding=${encodeURIComponent(id)}#insights`} className="glass-inner inline-flex min-h-9 items-center rounded-full px-3 text-xs font-semibold" style={{ color: 'var(--ink)' }}>{t('Finding {n}', { n: i + 1 })}</Link></li>
+            ))}
+          </ul>
+        </details>
+      )}
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs tabular-nums" style={{ color: 'var(--subtle)' }}>
           {t('{n} records', { n: finding.records.length })}

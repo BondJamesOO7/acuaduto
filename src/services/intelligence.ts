@@ -24,6 +24,8 @@ export function fetchIntelligenceStatus(): Promise<{ data: StatusData }> {
 }
 
 export interface AskInput {
+  /** The network key. Base Sepolia when omitted. */
+  chain?: string
   address: Address
   question?: string
   kind?: 'overview' | 'question' | 'explain'

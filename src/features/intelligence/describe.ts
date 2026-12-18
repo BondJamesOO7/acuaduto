@@ -18,6 +18,8 @@ export const EPISTEMIC_HELP = {
   hypothesis: T('A possibility. No record confirms it.'),
 } as const
 export const LEVEL_LABEL = { high: T('High'), medium: T('Medium'), low: T('Low') } as const
+export const CONTEXT_LABEL = T('Context')
+export const CONTEXT_HELP = T('Volume or timing, shown for context. It is not a finding about the wallet.')
 export const STATE_LABEL = { 'first-analysis': T('First analysis'), new: T('New'), known: T('Already known'), resolved: T('No longer found') } as const
 export const KIND_LABEL: Record<string, string> = {
   pattern: T('Pattern'),
@@ -87,13 +89,13 @@ export function findingSummary(f: Pick<FindingView, 'type' | 'description' | 'at
     case 'recurring-sequence':
       return t('The method "{first}" was followed by "{then}" {occurrences} times in the wallet\'s own transactions.', { first: s(a.first), then: s(a.then), occurrences: s(a.occurrences) })
     case 'activity-concentration':
-      return t('{transactions} of {total} loaded transactions fall on {day} (UTC), within a history of {spanDays} days.', { transactions: s(a.transactions), total: s(a.total), day: s(a.day), spanDays: s(a.spanDays) })
+      return t('{transactions} of {total} loaded transactions fall on {day} (UTC), within a history of {spanDays} days. Timing alone is context, not a finding about the wallet.', { transactions: s(a.transactions), total: s(a.total), day: s(a.day), spanDays: s(a.spanDays) })
     case 'behavior-change':
       return a.kind === 'failure-rate-shift'
         ? t('The share of failed transactions went from {older}% to {newer}% between the older and the newer half of the loaded history.', { older: s(a.olderFailedPercent), newer: s(a.newerFailedPercent) })
         : t('A contract absent from the older half of the loaded history accounts for most of the newer half.')
     case 'activity-burst':
-      return t('{transactions} transactions in one hour ({hour}:00 UTC), against a typical active hour of {typical}.', { transactions: s(a.transactions), hour: s(a.hour), typical: s(a.typicalPerActiveHour) })
+      return t('{transactions} transactions in one hour ({hour}:00 UTC), against a typical active hour of {typical}. Volume alone is context, not a finding about the wallet.', { transactions: s(a.transactions), hour: s(a.hour), typical: s(a.typicalPerActiveHour) })
     case 'outsized-native-value':
       return t('This transaction carries a native value more than ten times the typical value of the wallet\'s own transactions.')
     case 'failure-cluster':

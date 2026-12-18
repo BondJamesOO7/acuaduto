@@ -210,6 +210,7 @@ function concentration(view: ContextView, book: EvidenceBook, sample: SampleQual
     criterion('history-spans-three-days', 'required', true, `The loaded history spans ${span} days.`),
     criterion('share-at-least-half', 'required', true, `${Math.round(share * 100)}% of transactions fall on ${busiest[0]} (UTC).`),
     criterion('cause-determinable', 'unverifiable', false, 'The records do not say why activity gathered on that day.'),
+    criterion('volume-explains-nothing', 'unverifiable', false, 'Many legitimate operations can be prepared and sent on one day.'),
   ])
   if (!confidence) return []
   return [
@@ -224,9 +225,9 @@ function concentration(view: ContextView, book: EvidenceBook, sample: SampleQual
       records: busiest[1].map((t) => t.id),
       evidence: [{ entity: view.wallet, field: 'busiestDay', value: busiest[0] }],
       confidence,
-      limitations: ['Concentration describes when activity happened, not why.'],
+      limitations: ['Concentration describes when activity happened, not why.', 'Volume or timing alone is context, not a finding about the wallet.'],
       missing: ['Why activity gathered on that day'],
-      attributes: { day: busiest[0], transactions: busiest[1].length, total: view.initiated.length, spanDays: span, sharePercent: Math.round(share * 100) },
+      attributes: { role: 'context', day: busiest[0], transactions: busiest[1].length, total: view.initiated.length, spanDays: span, sharePercent: Math.round(share * 100) },
     }),
   ]
 }
@@ -312,23 +313,29 @@ function burst(view: ContextView, book: EvidenceBook, sample: SampleQuality): Fi
         criterion('at-least-three-times-typical', 'required', true, `The typical active hour has ${typical}.`),
         criterion('baseline-of-ten-active-hours', 'supporting', byHour.size >= 10, `${byHour.size} active hours form the baseline.`),
         criterion('cause-determinable', 'unverifiable', false, 'The records do not say why.'),
+        criterion('volume-explains-nothing', 'unverifiable', false, 'Operations prepared together and confirmed one by one look the same as a burst.'),
       ])
       if (!conf) return []
+      // What the structure of the hour shows: how much of it repeats one method on one contract (how batched operations look).
+      const shapes = new Map<string, number>()
+      for (const t of txs) shapes.set(`${contractOf(t) ?? ''}|${t.method ?? ''}`, (shapes.get(`${contractOf(t) ?? ''}|${t.method ?? ''}`) ?? 0) + 1)
+      const dominant = Math.max(...shapes.values())
+      const dominantPercent = Math.round((dominant / txs.length) * 100)
       return [
         makeFinding(view, book, {
           epistemic: 'interpretation',
-          category: 'anomaly',
+          category: 'pattern',
           type: 'activity-burst',
-          description: `${txs.length} transactions started by the wallet in one hour (${hour}:00 UTC), against a typical active hour of ${typical}.`,
+          description: `${txs.length} transactions started by the wallet in one hour (${hour}:00 UTC), against a typical active hour of ${typical}. Volume alone is context, not a finding about the wallet.`,
           rule: RULES.burst,
           subject: hour,
           entities: [],
           records: txs.map((t) => t.id),
-          evidence: [{ entity: view.wallet, field: 'transactionsInHour', value: txs.length }],
+          evidence: [{ entity: view.wallet, field: 'transactionsInHour', value: txs.length }, { entity: view.wallet, field: 'sameMethodSameContractPercent', value: dominantPercent }],
           confidence: conf,
-          limitations: [ANOMALY_DISCLAIMER, 'Doing many legitimate operations in a row is ordinary.'],
+          limitations: ['Volume in a short time is context, not a finding about the wallet. Operations that are prepared together and confirmed one by one look the same.', 'Doing many legitimate operations in a row is ordinary.', ...(dominantPercent >= 80 ? ['Most of these transactions repeat one method on one contract, which is also how batched operations look.'] : [])],
           missing: ['Why activity rose in that hour'],
-          attributes: { hour, transactions: txs.length, typicalPerActiveHour: typical, activeHours: byHour.size },
+          attributes: { role: 'context', hour, transactions: txs.length, typicalPerActiveHour: typical, activeHours: byHour.size, sameMethodSameContractPercent: dominantPercent },
         }),
       ]
     })
@@ -420,8 +427,9 @@ function failureCluster(view: ContextView, book: EvidenceBook, sample: SampleQua
 export function detectPatterns(view: ContextView, book: EvidenceBook, sample: SampleQuality): { patterns: Finding[]; anomalies: Finding[]; facts: Finding[] } {
   if (sample.level === 'insufficient') return { patterns: [], anomalies: [], facts: [insufficientHistoryFact(view, book, sample)] }
   return {
-    patterns: [...repeatedContract(view, book, sample), ...recurringSequence(view, book, sample), ...concentration(view, book, sample), ...behaviorChange(view, book, sample)],
-    anomalies: [...burst(view, book, sample), ...outsizedValue(view, book, sample), ...failureCluster(view, book, sample)],
+    patterns: [...repeatedContract(view, book, sample), ...recurringSequence(view, book, sample), ...concentration(view, book, sample), ...burst(view, book, sample), ...behaviorChange(view, book, sample)],
+    // Volume and timing are context (patterns above). An anomaly needs more than that: an unusual value or a cluster of failures.
+    anomalies: [...outsizedValue(view, book, sample), ...failureCluster(view, book, sample)],
     facts: [],
   }
 }

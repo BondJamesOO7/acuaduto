@@ -16,9 +16,9 @@ export const RULES = {
   insufficientHistory: { id: 'fact.insufficient-history', version: 1 },
   repeatedContract: { id: 'pattern.repeated-contract-interaction', version: 1 },
   recurringSequence: { id: 'pattern.recurring-sequence', version: 1 },
-  concentration: { id: 'pattern.activity-concentration', version: 1 },
+  concentration: { id: 'context.activity-concentration', version: 2 },
   behaviorChange: { id: 'pattern.behavior-change', version: 1 },
-  burst: { id: 'anomaly.activity-burst', version: 1 },
+  burst: { id: 'context.activity-burst', version: 2 },
   outsizedValue: { id: 'anomaly.outsized-native-value', version: 1 },
   failureCluster: { id: 'anomaly.failure-cluster', version: 1 },
 } as const satisfies Record<string, RuleRef>

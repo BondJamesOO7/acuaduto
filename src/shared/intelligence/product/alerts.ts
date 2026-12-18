@@ -8,7 +8,9 @@ import { lastActivityAt } from './util.js'
  * life cycle. One finding gives one alert, with an id that never changes; so there are no duplicates, and a finding seen again is
  * the same alert, not a new one.
  *
- * Which findings: unusual activity (the three anomaly rules), a change in behaviour, and a change in frequency (concentration).
+ * Which findings: unusual activity (an outsized value, a cluster of failures) and a change in behaviour. Volume and timing
+ * (a burst, a busy day) are context: many legitimate operations are prepared together and sent one by one, so they never
+ * raise an alert on their own.
  * What is not an alert: a transaction that failed, a new contract, an approval. Nothing in the engines establishes that those
  * "deserve attention", and a new kind of interaction is not detected yet, so no such alert is made up.
  *
@@ -21,11 +23,9 @@ import { lastActivityAt } from './util.js'
  */
 
 const KIND: Record<string, AlertKind> = {
-  'activity-burst': 'unusual-activity',
   'outsized-native-value': 'unusual-activity',
   'failure-cluster': 'unusual-activity',
   'behavior-change': 'change-in-behavior',
-  'activity-concentration': 'change-in-frequency',
 }
 
 export const alertKindOf = (type: string): AlertKind | null => KIND[type] ?? null

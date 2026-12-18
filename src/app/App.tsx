@@ -63,7 +63,7 @@ export default function App() {
           const Icon = ICONS[r.path]
           const active = route?.path === r.path
           return (
-            <Link key={r.path} to={r.path} aria-current={active ? 'page' : undefined} className="glass flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold" style={{ color: 'var(--ink)', outline: active ? '2px solid var(--accent)' : undefined }}>
+            <Link key={r.path} to={r.path} onClick={() => { if (active) window.dispatchEvent(new CustomEvent('meridian:reselect', { detail: r.path })) }} aria-current={active ? 'page' : undefined} className="glass flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold" style={{ color: 'var(--ink)', outline: active ? '2px solid var(--accent)' : undefined }}>
               {Icon && <Icon className="size-4" />}
               {t(r.label)}
             </Link>

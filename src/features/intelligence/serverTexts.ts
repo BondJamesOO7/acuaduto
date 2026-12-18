@@ -55,4 +55,7 @@ export const SERVER_TEXTS: readonly string[] = [
   T('Some information is missing or may be out of date. See the notes and the list of what is missing.'),
   T('No findings of that kind were identified in the loaded history. That is not proof that none exist: the history may be partial or too small.'),
   T('Possible, not confirmed:'),
+  T('Volume or timing alone is context, not a finding about the wallet.'),
+  T('Volume in a short time is context, not a finding about the wallet. Operations that are prepared together and confirmed one by one look the same.'),
+  T('Most of these transactions repeat one method on one contract, which is also how batched operations look.'),
 ]

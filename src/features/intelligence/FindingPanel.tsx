@@ -54,6 +54,7 @@ const CRITERIA: Record<string, string> = {
   'majority-of-newer-half': T('Most of the newer half'),
   'failure-share-moved-by-threshold': T('The share of failures moved a lot'),
   'cause-determinable': T('The cause can be known from the records'),
+  'volume-explains-nothing': T('Volume alone shows a purpose'),
   'hour-has-five-or-more': T('At least five transactions in the hour'),
   'at-least-three-times-typical': T('At least three times a typical hour'),
   'baseline-of-ten-active-hours': T('At least ten active hours to compare with'),
@@ -175,6 +176,12 @@ function PanelBody({ detail, t, f }: { detail: FindingDetail; t: Tr; f: ReturnTy
         </ul>
         {detail.unavailable.length > 0 && <p className="mt-2 text-xs" style={{ color: 'var(--subtle)' }}>{t('{n} records could not be shown here.', { n: detail.unavailable.length })}</p>}
       </Section>
+
+      {finding.consolidatedInto && (
+        <p className="text-xs" style={{ color: 'var(--subtle)' }}>
+          {t('This finding is grouped with similar ones.')} <Link to={`/wallets?finding=${encodeURIComponent(finding.consolidatedInto)}#insights`} className="font-semibold underline-offset-2 hover:underline" style={{ color: 'var(--accent)' }}>{t('See the group')}</Link>
+        </p>
+      )}
 
       {finding.limitations.length > 0 && (
         <Section title={t('What this does not show')}>

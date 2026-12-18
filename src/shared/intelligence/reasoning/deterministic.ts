@@ -71,8 +71,8 @@ const LEVEL_ORDER = { high: 0, medium: 1, low: 2 } as const
 const byLevel = (a: FindingEntry, b: FindingEntry) => (LEVEL_ORDER[a.level ?? 'low'] - LEVEL_ORDER[b.level ?? 'low']) || (a.id < b.id ? -1 : 1)
 
 const isSession = (t: string) => t.startsWith('approval-then') || t.startsWith('sequential-') || t.startsWith('successive-')
-const isPattern = (t: string) => t.startsWith('repeated-') || t.startsWith('recurring-') || t === 'activity-concentration' || t === 'behavior-change'
-const isAnomaly = (t: string) => t === 'activity-burst' || t === 'outsized-native-value' || t === 'failure-cluster'
+const isPattern = (t: string) => t.startsWith('repeated-') || t.startsWith('recurring-') || t === 'activity-concentration' || t === 'activity-burst' || t === 'behavior-change'
+const isAnomaly = (t: string) => t === 'outsized-native-value' || t === 'failure-cluster'
 
 interface Intent {
   id: string

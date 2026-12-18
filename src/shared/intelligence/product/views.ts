@@ -5,7 +5,7 @@ import type { ContractKnowledge, FindingRecord, WalletKnowledge } from '../knowl
 import { MAX_ACTIVITIES, API_SCHEMA } from './types.js'
 import type { ApiMeta, ContractView, FindingDetail, FindingView, FindingsPage, PartialNote, RecordReading } from './types.js'
 import { deriveAlerts } from './alerts.js'
-import { lastActivityAt } from './util.js'
+import { consolidations, lastActivityAt } from './util.js'
 import { deriveDiscoveries } from './discoveries.js'
 
 /**
@@ -50,10 +50,22 @@ export function toFindingView(k: WalletKnowledge, record: FindingRecord): Findin
 
 const CATEGORY_RANK: Record<string, number> = { session: 0, anomaly: 1, pattern: 2, classification: 3, observation: 4 }
 
-/** Every finding of the snapshot, in a fixed order: sessions, anomalies, patterns, other per-wallet findings, observations. */
+/**
+ * Every finding of the snapshot, in a fixed order: sessions, anomalies, patterns, other per-wallet findings, observations.
+ * Near-identical findings are marked: the group's representative says how many it stands for, the others say where they are shown.
+ * Nothing is removed here, so a page of findings or a detail by id still reaches every one of them.
+ */
 export function allFindingViews(k: WalletKnowledge): FindingView[] {
+  const { byRepresentative, absorbedBy } = consolidations(k)
   return Object.values(k.findings)
-    .map((r, i) => ({ view: toFindingView(k, r), i }))
+    .map((r, i) => {
+      const view = toFindingView(k, r)
+      const group = byRepresentative.get(view.id)
+      if (group) view.consolidation = { size: group.ids.length, ids: group.ids, records: group.records }
+      const into = absorbedBy.get(view.id)
+      if (into) view.consolidatedInto = into
+      return { view, i }
+    })
     .sort((a, b) => (CATEGORY_RANK[a.view.category] ?? 9) - (CATEGORY_RANK[b.view.category] ?? 9) || a.i - b.i)
     .map((x) => x.view)
 }
@@ -132,7 +144,7 @@ export function contractViews(k: WalletKnowledge, options: ViewOptions): Contrac
 
 export function buildOverview(k: WalletKnowledge, options: ViewOptions) {
   const all = allFindingViews(k)
-  const listed = all.filter((f) => !isRecordClassification(f))
+  const listed = all.filter((f) => !isRecordClassification(f) && !f.consolidatedInto)
   const alerts = deriveAlerts(k)
   const discoveries = deriveDiscoveries(k)
   const summaryAttrs = all.find((f) => f.type === 'activity-summary')?.attributes
@@ -149,6 +161,7 @@ export function buildOverview(k: WalletKnowledge, options: ViewOptions) {
       anomalies: all.filter((f) => f.category === 'anomaly').length,
       alerts: alerts.filter((a) => a.state !== 'resolved').length,
       discoveries: discoveries.length,
+      consolidated: all.filter((f) => f.consolidatedInto).length,
     },
     summary: summaryAttrs
       ? { transactions: num(summaryAttrs.transactions), events: num(summaryAttrs.events), walletTransactions: num(summaryAttrs.walletTransactions), failed: num(summaryAttrs.failed), firstTimestamp: str(summaryAttrs.firstTimestamp), lastTimestamp: str(summaryAttrs.lastTimestamp), activeDays: num(summaryAttrs.activeDays) }

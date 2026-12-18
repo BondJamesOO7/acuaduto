@@ -29,7 +29,7 @@ const render = (node: ReactNode) => renderToString(<I18nProvider>{node}</I18nPro
 const text = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/\s+/g, ' ')
 const OPTIONS = { explorerUrl: 'https://sepolia.basescan.org', now: NOW() }
 const spread = (n: number, step: number) => Array.from({ length: n }, (_, i) => call(i * step, { method: 'claim' }))
-const history = () => [...spread(33, 180), ...Array.from({ length: 14 }, (_, i) => call(50 * 180 + i, { method: 'claim' }))]
+const history = () => [...spread(34, 180), ...Array.from({ length: 6 }, (_, i) => call(34 * 180 + i, { method: 'claim', status: 'failed' })), ...Array.from({ length: 14 }, (_, i) => call(50 * 180 + i, { method: 'claim' }))]
 
 async function fixture(records = history()): Promise<{ data: OverviewData; meta: ApiMeta }> {
   const k = await knowledgeOf(records)

@@ -75,14 +75,33 @@ describe('[fixture] patterns need a sample, and say how sure they are', () => {
 describe('[fixture] anomalies are "unusual", never "malicious"', () => {
   const baseline = (hours: number, per: number) => Array.from({ length: hours * per }, (_, i) => call(Math.floor(i / per) * 60 + (i % per) * 5, { method: 'claim' }))
 
-  test('an hour far above the typical active hour is flagged, with the disclaimer and a level that cannot be high', () => {
+  test('an hour far above the typical active hour is context only: a pattern with low confidence, never an anomaly or an accusation', () => {
     const burst = Array.from({ length: 14 }, (_, i) => call(30 * 60 + i, { method: 'claim' }))
+    const records = [...baseline(10, 3), ...burst]
+    const found = find(records, 'activity-burst')
+    expect(found).toHaveLength(1)
+    expect(found[0]).toMatchObject({ category: 'pattern', epistemic: 'interpretation', attributes: { role: 'context', transactions: 14, typicalPerActiveHour: 3, sameMethodSameContractPercent: 100 } })
+    expect(found[0].confidence?.level).toBe('low')
+    expect(found[0].limitations.some((l) => l.startsWith('Volume in a short time is context'))).toBe(true)
+    expect(found[0].limitations.some((l) => l.includes('batched operations'))).toBe(true) // the structure is one method on one contract
+    expect(found[0].description.toLowerCase()).not.toMatch(/fraud|attack|malicious|hack|scam|unusual/)
+    expect(interpretContext(ctxFrom(records), { now: NOW }).findings.filter((f) => f.category === 'anomaly')).toEqual([])
+  })
+
+  test('volume and timing together still make no anomaly: a burst plus a busy day plus the same contract over and over', () => {
+    const records = [...baseline(10, 3), ...Array.from({ length: 30 }, (_, i) => call(30 * 60 + i, { method: 'claim' }))]
+    const r = interpretContext(ctxFrom(records), { now: NOW })
+    expect(r.findings.filter((f) => f.category === 'anomaly')).toEqual([])
+    expect(r.findings.filter((f) => f.attributes.role === 'context').every((f) => f.confidence?.level === 'low')).toBe(true)
+  })
+
+  test('a burst of varied methods is context too, and does not claim to be batched', () => {
+    const methods = ['a', 'b', 'c', 'd', 'e', 'f', 'g']
+    const burst = Array.from({ length: 14 }, (_, i) => call(30 * 60 + i, { method: methods[i % methods.length] }))
     const found = find([...baseline(10, 3), ...burst], 'activity-burst')
     expect(found).toHaveLength(1)
-    expect(found[0]).toMatchObject({ category: 'anomaly', epistemic: 'interpretation', attributes: { transactions: 14, typicalPerActiveHour: 3 } })
-    expect(found[0].limitations).toContain(ANOMALY_DISCLAIMER)
-    expect(found[0].confidence?.level).not.toBe('high')
-    expect(found[0].description.toLowerCase()).not.toMatch(/fraud|attack|malicious|hack|scam/)
+    expect(found[0].attributes.sameMethodSameContractPercent).toBeLessThan(80)
+    expect(found[0].limitations.some((l) => l.includes('batched operations'))).toBe(false)
   })
 
   test('steady activity has no burst, and a small bump below the threshold is ordinary', () => {
