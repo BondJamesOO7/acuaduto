@@ -55,7 +55,6 @@ src/services    typed data access (frontend)
 src/data        product types and browser storage
 src/shared      code used by both browser and server (addresses, exact amounts, API types); src/shared/intelligence holds the canonical model and the Context Engine
 src/chains      registry of networks (Base Sepolia active)
-src/ai          assistant contract and providers
 src/ui          design system pieces
 src/lib         i18n, theme, time, wallet helpers
 src/config      env, brand, wallet config

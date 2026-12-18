@@ -47,7 +47,6 @@ Details of the wallet endpoints: [03-wallet-intelligence-v1.md](03-wallet-intell
 | `src/shared/intelligence/knowledge/` | Knowledge Engine: snapshots, queries, repository port and in-memory repository, input contract for the future AI engine |
 | `src/chains/` | The chain registry (Base Sepolia active; Ethereum Sepolia and Base planned) |
 | `src/data/` | Foundation types and browser storage (not used by any screen yet) |
-| `src/ai/` | `AssistantProvider` contract, a "none" provider, a remote provider |
 | `src/ui/`, `src/lib/`, `src/config/` | Design system, i18n and theme, env and wagmi config |
 | `server/engine/` | Wallet engine: handler, validation, cache, rate limit, retries, RPC and Blockscout adapters, normalizers |
 | `src/shared/intelligence/reasoning/` | AI Reasoning Engine, pure part: contracts, confidence, prompt, output gate, deterministic answers |

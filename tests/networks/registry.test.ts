@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { NETWORK_LOGOS } from '../../src/features/network/logos'
 import { NETWORK_TEXTS } from '../../src/features/network/networkTexts'
 import { translations } from '../../src/lib/translations'
@@ -180,5 +180,12 @@ describe('explorer links are made only from a plain identifier', () => {
     expect(explorerLink(net('solana'), 'tx', 'x/../evil')).toBeNull()
     expect(explorerLink(net('solana'), 'tx', 'short')).toBeNull()
     expect(explorerLink(net('base'), 'address', 'https://evil.example')).toBeNull()
+  })
+})
+
+describe('hosting limit', () => {
+  test('the Vercel Hobby plan allows 12 serverless functions per deployment: api/ must not hold more (a 13th made a deployment fail)', () => {
+    const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${dir}/${e.name}`) : e.name.endsWith('.ts') ? [`${dir}/${e.name}`] : []))
+    expect(walk('api').length).toBeLessThanOrEqual(12)
   })
 })

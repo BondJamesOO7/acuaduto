@@ -10,7 +10,7 @@ Meridian: Web3 intelligence, productivity and discovery hub (working name). Base
 
 ## Layout
 `src/app` shell, `src/features/*` modules, `src/services` data access, `src/data` types and storage, `src/chains` registry,
-`src/ai` assistant contract, `src/ui` design system, `src/lib` helpers, `src/config` env and wallet, `src/shared` code used by browser and server, `server` + `api` backend (`server/engine` is the Data Engine), `tests`.
+`src/ui` design system, `src/lib` helpers, `src/config` env and wallet, `src/shared` code used by browser and server, `server` + `api` backend (`server/engine` is the Data Engine), `tests`.
 Details of the wallet data layer: `docs/03-wallet-intelligence-v1.md`. Intelligence Core (canonical data, provenance, Context Engine): `docs/04-intelligence-core-data-and-context.md`.
 
 ## Habits
@@ -35,3 +35,4 @@ and what was dropped is in `docs/01-audit-acropole.md`.
 - Intelligence API: reads (GET) never reach a model; only `POST /api/intelligence/ask` can, and only through `server/intelligence-api/gate.ts` (provider + `AI_GENERATIVE_ENABLED=true` + secret `AI_ACCESS_TOKEN` as Bearer). Modules read ONE shared analysis (`useIntelligence`); findings keep their ids everywhere. Knowledge is a per-instance cache, not persistence. Never turn an unreadable source into "no activity". Details: `docs/07-intelligence-api-and-integration.md`.
 - Networks: `src/shared/networks.ts` is the one registry (family, native identity, validators, explorer, colour, state by capability). A network is `active`/`limited` only after `scripts/verify-networks.ts` read it for real. Addresses are validated in their own family and never converted. Accounts and cache keys always carry the network scope. Base Sepolia keeps the wallet engine and the analysis; other networks use `server/networks/` (balance, tokens, activity in native terms). Never show a failed source as zero or empty. Details: `docs/08-networks.md`.
 - Interpretation: volume and timing alone (bursts, busy days) are context, never anomalies or alerts. Near-identical sequence findings are grouped in the presentation only; every finding and transaction stays reachable.
+- Hosting limit: the Vercel Hobby plan allows at most 12 serverless functions per deployment, and `api/` holds exactly 12 (health, 4 wallet, 6 intelligence, 1 network). A new endpoint means merging one first; a 13th makes the deployment fail. The old placeholder `api/assistant.ts` and the unused `src/ai/` were removed for this reason (the assistant is `POST /api/intelligence/ask`).
