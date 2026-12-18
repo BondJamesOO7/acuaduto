@@ -1,0 +1,212 @@
+import { useInfiniteQuery } from '@tanstack/react-query'
+import { CheckCircle2, CircleHelp, ExternalLink, Loader2, XCircle } from 'lucide-react'
+import { ERROR_TEXT_KEYS, formattersFor } from '@/features/wallets/format'
+import { Notice } from '@/features/wallets/parts'
+import { T, useI18n } from '@/lib/i18n'
+import { fetchNetworkSection } from '@/services/network'
+import { shortAddress } from '@/shared/address'
+import type { ActivityPage, NativeActivity, NativeToken, NetworkSectionName, NetworkSectionResponse, TokensPage } from '@/shared/networkData'
+import { SOURCES, explorerLink, type NetworkDef } from '@/shared/networks'
+import { Card } from '@/ui/Card'
+import { Capabilities } from './ui'
+
+/** One section of an account, page by page. The key holds the network scope and the address: nothing is shared between accounts. */
+export function useNativeSection(net: NetworkDef, address: string, section: NetworkSectionName) {
+  return useInfiniteQuery({
+    queryKey: ['native', net.scope, net.family === 'evm' ? address.toLowerCase() : address, section],
+    queryFn: ({ pageParam }) => fetchNetworkSection(net.key, address, section, { cursor: pageParam }),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last: NetworkSectionResponse<unknown>) => (last.result.status === 'ok' ? ((last.result.data as { nextCursor?: string | null }).nextCursor ?? undefined) : undefined),
+    staleTime: 30_000,
+    retry: false,
+    refetchOnWindowFocus: false,
+  })
+}
+
+type Query = ReturnType<typeof useNativeSection>
+
+/** Why a section shows no data: still loading, could not be read (and why) or not offered. Never an empty list for a failure. */
+function Problem({ query, what }: { query: Query; what: string }) {
+  const { t } = useI18n()
+  const failed = query.data?.pages.find((p) => p.result.status === 'error')
+  const code = failed && failed.result.status === 'error' ? failed.result.error.code : query.isError ? 'provider_unavailable' : null
+  if (!code) return null
+  return (
+    <div role="alert" className="space-y-2 text-sm" style={{ color: 'var(--ink-2)' }}>
+      <p>{t('Could not read {what}: {reason} This is not an empty result.', { what, reason: t(ERROR_TEXT_KEYS[code as keyof typeof ERROR_TEXT_KEYS] ?? ERROR_TEXT_KEYS.unknown) })}</p>
+      <button type="button" onClick={() => void query.refetch()} className="glass-inner min-h-10 rounded-full px-4 text-sm font-semibold" style={{ color: 'var(--ink)' }}>{t('Try again')}</button>
+    </div>
+  )
+}
+
+function Loading() {
+  const { t } = useI18n()
+  return (
+    <p className="flex items-center gap-2 text-sm" style={{ color: 'var(--muted)' }} role="status" aria-live="polite">
+      <Loader2 className="size-4 animate-spin" aria-hidden="true" /> {t('Reading...')}
+    </p>
+  )
+}
+
+function Unsupported({ reason }: { reason: string }) {
+  const { t } = useI18n()
+  return <p className="text-sm" style={{ color: 'var(--muted)' }}>{t('Not available on this network: {reason}', { reason: t(reason) })}</p>
+}
+
+function LoadMore({ query }: { query: Query }) {
+  const { t } = useI18n()
+  if (!query.hasNextPage) return null
+  return (
+    <button type="button" onClick={() => void query.fetchNextPage()} disabled={query.isFetchingNextPage} className="glass-inner flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl text-sm font-semibold disabled:opacity-40" style={{ color: 'var(--ink)' }}>
+      {query.isFetchingNextPage && <Loader2 className="size-4 animate-spin" aria-hidden="true" />} {t('Load more')}
+    </button>
+  )
+}
+
+export function BalanceSection({ net, address }: { net: NetworkDef; address: string }) {
+  const { t, lang } = useI18n()
+  const query = useNativeSection(net, address, 'balance')
+  const first = query.data?.pages[0]?.result
+  const f = formattersFor(lang)
+  const link = explorerLink(net, 'address', address)
+  return (
+    <Card title={t('Balance')}>
+      {query.isPending ? <Loading /> : first?.status === 'ok' ? (
+        <div className="space-y-1">
+          <p className="text-2xl font-semibold tabular-nums" style={{ color: 'var(--ink)' }}>
+            {f.amount((first.data as { raw: string }).raw, net.decimals, 6) ?? '0'} {net.symbol}
+          </p>
+          <p className="text-xs" style={{ color: 'var(--subtle)' }}>{t('Native balance on {network}. A test network has no market value; no prices are shown.', { network: net.name })}</p>
+          {link && <a href={link} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-1 text-sm font-semibold underline-offset-2 hover:underline" style={{ color: 'var(--accent)' }}>{t('Open in {explorer}', { explorer: net.explorer.name })} <ExternalLink className="size-3.5" aria-hidden="true" /></a>}
+        </div>
+      ) : <Problem query={query} what={t('the balance')} />}
+    </Card>
+  )
+}
+
+function TokenRow({ token, net }: { token: NativeToken; net: NetworkDef }) {
+  const { t, lang } = useI18n()
+  const f = formattersFor(lang)
+  const shown = token.decimals !== null ? f.amount(token.raw, token.decimals, 6) : null
+  return (
+    <li className="glass-inner flex items-center gap-3 rounded-2xl px-3 py-2.5">
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-semibold" style={{ color: 'var(--ink)' }}>{token.symbol ?? token.name ?? t('Unnamed asset')}</span>
+        <span className="mono block truncate text-xs" title={token.id} style={{ color: 'var(--subtle)' }}>{token.id.length > 20 ? shortAddress(token.id) : token.id}</span>
+      </span>
+      <span className="shrink-0 text-right text-sm tabular-nums" style={{ color: 'var(--ink)' }}>
+        {shown ?? token.raw}
+        {shown === null && <span className="block text-[11px]" style={{ color: 'var(--subtle)' }}>{t('raw units')}</span>}
+      </span>
+      {token.explorerUrl && <a href={token.explorerUrl} target="_blank" rel="noopener noreferrer" aria-label={t('Open in {explorer}', { explorer: net.explorer.name })} className="inline-flex size-9 shrink-0 items-center justify-center rounded-full hover:bg-[var(--hover)]" style={{ color: 'var(--subtle)' }}><ExternalLink className="size-4" aria-hidden="true" /></a>}
+    </li>
+  )
+}
+
+export function TokensSection({ net, address }: { net: NetworkDef; address: string }) {
+  const { t } = useI18n()
+  const query = useNativeSection(net, address, 'tokens')
+  const pages = query.data?.pages ?? []
+  const first = pages[0]?.result
+  const items = pages.flatMap((p) => (p.result.status === 'ok' ? (p.result.data as TokensPage).items : []))
+  return (
+    <Card title={t('Tokens')}>
+      {query.isPending ? <Loading /> : first?.status === 'unsupported' ? <Unsupported reason={first.reason} /> : first?.status === 'ok' ? (
+        <div className="space-y-3">
+          {items.length === 0 ? <p className="text-sm" style={{ color: 'var(--muted)' }}>{t('The source lists no tokens for this address.')}</p> : <ul className="space-y-2">{items.map((x) => <TokenRow key={x.id} token={x} net={net} />)}</ul>}
+          <Problem query={query} what={t('more tokens')} />
+          <LoadMore query={query} />
+        </div>
+      ) : <Problem query={query} what={t('the tokens')} />}
+    </Card>
+  )
+}
+
+const STATUS_ICON = { success: CheckCircle2, failed: XCircle, unknown: CircleHelp } as const
+const POSITION_TEXT = { block: T('Block'), slot: T('Slot'), checkpoint: T('Checkpoint'), 'block height': T('Block height') } as const
+
+function ActivityRow({ item, net }: { item: NativeActivity; net: NetworkDef }) {
+  const { t, lang } = useI18n()
+  const f = formattersFor(lang)
+  const Icon = STATUS_ICON[item.status]
+  return (
+    <li className="glass-inner flex items-center gap-3 rounded-2xl px-3 py-2.5">
+      <Icon className="size-4 shrink-0" style={{ color: item.status === 'success' ? 'var(--success)' : item.status === 'failed' ? 'var(--danger)' : 'var(--subtle)' }} aria-hidden="true" />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-semibold" style={{ color: 'var(--ink)' }}>
+          {item.method ?? t('Transaction')}
+          {item.value && item.value.raw !== '0' ? ` · ${f.amount(item.value.raw, item.value.decimals, 6)} ${item.value.symbol}` : ''}
+        </span>
+        <span className="block truncate text-xs tabular-nums" style={{ color: 'var(--subtle)' }}>
+          <span className="mono" title={item.id}>{shortAddress(item.id)}</span>
+          {item.timestamp ? ` · ${f.time(item.timestamp)}` : ''}
+          {item.position ? ` · ${t(POSITION_TEXT[item.position.label])} ${item.position.value}` : ''}
+          {` · ${item.status === 'success' ? t('Completed') : item.status === 'failed' ? t('Failed') : t('Status unknown')}`}
+        </span>
+      </span>
+      {item.explorerUrl && <a href={item.explorerUrl} target="_blank" rel="noopener noreferrer" aria-label={t('Open the transaction in {explorer}', { explorer: net.explorer.name })} className="inline-flex size-9 shrink-0 items-center justify-center rounded-full hover:bg-[var(--hover)]" style={{ color: 'var(--subtle)' }}><ExternalLink className="size-4" aria-hidden="true" /></a>}
+    </li>
+  )
+}
+
+export function ActivitySection({ net, address }: { net: NetworkDef; address: string }) {
+  const { t } = useI18n()
+  const query = useNativeSection(net, address, 'activity')
+  const pages = query.data?.pages ?? []
+  const first = pages[0]?.result
+  const items = pages.flatMap((p) => (p.result.status === 'ok' ? (p.result.data as ActivityPage).items : []))
+  const coverage = first?.status === 'ok' ? (first.data as ActivityPage).coverage : null
+  return (
+    <Card title={t('Activity')} description={t('Read from a public source. It is not necessarily the full history of the address.')}>
+      {query.isPending ? <Loading /> : first?.status === 'unsupported' ? <Unsupported reason={first.reason} /> : first?.status === 'ok' ? (
+        <div className="space-y-3">
+          {items.length === 0 ? <p className="text-sm" style={{ color: 'var(--muted)' }}>{t('The source lists no activity for this address.')}</p> : <ul className="space-y-2">{items.map((x) => <ActivityRow key={x.id} item={x} net={net} />)}</ul>}
+          {coverage && <p className="text-xs" style={{ color: 'var(--subtle)' }}>{t(coverage)}</p>}
+          <Problem query={query} what={t('more activity')} />
+          <LoadMore query={query} />
+        </div>
+      ) : <Problem query={query} what={t('the activity')} />}
+    </Card>
+  )
+}
+
+/** The Wallets page for a network that is not Base Sepolia: balance, tokens and activity, each loaded and failing on its own. */
+export function NativeAccount({ net, address }: { net: NetworkDef; address: string }) {
+  const { t } = useI18n()
+  return (
+    <div className="space-y-4">
+      <Card title={net.name} description={t('What can be read on {network}, from what source, and what is missing.', { network: net.name })}>
+        <div className="space-y-3">
+          <Capabilities net={net} />
+          <ul className="space-y-1 text-xs" style={{ color: 'var(--subtle)' }}>
+            {net.sources.map((id) => (
+              <li key={id}>{t(SOURCES[id].label)}: {t(SOURCES[id].terms)}</li>
+            ))}
+          </ul>
+          {net.sources.includes('routescan') && (
+            <p className="text-xs" style={{ color: 'var(--subtle)' }}>
+              <a href="https://routescan.io" target="_blank" rel="noopener noreferrer" className="font-semibold underline-offset-2 hover:underline" style={{ color: 'var(--accent)' }}>{t('Powered by Routescan.io APIs')}</a>
+            </p>
+          )}
+        </div>
+      </Card>
+      <BalanceSection net={net} address={address} />
+      <TokensSection net={net} address={address} />
+      <ActivitySection net={net} address={address} />
+      <Notice>{t('Only what the sources return is shown. A section that could not be read says so; it is never shown as zero or as empty.')}</Notice>
+    </div>
+  )
+}
+
+/** For the modules that need the analysis, on a network that does not have it yet: what is missing, and where the data still is. */
+export function NoAnalysis({ net, module }: { net: NetworkDef; module: string }) {
+  const { t } = useI18n()
+  return (
+    <Card title={t('{module} is not available for {network} yet', { module, network: net.name })}>
+      <div className="space-y-3 text-sm" style={{ color: 'var(--ink-2)' }}>
+        <p>{t('The analysis (sessions, patterns, alerts and the assistant) is built for Base Sepolia only. Nothing from another network is mixed into it.')}</p>
+        <p>{t('Balance, tokens and activity of this address can still be read in Wallets.')}</p>
+      </div>
+    </Card>
+  )
+}

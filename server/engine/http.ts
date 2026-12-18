@@ -7,6 +7,8 @@ export interface FetchJsonOptions {
   maxBytes?: number
   headers?: Record<string, string>
   fetchImpl?: typeof fetch
+  /** A JSON body makes it a POST (JSON-RPC and GraphQL). The body is built by the server, never copied from a request. */
+  body?: unknown
 }
 
 /**
@@ -22,10 +24,11 @@ export async function fetchJson(url: URL, options: FetchJsonOptions): Promise<un
   const timer = setTimeout(() => controller.abort(), options.timeoutMs)
   try {
     const res = await (options.fetchImpl ?? fetch)(url, {
-      method: 'GET',
+      method: options.body === undefined ? 'GET' : 'POST',
       redirect: 'error',
       signal: controller.signal,
-      headers: { accept: 'application/json', ...options.headers },
+      headers: { accept: 'application/json', ...(options.body === undefined ? {} : { 'content-type': 'application/json' }), ...options.headers },
+      ...(options.body === undefined ? {} : { body: JSON.stringify(options.body) }),
     })
     if (!res.ok) throw statusError(res.status, res.headers.get('retry-after'))
     if (!(res.headers.get('content-type') ?? '').toLowerCase().includes('json')) throw new EngineError('provider_bad_response')

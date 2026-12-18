@@ -1,0 +1,253 @@
+import { parseAddress } from './address.js'
+
+/**
+ * The networks Meridian can READ, in one list, by family. A family is a way of identifying accounts and activity: EVM has chain ids,
+ * 0x addresses, transaction hashes and logs; Solana has base58 accounts and signatures; Sui has 32-byte addresses and digests;
+ * Cardano has bech32 addresses, UTxOs and transaction hashes. They are never forced into one model and an address is never converted
+ * from one family to another. Every account and every record is scoped by its network, so the same EVM address on two networks is
+ * two separate accounts.
+ *
+ * "State" is a statement about what really works, from a read that was run (see docs/08-networks.md and scripts/verify-networks.ts):
+ *   active      reading works for every capability the network lists as available
+ *   limited     some capabilities work and others do not, or the source has limits that matter (see `limits`)
+ *   planned     no source was verified yet; nothing is read
+ *   unavailable nothing could be read from an acceptable source
+ * A network in the selector is not "active" because it is listed.
+ */
+export type NetworkFamily = 'evm' | 'solana' | 'sui' | 'cardano'
+export type NetworkState = 'active' | 'limited' | 'planned' | 'unavailable'
+export type CapabilityKey = 'balance' | 'tokens' | 'activity' | 'analysis'
+export type CapabilityState = 'available' | 'limited' | 'unavailable'
+
+export interface Capability {
+  state: CapabilityState
+  /** The source id that provides it (see SOURCES), when there is one. */
+  source?: string
+  /** What is missing or limited, in English. Shown as is (and translated by the screens). */
+  note?: string
+}
+
+export interface NetworkSource {
+  id: string
+  label: string
+  /** Who runs it and the conditions that were checked. */
+  terms: string
+}
+
+export const SOURCES: Record<string, NetworkSource> = {
+  'rpc-public': { id: 'rpc-public', label: 'Public JSON-RPC endpoint', terms: 'Public endpoints of the network or a public node provider; no key; rate limits are set by the operator and not guaranteed.' },
+  blockscout: { id: 'blockscout', label: 'Blockscout public API', terms: 'Public instance of the open-source explorer; keyless access is rate limited (the response reports the limit); no formal terms page was found.' },
+  routescan: { id: 'routescan', label: 'Routescan API (keyless)', terms: 'Keyless tier: 2 requests per second and 10,000 per day. The free plans ask for a visible "Powered by Routescan.io APIs" mention, which the screens show.' },
+  'solana-rpc': { id: 'solana-rpc', label: 'Solana public RPC', terms: 'api.mainnet-beta.solana.com: free, rate limited per IP and per method (the response reports them); meant for light use, no availability promise.' },
+  'sui-graphql': { id: 'sui-graphql', label: 'Sui GraphQL (public)', terms: 'graphql.mainnet.sui.io: public, rate limited, no availability promise. The older public JSON-RPC was verified to be deprecated and is not used.' },
+  koios: { id: 'koios', label: 'Koios public API', terms: 'api.koios.rest public tier: no key, 5,000 requests per day, 100 per 10 seconds; its terms permit commercial and automated use within those limits.' },
+}
+
+export interface NetworkDef {
+  /** Stable key for URLs, storage and API calls. Never a chain id. */
+  key: string
+  name: string
+  family: NetworkFamily
+  environment: 'mainnet' | 'testnet'
+  /** The network's own identifier, as the network reports it (a chain id for EVM). */
+  nativeId: string
+  /** A namespace:reference identifier, for scoping data by network. */
+  scope: string
+  /** EVM only. */
+  chainId?: number
+  symbol: string
+  decimals: number
+  /** The explorer, for links to an address or a transaction. */
+  explorer: { name: string; base: string; addressPath: string; txPath: string }
+  /** The accent colour of the network's own identity. Used as a small, discreet mark, never as a background. */
+  color: string
+  state: NetworkState
+  capabilities: Record<CapabilityKey, Capability>
+  /** Free text shown when the state is not "active": what blocks it, in English. */
+  blocker?: string
+  /** Source ids this network reads from. */
+  sources: string[]
+  /** When these capabilities were verified by a real read (ISO date), or null. */
+  verifiedAt: string | null
+}
+
+const unavailable = (note: string): Capability => ({ state: 'unavailable', note })
+const NO_ANALYSIS = unavailable('The analysis (sessions, patterns, alerts) is built for Base Sepolia only so far.')
+
+export const NETWORKS: readonly NetworkDef[] = [
+  {
+    key: 'base-sepolia', name: 'Base Sepolia', family: 'evm', environment: 'testnet', nativeId: '84532', scope: 'eip155:84532', chainId: 84532, symbol: 'ETH', decimals: 18,
+    explorer: { name: 'BaseScan', base: 'https://sepolia.basescan.org', addressPath: '/address/', txPath: '/tx/' },
+    color: '#0052FF', state: 'active', sources: ['rpc-public', 'blockscout'], verifiedAt: '2026-12-18',
+    capabilities: { balance: { state: 'available', source: 'rpc-public' }, tokens: { state: 'available', source: 'blockscout' }, activity: { state: 'available', source: 'blockscout' }, analysis: { state: 'available', source: 'blockscout' } },
+  },
+  {
+    key: 'ethereum-sepolia', name: 'Ethereum Sepolia', family: 'evm', environment: 'testnet', nativeId: '11155111', scope: 'eip155:11155111', chainId: 11155111, symbol: 'ETH', decimals: 18,
+    explorer: { name: 'Etherscan', base: 'https://sepolia.etherscan.io', addressPath: '/address/', txPath: '/tx/' },
+    color: '#627EEA', state: 'active', sources: ['rpc-public', 'blockscout'], verifiedAt: '2026-12-18',
+    capabilities: { balance: { state: 'available', source: 'rpc-public' }, tokens: { state: 'available', source: 'blockscout' }, activity: { state: 'available', source: 'blockscout' }, analysis: NO_ANALYSIS },
+  },
+  {
+    key: 'ethereum', name: 'Ethereum', family: 'evm', environment: 'mainnet', nativeId: '1', scope: 'eip155:1', chainId: 1, symbol: 'ETH', decimals: 18,
+    explorer: { name: 'Etherscan', base: 'https://etherscan.io', addressPath: '/address/', txPath: '/tx/' },
+    color: '#627EEA', state: 'limited', sources: ['rpc-public', 'blockscout'], verifiedAt: '2026-12-18',
+    blocker: 'Reading works, but the public indexer can be slow for very active addresses. The analysis is not built for this network yet.',
+    capabilities: { balance: { state: 'available', source: 'rpc-public' }, tokens: { state: 'limited', source: 'blockscout', note: 'The token list can time out for very active addresses.' }, activity: { state: 'limited', source: 'blockscout', note: 'Slow for very active addresses.' }, analysis: NO_ANALYSIS },
+  },
+  {
+    key: 'base', name: 'Base', family: 'evm', environment: 'mainnet', nativeId: '8453', scope: 'eip155:8453', chainId: 8453, symbol: 'ETH', decimals: 18,
+    explorer: { name: 'BaseScan', base: 'https://basescan.org', addressPath: '/address/', txPath: '/tx/' },
+    color: '#0052FF', state: 'limited', sources: ['rpc-public'], verifiedAt: '2026-12-18',
+    blocker: 'Only the balance can be read. The public indexer for Base answers server requests with a bot challenge, and no other keyless source with history was found.',
+    capabilities: { balance: { state: 'available', source: 'rpc-public' }, tokens: unavailable('No keyless indexer reachable from a server.'), activity: unavailable('No keyless indexer reachable from a server.'), analysis: NO_ANALYSIS },
+  },
+  {
+    key: 'avalanche', name: 'Avalanche C-Chain', family: 'evm', environment: 'mainnet', nativeId: '43114', scope: 'eip155:43114', chainId: 43114, symbol: 'AVAX', decimals: 18,
+    explorer: { name: 'Snowtrace', base: 'https://snowtrace.io', addressPath: '/address/', txPath: '/tx/' },
+    color: '#E84142', state: 'limited', sources: ['rpc-public', 'routescan'], verifiedAt: '2026-12-18',
+    blocker: 'The keyless history source allows 2 requests per second and 10,000 per day, and asks for a visible attribution.',
+    capabilities: { balance: { state: 'available', source: 'rpc-public' }, tokens: { state: 'limited', source: 'routescan', note: '2 requests per second, 10,000 per day.' }, activity: { state: 'limited', source: 'routescan', note: '2 requests per second, 10,000 per day.' }, analysis: NO_ANALYSIS },
+  },
+  {
+    key: 'bnb', name: 'BNB Smart Chain', family: 'evm', environment: 'mainnet', nativeId: '56', scope: 'eip155:56', chainId: 56, symbol: 'BNB', decimals: 18,
+    explorer: { name: 'BscScan', base: 'https://bscscan.com', addressPath: '/address/', txPath: '/tx/' },
+    color: '#F0B90B', state: 'limited', sources: ['rpc-public'], verifiedAt: '2026-12-18',
+    blocker: 'Only the balance can be read. No keyless source with history was found, and the explorers need a key.',
+    capabilities: { balance: { state: 'available', source: 'rpc-public' }, tokens: unavailable('No keyless indexer found.'), activity: unavailable('No keyless indexer found.'), analysis: NO_ANALYSIS },
+  },
+  {
+    key: 'hyperevm', name: 'HyperEVM', family: 'evm', environment: 'mainnet', nativeId: '999', scope: 'eip155:999', chainId: 999, symbol: 'HYPE', decimals: 18,
+    explorer: { name: 'HyperEVMScan', base: 'https://hyperevmscan.io', addressPath: '/address/', txPath: '/tx/' },
+    color: '#50D2C1', state: 'limited', sources: ['rpc-public'], verifiedAt: '2026-12-18',
+    blocker: 'Only the balance can be read, on HyperEVM (not HyperCore). No keyless source with history was found.',
+    capabilities: { balance: { state: 'available', source: 'rpc-public' }, tokens: unavailable('No keyless indexer found.'), activity: unavailable('No keyless indexer found.'), analysis: NO_ANALYSIS },
+  },
+  {
+    key: 'solana', name: 'Solana', family: 'solana', environment: 'mainnet', nativeId: '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp', scope: 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp', symbol: 'SOL', decimals: 9,
+    explorer: { name: 'Solana Explorer', base: 'https://explorer.solana.com', addressPath: '/address/', txPath: '/tx/' },
+    color: '#9945FF', state: 'limited', sources: ['solana-rpc'], verifiedAt: '2026-12-18',
+    blocker: 'The public RPC is rate limited per method and offers no availability promise. Transactions are listed by signature without decoding.',
+    capabilities: { balance: { state: 'available', source: 'solana-rpc' }, tokens: { state: 'limited', source: 'solana-rpc', note: 'Token accounts show the mint address and amount; names are not read.' }, activity: { state: 'limited', source: 'solana-rpc', note: 'Signatures, time and result only.' }, analysis: NO_ANALYSIS },
+  },
+  {
+    key: 'sui', name: 'Sui', family: 'sui', environment: 'mainnet', nativeId: '4btiuiMPvEENsttpZC7CZ53DruC3MAgfznDbASZ7DR6S', scope: 'sui:4btiuiMPvEENsttpZC7CZ53DruC3MAgfznDbASZ7DR6S', symbol: 'SUI', decimals: 9,
+    explorer: { name: 'Suiscan', base: 'https://suiscan.xyz/mainnet', addressPath: '/account/', txPath: '/tx/' },
+    color: '#4DA2FF', state: 'limited', sources: ['sui-graphql'], verifiedAt: '2026-12-18',
+    blocker: 'The public GraphQL service has rate limits and no availability promise. Transactions are listed by digest without decoding.',
+    capabilities: { balance: { state: 'available', source: 'sui-graphql' }, tokens: { state: 'limited', source: 'sui-graphql', note: 'Coins show their type and amount; names are not read.' }, activity: { state: 'limited', source: 'sui-graphql', note: 'Digest, time and result only.' }, analysis: NO_ANALYSIS },
+  },
+  {
+    key: 'cardano', name: 'Cardano', family: 'cardano', environment: 'mainnet', nativeId: '764824073', scope: 'cardano:764824073', symbol: 'ADA', decimals: 6,
+    explorer: { name: 'Cexplorer', base: 'https://cexplorer.io', addressPath: '/address/', txPath: '/tx/' },
+    color: '#0033AD', state: 'limited', sources: ['koios'], verifiedAt: '2026-12-18',
+    blocker: 'The public tier allows 5,000 requests per day. Only Shelley (addr1...) addresses are read; transactions are listed by hash without decoding.',
+    capabilities: { balance: { state: 'available', source: 'koios' }, tokens: { state: 'limited', source: 'koios', note: 'Native assets show policy, name and quantity.' }, activity: { state: 'limited', source: 'koios', note: 'Hash, block and time only.' }, analysis: NO_ANALYSIS },
+  },
+]
+
+export const PRIMARY_NETWORK = 'base-sepolia'
+export const networkByKey = (key: string | null | undefined): NetworkDef | undefined => NETWORKS.find((n) => n.key === key)
+/** Networks whose state says something can be read. */
+export const readableNetworks = (): NetworkDef[] => NETWORKS.filter((n) => n.state === 'active' || n.state === 'limited')
+export const hasCapability = (n: NetworkDef, key: CapabilityKey): boolean => n.capabilities[key].state !== 'unavailable'
+
+/** The link to an address or a transaction on the network's explorer. Only built from a validated value. */
+export function explorerLink(n: NetworkDef, kind: 'address' | 'tx', id: string): string | null {
+  if (!/^[A-Za-z0-9]{8,120}$/.test(id)) return null
+  return `${n.explorer.base}${kind === 'address' ? n.explorer.addressPath : n.explorer.txPath}${id}`
+}
+
+/* ----- addresses, by family ----- */
+
+const B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
+function base58Decode(text: string): Uint8Array | null {
+  const bytes: number[] = [] // little endian while building
+  for (const ch of text) {
+    let carry = B58.indexOf(ch)
+    if (carry < 0) return null
+    for (let i = 0; i < bytes.length; i++) {
+      carry += bytes[i] * 58
+      bytes[i] = carry & 0xff
+      carry >>= 8
+    }
+    while (carry > 0) {
+      bytes.push(carry & 0xff)
+      carry >>= 8
+    }
+  }
+  for (const ch of text) {
+    if (ch !== '1') break
+    bytes.push(0) // each leading "1" is a leading zero byte
+  }
+  return Uint8Array.from(bytes.reverse())
+}
+
+/** A Solana account: base58 that decodes to exactly 32 bytes. */
+export function parseSolanaAddress(input: unknown): string | null {
+  if (typeof input !== 'string') return null
+  const v = input.trim()
+  if (v.length < 32 || v.length > 44) return null
+  const bytes = base58Decode(v)
+  return bytes && bytes.length === 32 ? v : null
+}
+
+/** A Sui address: "0x" and exactly 64 hex characters. Shorter forms are refused, not padded. */
+export function parseSuiAddress(input: unknown): string | null {
+  if (typeof input !== 'string') return null
+  const v = input.trim()
+  return /^0x[0-9a-fA-F]{64}$/.test(v) ? v.toLowerCase() : null
+}
+
+const BECH32 = 'qpzry9x8gf2tvdw0s3jn54khce6mua7l'
+function bech32Polymod(values: number[]): number {
+  const gen = [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3]
+  let chk = 1
+  for (const v of values) {
+    const top = chk >>> 25
+    chk = ((chk & 0x1ffffff) << 5) ^ v
+    for (let i = 0; i < 5; i++) if ((top >>> i) & 1) chk ^= gen[i]
+  }
+  return chk >>> 0
+}
+/** A Cardano Shelley payment address on mainnet: bech32 with the "addr" prefix and a valid checksum. Byron and testnet are refused. */
+export function parseCardanoAddress(input: unknown): string | null {
+  if (typeof input !== 'string') return null
+  const v = input.trim()
+  if (v.length < 50 || v.length > 120 || v !== v.toLowerCase() || !v.startsWith('addr1')) return null
+  const sep = v.lastIndexOf('1')
+  const hrp = v.slice(0, sep)
+  const data = v.slice(sep + 1)
+  if (hrp !== 'addr' || data.length < 7) return null
+  const values: number[] = []
+  for (const ch of data) {
+    const i = BECH32.indexOf(ch)
+    if (i < 0) return null
+    values.push(i)
+  }
+  const expand = [...[...hrp].map((c) => c.charCodeAt(0) >> 5), 0, ...[...hrp].map((c) => c.charCodeAt(0) & 31)]
+  return bech32Polymod([...expand, ...values]) === 1 ? v : null
+}
+
+/** Validates an address for a network's own family. Never converts between families. Returns the normalised address or null. */
+export function parseNetworkAddress(n: NetworkDef, input: unknown): string | null {
+  switch (n.family) {
+    case 'evm':
+      return parseAddress(input)
+    case 'solana':
+      return parseSolanaAddress(input)
+    case 'sui':
+      return parseSuiAddress(input)
+    case 'cardano':
+      return parseCardanoAddress(input)
+  }
+}
+
+/** Which family an address is written in, from its shape only. Used to suggest a network; it never selects or converts one. */
+export function familyOfAddress(input: string): NetworkFamily | null {
+  const v = input.trim()
+  if (/^0x[0-9a-fA-F]{40}$/.test(v)) return 'evm'
+  if (/^0x[0-9a-fA-F]{64}$/.test(v)) return 'sui'
+  if (v.startsWith('addr1')) return 'cardano'
+  if (parseSolanaAddress(v)) return 'solana'
+  return null
+}

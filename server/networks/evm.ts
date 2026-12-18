@@ -1,0 +1,163 @@
+import { EngineError } from '../engine/errors.js'
+import { explorerLink, type NetworkDef } from '../../src/shared/networks.js'
+import type { ActivityPage, NativeActivity, NativeAmount, NativeToken, TokensPage } from '../../src/shared/networkData.js'
+import { Caller, amount, bad, decodeCursor, encodeCursor, integer, iso, isRecord, rawAmount, str, type ReaderDeps } from './common.js'
+import type { NetworkReader } from './types.js'
+
+/** Fixed endpoints of the public JSON-RPC services (no key). Chosen by the code, never by a request. */
+const RPC: Record<string, string> = {
+  base: 'https://mainnet.base.org',
+  ethereum: 'https://ethereum-rpc.publicnode.com',
+  'ethereum-sepolia': 'https://ethereum-sepolia-rpc.publicnode.com',
+  avalanche: 'https://api.avax.network/ext/bc/C/rpc',
+  bnb: 'https://bsc-dataseed.binance.org',
+  hyperevm: 'https://rpc.hyperliquid.xyz/evm',
+}
+const BLOCKSCOUT: Record<string, string> = { ethereum: 'eth.blockscout.com', 'ethereum-sepolia': 'eth-sepolia.blockscout.com' }
+const ROUTESCAN_HOST = 'api.routescan.io'
+export const PAGE = 25
+
+export const rpcHosts = (): string[] => [...new Set(Object.values(RPC).map((u) => new URL(u).hostname))]
+
+/** The EVM reader of a network that is not Base Sepolia (that one has its own, richer engine). */
+export function createEvmReader(net: NetworkDef, deps: ReaderDeps): NetworkReader {
+  const rpcUrl = RPC[net.key]
+  if (!rpcUrl || net.chainId === undefined) throw new Error(`No EVM source is defined for ${net.key}`)
+  const rpc = new Caller(rpcHosts(), deps, { concurrency: 3 })
+  const blockscoutHost = BLOCKSCOUT[net.key]
+  const blockscout = blockscoutHost ? new Caller([blockscoutHost], deps, { concurrency: 2 }) : null
+  const routescan = net.sources.includes('routescan') ? new Caller([ROUTESCAN_HOST], deps, { concurrency: 1, minGapMs: 550 }) : null
+  let chainChecked = false
+
+  async function call(method: string, params: unknown[]): Promise<unknown> {
+    const out = await rpc.call(new URL(rpcUrl), { jsonrpc: '2.0', id: 1, method, params })
+    if (!isRecord(out) || out.error !== undefined) throw bad()
+    return out.result
+  }
+
+  async function balance(address: string): Promise<NativeAmount> {
+    // The first time, make sure the endpoint really is this network. A wrong endpoint must not answer for another chain.
+    if (!chainChecked) {
+      const id = await call('eth_chainId', [])
+      if (typeof id !== 'string' || Number(id) !== net.chainId) throw bad()
+      chainChecked = true
+    }
+    const hex = await call('eth_getBalance', [address, 'latest'])
+    if (typeof hex !== 'string' || !/^0x[0-9a-fA-F]{1,64}$/.test(hex)) throw bad()
+    return amount(BigInt(hex).toString(), net.decimals, net.symbol)
+  }
+
+  const link = (id: string, kind: 'address' | 'tx') => explorerLink(net, kind, id)
+  const bsUrl = (host: string, path: string, params: Record<string, string | number | null>) => {
+    const url = new URL(`https://${host}/api/v2${path}`)
+    for (const [k, v] of Object.entries(params)) if (v !== null) url.searchParams.set(k, String(v))
+    return url
+  }
+
+  async function blockscoutTokens(address: string, cursor: string | null): Promise<TokensPage> {
+    if (!blockscout || !blockscoutHost) throw new EngineError('provider_disabled')
+    const out = await blockscout.call(bsUrl(blockscoutHost, `/addresses/${address}/tokens`, { type: 'ERC-20', ...(cursor ? decodeCursor(cursor) : {}) }))
+    if (!isRecord(out) || !Array.isArray(out.items)) throw bad()
+    const items: NativeToken[] = []
+    for (const row of out.items) {
+      if (!isRecord(row) || !isRecord(row.token)) continue
+      const id = str(row.token.address_hash) ?? str(row.token.address)
+      const raw = rawAmount(row.value)
+      if (!id || raw === null) continue
+      items.push({ id, symbol: str(row.token.symbol), name: str(row.token.name), raw, decimals: integer(row.token.decimals), explorerUrl: link(id, 'address') })
+    }
+    return { items, nextCursor: isRecord(out.next_page_params) ? encodeCursor(out.next_page_params as Record<string, string | number | null>) : null }
+  }
+
+  async function blockscoutActivity(address: string, cursor: string | null): Promise<ActivityPage> {
+    if (!blockscout || !blockscoutHost) throw new EngineError('provider_disabled')
+    const out = await blockscout.call(bsUrl(blockscoutHost, `/addresses/${address}/transactions`, cursor ? decodeCursor(cursor) : {}))
+    if (!isRecord(out) || !Array.isArray(out.items)) throw bad()
+    const items: NativeActivity[] = []
+    for (const row of out.items) {
+      if (!isRecord(row)) continue
+      const hash = str(row.hash)
+      if (!hash || !/^0x[0-9a-fA-F]{64}$/.test(hash)) continue
+      const status = row.status === 'ok' ? 'success' : row.status === 'error' ? 'failed' : 'unknown'
+      const value = rawAmount(row.value)
+      const block = integer(row.block_number)
+      items.push({
+        family: 'evm',
+        id: hash,
+        kind: 'transaction',
+        timestamp: str(row.timestamp),
+        status,
+        from: isRecord(row.from) ? str(row.from.hash) : null,
+        to: isRecord(row.to) ? str(row.to.hash) : null,
+        value: value === null ? null : amount(value, net.decimals, net.symbol),
+        method: str(row.method),
+        position: block === null ? null : { label: 'block', value: block },
+        explorerUrl: link(hash, 'tx'),
+      })
+    }
+    return { items, nextCursor: isRecord(out.next_page_params) ? encodeCursor(out.next_page_params as Record<string, string | number | null>) : null, coverage: 'Transactions of the address, newest first, from a public indexer. Token transfers are not listed here.' }
+  }
+
+  const routescanUrl = (path: string, params: Record<string, string | number>) => {
+    const url = new URL(`https://${ROUTESCAN_HOST}/v2/network/mainnet/evm/${net.chainId}${path}`)
+    for (const [k, v] of Object.entries(params)) url.searchParams.set(k, String(v))
+    return url
+  }
+
+  async function routescanActivity(address: string, cursor: string | null): Promise<ActivityPage> {
+    if (!routescan) throw new EngineError('provider_disabled')
+    const page = cursor ? Number(decodeCursor(cursor).page) : 1
+    if (!Number.isInteger(page) || page < 1 || page > 1000) throw new EngineError('invalid_parameter')
+    const out = await routescan.call(routescanUrl('/etherscan/api', { module: 'account', action: 'txlist', address, page, offset: PAGE, sort: 'desc' }))
+    if (!isRecord(out)) throw bad()
+    // The Etherscan format answers "No transactions found" with status 0 and an empty result.
+    if (out.status === '0' && Array.isArray(out.result) && out.result.length === 0) return { items: [], nextCursor: null, coverage: 'Transactions of the address, newest first, from a public indexer.' }
+    if (out.status !== '1' || !Array.isArray(out.result)) throw bad()
+    const items: NativeActivity[] = []
+    for (const row of out.result) {
+      if (!isRecord(row)) continue
+      const hash = str(row.hash)
+      if (!hash || !/^0x[0-9a-fA-F]{64}$/.test(hash)) continue
+      const value = rawAmount(row.value)
+      const block = integer(row.blockNumber)
+      const fn = str(row.functionName)
+      items.push({
+        family: 'evm',
+        id: hash,
+        kind: 'transaction',
+        timestamp: iso(integer(row.timeStamp)),
+        status: row.isError === '0' ? 'success' : row.isError === '1' ? 'failed' : 'unknown',
+        from: str(row.from),
+        to: str(row.to) || null,
+        value: value === null ? null : amount(value, net.decimals, net.symbol),
+        method: fn ? fn.split('(')[0] : null,
+        position: block === null ? null : { label: 'block', value: block },
+        explorerUrl: link(hash, 'tx'),
+      })
+    }
+    return { items, nextCursor: items.length === PAGE ? encodeCursor({ page: page + 1 }) : null, coverage: 'Transactions of the address, newest first, from a public indexer. Token transfers are not listed here.' }
+  }
+
+  async function routescanTokens(address: string, cursor: string | null): Promise<TokensPage> {
+    if (!routescan) throw new EngineError('provider_disabled')
+    const next = cursor ? str(decodeCursor(cursor).next) : null
+    const out = await routescan.call(routescanUrl(`/address/${address}/erc20-holdings`, { limit: PAGE, ...(next ? { next } : {}) }))
+    if (!isRecord(out) || !Array.isArray(out.items)) throw bad()
+    const items: NativeToken[] = []
+    for (const row of out.items) {
+      if (!isRecord(row)) continue
+      const id = str(row.tokenAddress)
+      const raw = rawAmount(row.tokenQuantity)
+      if (!id || raw === null) continue
+      items.push({ id, symbol: str(row.tokenSymbol), name: str(row.tokenName), raw, decimals: integer(row.tokenDecimals), explorerUrl: link(id, 'address') })
+    }
+    const token = isRecord(out.link) ? str(out.link.nextToken) : null
+    return { items, nextCursor: token ? encodeCursor({ next: token }) : null }
+  }
+
+  return {
+    balance,
+    tokens: blockscout ? blockscoutTokens : routescan ? routescanTokens : undefined,
+    activity: blockscout ? blockscoutActivity : routescan ? routescanActivity : undefined,
+  }
+}

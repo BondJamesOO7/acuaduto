@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useWallet, type NetworkState } from '@/lib/wallet'
+import { useTarget } from '@/features/network/selection'
+import type { NetworkState } from '@/lib/wallet'
 import { fetchIntelligence } from '@/services/intelligence'
 import { ApiError } from '@/services/api'
 import type { ApiMeta, OverviewData } from '@/shared/intelligence/product/types'
@@ -39,7 +40,7 @@ export const intelligenceKey = (address: string | undefined) => ['intelligence',
  * answer for a wallet you have left can only land under that wallet's key and never on the one on screen.
  */
 export function useIntelligence() {
-  const wallet = useWallet()
+  const wallet = useTarget()
   const queryClient = useQueryClient()
   const address: Address | undefined = wallet.address
   const enabled = Boolean(address) && (wallet.network === 'supported' || wallet.network === 'unknown')

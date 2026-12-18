@@ -7,6 +7,9 @@ import { useTheme } from '@/lib/theme'
 import { AppLogo } from '@/ui/AppLogo'
 import { LanguageSwitcher } from '@/ui/LanguageSwitcher'
 import { Card } from '@/ui/Card'
+import { NativeAccount, NoAnalysis } from '@/features/network/NativeAccount'
+import { useSelection } from '@/features/network/selection'
+import { SelectionBar } from '@/features/network/ui'
 import { Link, Redirect, usePath } from './router'
 import { ROUTES, matchRoute } from './routes'
 
@@ -30,6 +33,17 @@ function NotFound() {
   )
 }
 
+function NativeWalletsPage() {
+  const t = useT()
+  const selection = useSelection()
+  return (
+    <section aria-labelledby="wallets-title" className="space-y-4">
+      <h1 id="wallets-title" className="display text-2xl font-semibold" style={{ color: 'var(--ink)' }}>{t('Wallets')}</h1>
+      {selection.address ? <NativeAccount key={`${selection.network.scope}:${selection.address}`} net={selection.network} address={selection.address} /> : <Card title={t('Look up an address')} description={t('Choose a network and paste a public address above to read it.')} />}
+    </section>
+  )
+}
+
 /** The shell: header, navigation and the page that matches the address in the browser. */
 export default function App() {
   const t = useT()
@@ -37,6 +51,9 @@ export default function App() {
   const path = usePath()
   const route = matchRoute(path)
   const Screen = route?.screen
+  const selection = useSelection()
+  // The analysis exists for Base Sepolia only. For any other network the modules say so; Wallets reads the account natively.
+  const elsewhere = selection.network.key !== 'base-sepolia'
 
   useEffect(() => {
     document.title = route ? `${t(route.label)} · ${BRAND.name}` : `${t('Page not found')} · ${BRAND.name}`
@@ -71,8 +88,10 @@ export default function App() {
         })}
       </nav>
 
+      <SelectionBar />
+
       <main>
-        {path === '/' ? <Redirect to="/dashboard" /> : Screen ? <Screen /> : <NotFound />}
+        {path === '/' ? <Redirect to="/dashboard" /> : !Screen ? <NotFound /> : elsewhere ? (route?.path === '/wallets' ? <NativeWalletsPage /> : <NoAnalysis net={selection.network} module={t(route?.label ?? '')} />) : <Screen />}
       </main>
     </div>
   )

@@ -53,6 +53,7 @@ Details of the wallet endpoints: [03-wallet-intelligence-v1.md](03-wallet-intell
 | `src/shared/intelligence/reasoning/` | AI Reasoning Engine, pure part: contracts, confidence, prompt, output gate, deterministic answers |
 | `src/shared/intelligence/product/` | Contracts and pure views of the Intelligence API (overview, findings, detail, alerts, discoveries, contracts) |
 | `server/intelligence-api/` | The six `api/intelligence/*` endpoints: validation, limits, the generative gate, one facade |
+| `src/shared/networks.ts`, `server/networks/` | The network registry (family, identity, validators, explorer, state by capability) and the native readers for EVM, Solana, Sui and Cardano ([08-networks.md](08-networks.md)) |
 | `server/reasoning/` | AI Reasoning Engine, server part: configuration, budget, the provider adapter, engine, service |
 | `server/intelligence/` | Data Intelligence Layer (source registry, canonical normalization, `getWalletData`, `getWalletContext`) and the knowledge service that reads the sources only when stored knowledge is not fresh |
 | `api/` | `health`, `assistant`, and `wallet/{overview,balance,tokens,transactions}` |

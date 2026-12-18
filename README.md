@@ -65,7 +65,7 @@ docs            audits, architecture, wallet intelligence and the Intelligence C
 ```
 
 How the wallet data works, the API, the providers and their verified limits: [docs/03-wallet-intelligence-v1.md](docs/03-wallet-intelligence-v1.md).
-The Intelligence Core (data layer and context engine): [docs/04-intelligence-core-data-and-context.md](docs/04-intelligence-core-data-and-context.md) the interpretation and knowledge engines: [docs/05-interpretation-and-knowledge.md](docs/05-interpretation-and-knowledge.md), and the AI reasoning engine (server side, off until a provider is configured): [docs/06-ai-reasoning-engine.md](docs/06-ai-reasoning-engine.md). How the engines reach the product (API, modules, persistence, AI protection): [docs/07-intelligence-api-and-integration.md](docs/07-intelligence-api-and-integration.md).
+The Intelligence Core (data layer and context engine): [docs/04-intelligence-core-data-and-context.md](docs/04-intelligence-core-data-and-context.md) the interpretation and knowledge engines: [docs/05-interpretation-and-knowledge.md](docs/05-interpretation-and-knowledge.md), and the AI reasoning engine (server side, off until a provider is configured): [docs/06-ai-reasoning-engine.md](docs/06-ai-reasoning-engine.md). How the engines reach the product (API, modules, persistence, AI protection): [docs/07-intelligence-api-and-integration.md](docs/07-intelligence-api-and-integration.md). The networks that can be read, their sources and what was verified: [docs/08-networks.md](docs/08-networks.md).
 More in [docs/02-architecture.md](docs/02-architecture.md). Where the code came from and what was left behind is in
 [docs/01-audit-acropole.md](docs/01-audit-acropole.md).
 

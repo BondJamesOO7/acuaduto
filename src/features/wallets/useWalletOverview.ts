@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useWallet } from '@/lib/wallet'
+import { useTarget } from '@/features/network/selection'
 import { appendActivity } from '@/shared/activity'
 import { ApiError } from '@/services/api'
 import { fetchActivityPage, fetchOverview, fetchTokensPage } from '@/services/wallet'
@@ -30,7 +30,7 @@ interface Busy {
  * dropped. Refresh and "load more" cannot run twice at once.
  */
 export function useWalletOverview() {
-  const wallet = useWallet()
+  const wallet = useTarget()
   const queryClient = useQueryClient()
   const address: Address | undefined = wallet.address
   const owner = ownerKey(address, wallet.chainId)

@@ -1,0 +1,45 @@
+import { T } from '@/lib/i18n'
+
+/**
+ * The sentences of the network registry (src/shared/networks.ts), listed with T() so the translation check sees them and a test
+ * proves none was forgotten. The registry stays plain data shared with the server; the screens translate these by lookup.
+ */
+export const NETWORK_TEXTS: readonly string[] = [
+  T('Reading works, but the public indexer can be slow for very active addresses. The analysis is not built for this network yet.'),
+  T('Only the balance can be read. The public indexer for Base answers server requests with a bot challenge, and no other keyless source with history was found.'),
+  T('The keyless history source allows 2 requests per second and 10,000 per day, and asks for a visible attribution.'),
+  T('Only the balance can be read. No keyless source with history was found, and the explorers need a key.'),
+  T('Only the balance can be read, on HyperEVM (not HyperCore). No keyless source with history was found.'),
+  T('The public RPC is rate limited per method and offers no availability promise. Transactions are listed by signature without decoding.'),
+  T('The public GraphQL service has rate limits and no availability promise. Transactions are listed by digest without decoding.'),
+  T('The public tier allows 5,000 requests per day. Only Shelley (addr1...) addresses are read; transactions are listed by hash without decoding.'),
+  T('The analysis (sessions, patterns, alerts) is built for Base Sepolia only so far.'),
+  T('The token list can time out for very active addresses.'),
+  T('Slow for very active addresses.'),
+  T('No keyless indexer reachable from a server.'),
+  T('No keyless indexer found.'),
+  T('2 requests per second, 10,000 per day.'),
+  T('Token accounts show the mint address and amount; names are not read.'),
+  T('Signatures, time and result only.'),
+  T('Coins show their type and amount; names are not read.'),
+  T('Digest, time and result only.'),
+  T('Native assets show policy, name and quantity.'),
+  T('Hash, block and time only.'),
+  T('Public JSON-RPC endpoint'),
+  T('Public endpoints of the network or a public node provider; no key; rate limits are set by the operator and not guaranteed.'),
+  T('Blockscout public API'),
+  T('Public instance of the open-source explorer; keyless access is rate limited (the response reports the limit); no formal terms page was found.'),
+  T('Routescan API (keyless)'),
+  T('Keyless tier: 2 requests per second and 10,000 per day. The free plans ask for a visible "Powered by Routescan.io APIs" mention, which the screens show.'),
+  T('Solana public RPC'),
+  T('api.mainnet-beta.solana.com: free, rate limited per IP and per method (the response reports them); meant for light use, no availability promise.'),
+  T('Sui GraphQL (public)'),
+  T('graphql.mainnet.sui.io: public, rate limited, no availability promise. The older public JSON-RPC was verified to be deprecated and is not used.'),
+  T('Koios public API'),
+  T('api.koios.rest public tier: no key, 5,000 requests per day, 100 per 10 seconds; its terms permit commercial and automated use within those limits.'),
+  T('Transactions of the address, newest first, from a public indexer. Token transfers are not listed here.'),
+  T('Transactions of the address, newest first, from a public indexer.'),
+  T('Signatures that involve the account, newest first, with time and result. The transactions are not decoded.'),
+  T('Transactions that affect the address, newest first, with time and result. The transactions are not decoded.'),
+  T('Transactions that involve the address, newest first, with block and time. They are not decoded into transfers.'),
+]
