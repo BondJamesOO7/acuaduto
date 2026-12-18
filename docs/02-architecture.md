@@ -76,10 +76,12 @@ sources, registered in `server/intelligence/index.ts` and in the source registry
 
 ## The AI assistant
 
-`src/ai/types.ts` fixes the contract (messages, the context the assistant may see, sources). The browser asks
-`GET /api/assistant` whether an engine is configured. `POST /api/assistant` is where an engine will be connected, with its
-key read from `process.env`. Rules for any engine: runs on the server, receives only what the user chose to share, explains
-and suggests but never signs or sends, and cites the source of chain or market data.
+The assistant is `POST /api/intelligence/ask` (see `docs/07-intelligence-api-and-integration.md`). The browser sends a question about the
+selected wallet and network; fixed rules answer first, and a model is used only when the rules cannot answer and the server-side gate
+allows it (`AI_GENERATIVE_ENABLED`, `AI_ACCESS_TOKEN` and a configured provider, all read from `process.env`; paid generation is off by
+default). `GET /api/intelligence/status` tells the browser what is available. Rules for any engine: runs on the server, receives only
+what the findings of the selected wallet contain, explains but never signs or sends, and cites the findings and evidence it rests on.
+The conversation is kept in the browser for the session only.
 
 ## Environment variables
 
