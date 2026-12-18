@@ -26,23 +26,40 @@ export function usePath(): string {
   return useSyncExternalStore(subscribe, () => normalizePath(window.location.pathname), () => '/')
 }
 
-/** Splits "/wallets#activity" into its path and its anchor. */
-export function splitTarget(to: string): { path: string; hash: string } {
-  const at = to.indexOf('#')
-  return { path: normalizePath(at >= 0 ? to.slice(0, at) : to), hash: at >= 0 ? to.slice(at + 1) : '' }
+/** Splits "/wallets?finding=x#activity" into its path, query string and anchor. */
+export function splitTarget(to: string): { path: string; search: string; hash: string } {
+  const hashAt = to.indexOf('#')
+  const hash = hashAt >= 0 ? to.slice(hashAt + 1) : ''
+  const beforeHash = hashAt >= 0 ? to.slice(0, hashAt) : to
+  const queryAt = beforeHash.indexOf('?')
+  return { path: normalizePath(queryAt >= 0 ? beforeHash.slice(0, queryAt) : beforeHash), search: queryAt >= 0 ? beforeHash.slice(queryAt) : '', hash }
 }
 
 export function navigate(to: string, options: { replace?: boolean } = {}): void {
-  const { path, hash } = splitTarget(to)
+  const { path, search, hash } = splitTarget(to)
   const samePage = path === normalizePath(window.location.pathname)
-  if (samePage && !hash && !to.includes('?')) return
-  const url = hash ? `${path}#${hash}` : path
+  if (samePage && !hash && !search && !window.location.search) return
+  const url = `${path}${search === '?' ? '' : search}${hash ? `#${hash}` : ''}`
   if (options.replace) window.history.replaceState(null, '', url)
   else window.history.pushState(null, '', url)
   window.dispatchEvent(new Event(EVENT))
   // Open at the top, or at the anchor once the new page has drawn it.
   if (hash) setTimeout(() => document.getElementById(hash)?.scrollIntoView({ block: 'start' }), 60)
-  else window.scrollTo({ top: 0 })
+  else if (!samePage) window.scrollTo({ top: 0 })
+}
+
+/** One query parameter of the address bar, kept in sync. Null when it is absent. */
+export function useSearchParam(name: string): string | null {
+  return useSyncExternalStore(subscribe, () => new URLSearchParams(window.location.search).get(name), () => null)
+}
+
+/** Sets or removes one query parameter without leaving the page. */
+export function setSearchParam(name: string, value: string | null): void {
+  const params = new URLSearchParams(window.location.search)
+  if (value === null) params.delete(name)
+  else params.set(name, value)
+  const search = params.toString()
+  navigate(`${normalizePath(window.location.pathname)}${search ? `?${search}` : ''}`)
 }
 
 /** A link inside the app. A plain click navigates without reloading; modified clicks keep the browser's behavior. */

@@ -9,7 +9,7 @@ import { EMPTY_PAGES, mergeTokens, ownerKey, pagesFor, withActivityPage, withTok
 import { deriveViewState } from './state'
 
 function codeOf(error: unknown): ErrorCode {
-  return error instanceof ApiError && error.code ? error.code : 'provider_unavailable'
+  return error instanceof ApiError && error.code ? (error.code as ErrorCode) : 'provider_unavailable'
 }
 
 interface Busy {

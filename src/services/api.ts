@@ -1,5 +1,4 @@
 import { ENV } from '@/config/env'
-import type { ErrorCode } from '@/shared/wallet'
 
 /** A typed client for the serverless functions in api/. Every service goes through it. */
 export class ApiError extends Error {
@@ -7,20 +6,20 @@ export class ApiError extends Error {
     message: string,
     readonly status: number,
     /** The machine readable code of the API error contract, when the server sent one. */
-    readonly code?: ErrorCode,
+    readonly code?: string,
   ) {
     super(message)
     this.name = 'ApiError'
   }
 }
 
-function errorOf(body: unknown): { message: string; code?: ErrorCode } | null {
+function errorOf(body: unknown): { message: string; code?: string } | null {
   if (typeof body !== 'object' || body === null || !('error' in body)) return null
   const error = body.error
   if (typeof error === 'string') return { message: error }
   if (typeof error === 'object' && error !== null && 'message' in error) {
     const { message, code } = error as { message: unknown; code?: unknown }
-    return { message: String(message), code: typeof code === 'string' ? (code as ErrorCode) : undefined }
+    return { message: String(message), code: typeof code === 'string' ? code : undefined }
   }
   return null
 }

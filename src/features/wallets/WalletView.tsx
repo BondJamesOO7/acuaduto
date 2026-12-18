@@ -1,6 +1,9 @@
 import { ExternalLink, Loader2, RefreshCw } from 'lucide-react'
 import { shortAddress } from '@/shared/address'
 import { SUPPORTED_CHAIN, type ActivityItem, type ErrorCode, type TokenHolding, type WalletOverview } from '@/shared/wallet'
+import type { ReactNode } from 'react'
+import type { ActivityInsights } from '@/features/intelligence/insights'
+import type { ActivityFilters } from '@/shared/activityFilter'
 import { Card } from '@/ui/Card'
 import { ActivityCard } from './ActivityCard'
 import { ERROR_TEXT_KEYS, useFormatters } from './format'
@@ -21,6 +24,12 @@ export interface WalletViewProps {
   tokens: { items: TokenHolding[]; hasMore: boolean; loading: boolean; loadMore: () => void }
   activity: { items: ActivityItem[]; hasMore: boolean; loading: boolean; loadMore: () => void }
   moreError: string | null
+  /** Meridian's analysis of the activity, drawn between the tokens and the history. Optional: the page works without it. */
+  insights?: ReactNode
+  /** What the activity rows show about each record. */
+  activityInsights?: ActivityInsights
+  /** A search to start the activity list with (a link from another module). */
+  activityFilters?: ActivityFilters
 }
 
 /** Sections named for a sentence. */
@@ -53,7 +62,7 @@ export function DataNotices({ overview, stale, refreshError }: { overview: Walle
 }
 
 /** The loaded wallet: identity, balance, tokens and activity. Pure: it only draws what it is given, so it can be tested without a browser. */
-export function WalletView({ overview, refreshing, stale, refreshError, onRefresh, tokens, activity, moreError }: WalletViewProps) {
+export function WalletView({ overview, refreshing, stale, refreshError, onRefresh, tokens, activity, moreError, insights, activityInsights, activityFilters }: WalletViewProps) {
   const f = useFormatters()
   const t = f.t
   return (
@@ -84,8 +93,9 @@ export function WalletView({ overview, refreshing, stale, refreshError, onRefres
       <BalanceCard section={overview.nativeBalance} />
       <TokensCard section={overview.tokens} items={tokens.items} hasMore={tokens.hasMore} loadingMore={tokens.loading} onLoadMore={tokens.loadMore} />
       {/* Keyed by wallet so search and filters never carry over to another wallet. */}
+      {insights}
       <div id="activity" className="scroll-mt-4">
-        <ActivityCard key={overview.address} section={overview.activity} items={activity.items} hasMore={activity.hasMore} loadingMore={activity.loading} onLoadMore={activity.loadMore} />
+        <ActivityCard key={`${overview.address}:${activityFilters?.query ?? ''}`} initialFilters={activityFilters} insights={activityInsights} section={overview.activity} items={activity.items} hasMore={activity.hasMore} loadingMore={activity.loading} onLoadMore={activity.loadMore} />
       </div>
 
       {moreError && (

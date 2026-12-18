@@ -1,0 +1,58 @@
+import { T } from '@/lib/i18n'
+
+/**
+ * Fixed sentences the analysis engines write in English (limits, what is missing, notes about the data). The screens translate
+ * them by looking them up with t(); listing them here with T() is what lets the translation check see them and a test prove
+ * that none of the fixed sentences of the engines was forgotten. A sentence that is not listed (one with numbers in it, for
+ * example) is shown in English.
+ */
+export const SERVER_TEXTS: readonly string[] = [
+  T('Meridian does not read or verify contracts: a method name is only what the indexer decoded.'),
+  T('An approval grants a permission. It does not move assets by itself.'),
+  T('Unusual relative to the loaded history only. It does not indicate fraud, an attack or malicious behaviour.'),
+  T('Reported as failed: its intended effect is not expected to have taken place.'),
+  T('Pending: the outcome is not known yet.'),
+  T('A call to a token contract. Its transfer events are separate records, interpreted on their own; the screens show the pair as one row.'),
+  T('The token name, symbol and decimals are claims made by whoever created the token; the identity is not verified.'),
+  T('Events are not transactions. Counting them as transactions would overstate activity.'),
+  T('Same transaction is not the same purpose.'),
+  T('An approval followed by a call does not prove the call used the approval.'),
+  T('Similar transactions close in time are not proof of one activity. Each transaction is still its own record.'),
+  T('A contract is not necessarily a protocol, and using it repeatedly is not proof of one workflow.'),
+  T('Repeated payments to one address are not proof of one operation.'),
+  T('Counts cover the loaded history only. It is not the full history of the wallet.'),
+  T('This says nothing about how the wallet behaves; it only says the sample is too small.'),
+  T('Repetition shows frequency, not purpose.'),
+  T('The methods may belong to different contracts. A recurring order is not a shared purpose.'),
+  T('Concentration describes when activity happened, not why.'),
+  T('A change in what the wallet calls is not a change in who controls it.'),
+  T('Failures can come from the network, the contract or the wallet; the records do not say which.'),
+  T('Failures can come from the network, the contract or the wallet.'),
+  T('Doing many legitimate operations in a row is ordinary.'),
+  T('A larger payment is not a suspicious one.'),
+  T('No record confirms this.'),
+  T('Derived by deterministic rules from the findings it cites.'),
+  T('This finding is no longer produced by the latest analysis. Its details are not kept.'),
+  T('Events of this transaction may not be loaded'),
+  T('The allowance actually granted and whether it was used'),
+  T('The record does not carry enough data to say what it is'),
+  T('The transaction record of this event is not loaded'),
+  T('What the contract does with the assets'),
+  T('Any record linking the calls to one purpose'),
+  T('Any record linking the transactions to one purpose'),
+  T('Any record linking the transfers to one purpose'),
+  T('A token movement in the call that uses the approved token'),
+  T('Older activity that is not loaded'),
+  T('Why the behaviour changed'),
+  T('Why activity gathered on that day'),
+  T('Why activity rose in that hour'),
+  T('Why the transactions failed'),
+  T('This knowledge has not been confirmed recently and may be out of date.'),
+  T('The loaded history is not known to be complete.'),
+  T('The sample is too small to look for patterns.'),
+  T('There are no findings for this wallet in the loaded history.'),
+  T('Some conflicts between sources are unresolved; no value was chosen.'),
+  T('Some information is missing or may be out of date. See the notes and the list of what is missing.'),
+  T('No findings of that kind were identified in the loaded history. That is not proof that none exist: the history may be partial or too small.'),
+  T('Possible, not confirmed:'),
+]

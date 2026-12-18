@@ -31,7 +31,7 @@
 
 Direction of dependency: screens -> services -> HTTP -> handlers -> engine -> adapters. The Data Intelligence Layer reads
 **through** the engine (one cache, one set of provider calls) and the Context Engine reads only canonical records. Screens do
-not use the Intelligence Core yet. Details of the core: [04-intelligence-core-data-and-context.md](04-intelligence-core-data-and-context.md) [05-interpretation-and-knowledge.md](05-interpretation-and-knowledge.md) and [06-ai-reasoning-engine.md](06-ai-reasoning-engine.md).
+reach the Intelligence Core only through the Intelligence API (see [07-intelligence-api-and-integration.md](07-intelligence-api-and-integration.md)). Details of the core: [04-intelligence-core-data-and-context.md](04-intelligence-core-data-and-context.md) [05-interpretation-and-knowledge.md](05-interpretation-and-knowledge.md) and [06-ai-reasoning-engine.md](06-ai-reasoning-engine.md).
 Details of the wallet endpoints: [03-wallet-intelligence-v1.md](03-wallet-intelligence-v1.md).
 
 ## Folders
@@ -51,6 +51,8 @@ Details of the wallet endpoints: [03-wallet-intelligence-v1.md](03-wallet-intell
 | `src/ui/`, `src/lib/`, `src/config/` | Design system, i18n and theme, env and wagmi config |
 | `server/engine/` | Wallet engine: handler, validation, cache, rate limit, retries, RPC and Blockscout adapters, normalizers |
 | `src/shared/intelligence/reasoning/` | AI Reasoning Engine, pure part: contracts, confidence, prompt, output gate, deterministic answers |
+| `src/shared/intelligence/product/` | Contracts and pure views of the Intelligence API (overview, findings, detail, alerts, discoveries, contracts) |
+| `server/intelligence-api/` | The six `api/intelligence/*` endpoints: validation, limits, the generative gate, one facade |
 | `server/reasoning/` | AI Reasoning Engine, server part: configuration, budget, the provider adapter, engine, service |
 | `server/intelligence/` | Data Intelligence Layer (source registry, canonical normalization, `getWalletData`, `getWalletContext`) and the knowledge service that reads the sources only when stored knowledge is not fresh |
 | `api/` | `health`, `assistant`, and `wallet/{overview,balance,tokens,transactions}` |

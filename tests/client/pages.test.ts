@@ -47,9 +47,10 @@ describe('extra pages never leak between wallets, networks or readings', () => {
 })
 
 describe('router anchors', () => {
-  test('splits a path from its anchor', () => {
-    expect(splitTarget('/wallets#activity')).toEqual({ path: '/wallets', hash: 'activity' })
-    expect(splitTarget('/wallets/')).toEqual({ path: '/wallets', hash: '' })
-    expect(splitTarget('/dashboard?x=1#top')).toEqual({ path: '/dashboard', hash: 'top' })
+  test('splits a path from its query string and its anchor', () => {
+    expect(splitTarget('/wallets?finding=a%20b&q=0x1#activity')).toEqual({ path: '/wallets', search: '?finding=a%20b&q=0x1', hash: 'activity' })
+    expect(splitTarget('/wallets#activity')).toEqual({ path: '/wallets', search: '', hash: 'activity' })
+    expect(splitTarget('/wallets/')).toEqual({ path: '/wallets', search: '', hash: '' })
+    expect(splitTarget('/dashboard?x=1#top')).toEqual({ path: '/dashboard', search: '?x=1', hash: 'top' })
   })
 })

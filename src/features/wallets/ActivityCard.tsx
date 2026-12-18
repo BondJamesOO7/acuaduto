@@ -7,6 +7,8 @@ import { ACTIVITY_TYPES, interpretActivity, type ActivityType } from '@/shared/i
 import { SUPPORTED_CHAIN, type ActivityItem, type Section, type SectionError, type TxStatus } from '@/shared/wallet'
 import { Card } from '@/ui/Card'
 import { STATUS_LABELS, TYPE_LABELS, isMaxApproval, txExplorerUrl, useFormatters } from './format'
+import { InsightLine } from '@/features/intelligence/InsightLine'
+import type { ActivityInsights } from '@/features/intelligence/insights'
 import { CopyButton, ExplorerLink, SectionProblem } from './parts'
 
 const TYPE_ICONS: Record<ActivityType, LucideIcon> = {
@@ -33,7 +35,7 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
 }
 
 /** One row of activity. What the indexer reported is shown as fact; what Meridian read into it says so in the details. */
-export function ActivityRow({ item, sameTransaction }: { item: ActivityItem; sameTransaction: number }) {
+export function ActivityRow({ item, sameTransaction, insights }: { item: ActivityItem; sameTransaction: number; insights?: ActivityInsights }) {
   const f = useFormatters()
   const t = f.t
   const interpretation = interpretActivity(item)
@@ -76,6 +78,7 @@ export function ActivityRow({ item, sameTransaction }: { item: ActivityItem; sam
         )}
         <ExplorerLink url={link} label={t('Open the transaction in the explorer')} />
       </div>
+      {insights && <InsightLine item={item} insights={insights} />}
       {sameTransaction > 1 && (
         <p className="mt-1 pl-12 text-[11px]" style={{ color: 'var(--subtle)' }}>
           {t('One of {n} events in the same transaction.', { n: sameTransaction })}
@@ -169,11 +172,13 @@ export interface ActivityCardProps {
   onLoadMore: () => void
   /** Dashboard mode: only the latest rows, no search or filters. */
   limit?: number
-  /** Start with search and filters already set (used by tests). */
+  /** Start with search and filters already set (used by tests and by links from other modules). */
   initialFilters?: ActivityFilters
+  /** Meridian's reading of each row (interpretation, confidence, possible sessions). Optional: the list works without it. */
+  insights?: ActivityInsights
 }
 
-export function ActivityCard({ section, items, hasMore, loadingMore, onLoadMore, limit, initialFilters }: ActivityCardProps) {
+export function ActivityCard({ section, items, hasMore, loadingMore, onLoadMore, limit, initialFilters, insights }: ActivityCardProps) {
   const t = useT()
   const [filters, setFilters] = useState<ActivityFilters>(initialFilters ?? NO_FILTERS)
   const active = hasActiveFilters(filters)
@@ -217,7 +222,7 @@ export function ActivityCard({ section, items, hasMore, loadingMore, onLoadMore,
           ) : (
             <ul className="space-y-2">
               {shown.map((item) => (
-                <ActivityRow key={item.id} item={item} sameTransaction={eventsInTransaction(items, item.hash)} />
+                <ActivityRow key={item.id} item={item} sameTransaction={eventsInTransaction(items, item.hash)} insights={insights} />
               ))}
             </ul>
           )}

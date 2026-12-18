@@ -53,6 +53,8 @@ export interface ContractKnowledge {
   methods: Record<string, number>
   firstInteraction: string | null
   lastInteraction: string | null
+  /** Calls per UTC day ("YYYY-MM-DD") among the loaded calls. Only calls with a timestamp are counted. */
+  byDay: Record<string, number>
   /** Session findings that involve the contract. */
   sessions: string[]
   /** The transaction records, newest first (at most 100). */

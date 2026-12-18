@@ -33,15 +33,23 @@ describe('boundaries of the AI Reasoning Engine', () => {
     for (const f of [...walk('src'), ...walk('server'), ...walk('api'), 'vite.config.ts']) expect(readFileSync(f, 'utf8')).not.toMatch(/VITE_AI|VITE_.*API_KEY/)
   })
 
-  test('the interface does not use the reasoning engine yet (that is the next delivery), and the engine does not use the interface', () => {
-    for (const f of [...walk('src/features'), ...walk('src/app'), ...walk('src/ui'), ...walk('src/lib'), ...walk('src/services')]) {
-      for (const spec of importsOf(f)) expect(`${f} -> ${spec}`).not.toMatch(/-> .*(reasoning|intelligence)/)
+  test('the interface reaches the intelligence only through the API service and its contracts (types), never through an engine or a source', () => {
+    for (const f of [...walk('src/features'), ...walk('src/app'), ...walk('src/ui'), ...walk('src/lib')]) {
+      for (const spec of importsOf(f)) {
+        if (spec.startsWith('@/shared/intelligence') || spec.startsWith('@/services/intelligence')) expect(`${f} -> ${spec}`).toMatch(/-> @\/(shared\/intelligence\/(product|reasoning)\/types|services\/intelligence)$/)
+        expect(`${f} -> ${spec}`).not.toMatch(/-> .*(\bserver\/|reasoning\/(engine|validate|prompt|deterministic)|knowledge\/|interpretation\/)/)
+      }
     }
     for (const f of [...shared, ...server]) for (const spec of importsOf(f)) expect(`${f} -> ${spec}`).not.toMatch(/-> .*(features|app\/|ui\/|services\/)/)
   })
 
-  test('no endpoint exposes it yet: no api file imports the reasoning code', () => {
-    for (const f of walk('api')) for (const spec of importsOf(f)) expect(`${f} -> ${spec}`).not.toMatch(/reasoning|intelligence/)
+  test('only the six intelligence endpoints import the intelligence code, and each only the shared endpoints module', () => {
+    for (const f of walk('api')) {
+      const specs = importsOf(f).filter((s) => /reasoning|intelligence/.test(s))
+      if (f.startsWith('api/intelligence')) expect(specs).toEqual(['../../server/intelligence-api/endpoints.js'])
+      else expect(specs).toEqual([])
+    }
+    expect(walk('api/intelligence').length).toBe(6)
   })
 
   test('the earlier engines were not changed to know about the reasoning engine', () => {

@@ -24,6 +24,11 @@ export interface KnowledgeResult {
   origin: 'stored' | 'computed'
   ingest: IngestOutcome | null
   view: KnowledgeView | null
+  /**
+   * Set when the activity could not be read this time. Nothing was stored: an unreadable source must never replace good
+   * knowledge with "no activity". `view` is then the knowledge held before (older), or null when there is none.
+   */
+  degraded?: 'activity-unavailable'
 }
 
 /**
@@ -45,6 +50,7 @@ export function createKnowledgeService(deps: { layer: DataLayer; engine: Knowled
       const key = knowledgeKey(wallet)
       if (!request.refresh && (await deps.engine.check(key)).action === 'use') return { origin: 'stored', ingest: null, view: await deps.engine.view(key) }
       const context = await getWalletContext(deps.layer, { chain: request.chain, address, refresh: request.refresh }, { enrichers: [createInterpretationEnricher()] })
+      if (context.provenance.activity?.state === 'unavailable') return { origin: 'stored', ingest: null, view: await deps.engine.view(key), degraded: 'activity-unavailable' }
       const ingest = await deps.engine.ingest(context, { force: request.refresh })
       return { origin: 'computed', ingest, view: await deps.engine.view(key) }
     },

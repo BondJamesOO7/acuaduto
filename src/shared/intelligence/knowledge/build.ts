@@ -47,6 +47,11 @@ function contractsFrom(ctx: WalletContext, sessions: SessionFinding[]): Record<s
     const txs = Object.values(ctx.entities.transactions).filter((t) => t.to?.id === contract.id && t.toKind === 'contract' && t.from?.id === ctx.wallet.id)
     const ordered = ctx.timeline.filter((e) => txs.some((t) => t.id === e.id)).map((e) => ctx.entities.transactions[e.id])
     const stamps = ordered.map((t) => timeMs(t.timestamp)).filter((t): t is number => t !== null)
+    const byDay: Record<string, number> = {}
+    for (const ms of stamps) {
+      const day = new Date(ms).toISOString().slice(0, 10)
+      byDay[day] = (byDay[day] ?? 0) + 1
+    }
     const methods: Record<string, number> = {}
     for (const t of ordered) methods[t.method ?? ''] = (methods[t.method ?? ''] ?? 0) + 1
     out[contract.id] = {
@@ -60,6 +65,7 @@ function contractsFrom(ctx: WalletContext, sessions: SessionFinding[]): Record<s
       methods,
       firstInteraction: stamps.length ? new Date(Math.min(...stamps)).toISOString() : null,
       lastInteraction: stamps.length ? new Date(Math.max(...stamps)).toISOString() : null,
+      byDay,
       sessions: sessions.filter((s) => s.contracts.includes(contract.id)).map((s) => s.id),
       records: ordered.slice(0, 100).map((t) => t.id),
     }

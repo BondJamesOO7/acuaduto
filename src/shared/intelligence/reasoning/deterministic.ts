@@ -28,6 +28,11 @@ export function normalizeRequest(request: ReasoningRequest | undefined, input: A
     flags = cleaned.flags
   }
   let findingId: string | null = null
+  if (kind === 'question' && typeof r.findingId === 'string' && r.findingId.length > 0) {
+    // A follow-up question may point at the finding being discussed. It must exist; it only focuses the prompt.
+    if (r.findingId.length > 300 || !indexFindings(input).has(r.findingId)) throw new ReasoningError('finding_not_found')
+    findingId = r.findingId
+  }
   if (kind === 'explain') {
     if (typeof r.findingId !== 'string' || r.findingId.length === 0 || r.findingId.length > 300) throw new ReasoningError('invalid_request', 'Explain needs a finding id.')
     if (!indexFindings(input).has(r.findingId)) throw new ReasoningError('finding_not_found')
@@ -85,6 +90,10 @@ const INTENTS: Intent[] = [
   { id: 'approvals', re: /approv|aprova|aprob/i, pick: (f) => f.type === 'approval' || f.type === 'approval-then-operation', label: 'approvals' },
   { id: 'hypotheses', re: /hypothes|hip[óo]te|possible|poss[ií]vel|posible|unconfirmed|n[ãa]o confirmad|no confirmad/i, pick: (f) => f.kind === 'hypothesis', label: 'unconfirmed possibilities' },
 ]
+/** A follow-up about the finding being discussed (English, Portuguese, Spanish). */
+const FOLLOW_UP = /(?<![\p{L}])(why|how|explain|more|details?|mean|means|por\s?qu[eêé]|porque|como|explica\w*|explique|detalh\w*|mais|significa|c[óo]mo|m[áa]s|detalle\w*)(?![\p{L}])/iu
+/** "What happened recently?" (English, Portuguese, Spanish). */
+const RECENT = /(?<![\p{L}])(recent\w*|reciente\w*|latest|lately|last|what happened|[úu]ltim\w*|aconteceu|qu[ée] pas[óo]|ha pasado)(?![\p{L}])/iu
 const INCOMPLETE = /incomplet|missing|falta|faltan|out of date|outdated|stale|desatualiz|desactualiz|how complete|completo\?/i
 
 const baseAnswer = (input: AiReadyInput, kind: ReasoningKind): Omit<ReasoningAnswer, 'status' | 'answer' | 'conclusions'> => ({
@@ -117,7 +126,7 @@ function overview(input: AiReadyInput, kind: ReasoningKind): DeterministicOutput
   for (const f of all.filter((x) => x.kind === 'hypothesis' && x.type !== 'value-moved-with-named-call').sort(byLevel).slice(0, 4)) add(conclusion(++i, 'hypothesis', [f], `Possible, not confirmed: ${f.description}`, f.justification ?? 'No record confirms it.', fresh))
   const moved = all.filter((x) => x.type === 'value-moved-with-named-call').slice(0, 2)
   for (const f of moved) add(conclusion(++i, 'hypothesis', [f], `Possible, not confirmed: ${f.description}`, f.justification ?? 'No record confirms it.', fresh))
-  if (input.dataQuality.unresolvedConflicts > 0) add(conclusion(++i, 'conflict', [], `${input.dataQuality.unresolvedConflicts} conflict(s) between sources are unresolved; no value was chosen.`, 'Reported by the Context Engine.', fresh))
+  if (input.dataQuality.unresolvedConflicts > 0) add(conclusion(++i, 'conflict', [], 'Some conflicts between sources are unresolved; no value was chosen.', 'Reported by the Context Engine.', fresh))
   if (conclusions.length === 0) {
     add(conclusion(1, 'insufficient-evidence', [], 'There are no findings for this wallet in the loaded history.', 'Nothing was identified.', fresh))
     return { answer: { ...baseAnswer(input, kind), status: 'insufficient', answer: 'There is nothing to analyse yet: no findings exist for this wallet in the loaded history.', conclusions }, sufficient: true, why: 'no findings' }
@@ -127,14 +136,14 @@ function overview(input: AiReadyInput, kind: ReasoningKind): DeterministicOutput
   return { answer: { ...baseAnswer(input, kind), status: onlyGaps ? 'insufficient' : 'answered', answer: text, conclusions }, sufficient: true, why: 'overview from findings' }
 }
 
-function explain(input: AiReadyInput, findingId: string): DeterministicOutput {
+function explain(input: AiReadyInput, findingId: string, kind: ReasoningKind = 'explain'): DeterministicOutput {
   const f = indexFindings(input).get(findingId) as FindingEntry
   const fresh = isFresh(input)
   const category = CATEGORY_OF[f.kind]
   const rationale = f.kind === 'fact' ? 'Read directly from the records.' : (f.justification ?? 'Derived by a named rule.')
   const c = conclusion(1, category, [f], f.description, rationale, fresh)
   const text = f.kind === 'fact' ? 'This is a fact: the records state it.' : f.kind === 'interpretation' ? `This is an interpretation by rule ${f.rule ?? ''}, with confidence "${f.level ?? ''}".` : `This is an unconfirmed possibility (rule ${f.rule ?? ''}); no record confirms it.`
-  return { answer: { ...baseAnswer(input, 'explain'), status: 'answered', answer: text, conclusions: [c] }, sufficient: true, why: 'explanation of one finding' }
+  return { answer: { ...baseAnswer(input, kind), status: 'answered', answer: text, conclusions: [c] }, sufficient: true, why: 'explanation of one finding' }
 }
 
 function question(input: AiReadyInput, q: string): DeterministicOutput {
@@ -143,7 +152,8 @@ function question(input: AiReadyInput, q: string): DeterministicOutput {
   const all = [...index.values()]
   const matched = INTENTS.filter((t) => t.re.test(q))
   const incomplete = INCOMPLETE.test(q)
-  if (matched.length === 0 && !incomplete) {
+  const recent = RECENT.test(q)
+  if (matched.length === 0 && !incomplete && !recent) {
     const o = overview(input, 'question')
     return { ...o, sufficient: false, why: 'the question is not one the rules recognise' }
   }
@@ -157,14 +167,23 @@ function question(input: AiReadyInput, q: string): DeterministicOutput {
       conclusions.push(conclusion(++i, CATEGORY_OF[f.kind], [f], f.kind === 'hypothesis' ? `Possible, not confirmed: ${f.description}` : f.description, f.justification ?? 'Read directly from the records.', fresh))
     }
   }
+  if (recent) {
+    const summary = all.find((f) => f.type === 'activity-summary')
+    if (summary) conclusions.push(conclusion(++i, 'observation', [summary], summary.description, 'Counts over the loaded records.', fresh))
+    // The latest records, by the time the indexer gave them (records without a time are left out, not guessed).
+    const stamped = all
+      .filter((f) => CLASSIFICATION_TYPES.has(f.type) && f.records[0] && input.evidence[f.records[0]]?.timestamp)
+      .sort((a, b) => (input.evidence[b.records[0]]?.timestamp ?? '').localeCompare(input.evidence[a.records[0]]?.timestamp ?? '') || (a.id < b.id ? -1 : 1))
+      .slice(0, 5)
+    for (const f of stamped) if (!seen.has(f.id) && conclusions.length < 8) conclusions.push(conclusion(++i, CATEGORY_OF[f.kind], [f], f.description, f.justification ?? 'Read directly from the records.', fresh))
+  }
   if (incomplete) {
     const withMissing = all.filter((f) => f.missing.length > 0).slice(0, 8)
     const missing = [...new Set(withMissing.flatMap((f) => f.missing))].slice(0, 5)
-    conclusions.push(conclusion(++i, 'insufficient-evidence', withMissing, `${input.dataQuality.caveats.length ? input.dataQuality.caveats.join(' ') : 'No data limitations were reported.'}${missing.length ? ` Missing: ${missing.join('; ')}.` : ''}`, 'Collected from the data quality report and from what each finding lists as missing.', fresh))
+    conclusions.push(conclusion(++i, 'insufficient-evidence', withMissing, 'Some information is missing or may be out of date. See the notes and the list of what is missing.', 'Collected from the data quality report and from what each finding lists as missing.', fresh, missing))
   }
   if (conclusions.length === 0) {
-    const labels = matched.map((m) => m.label).join(', ')
-    conclusions.push(conclusion(1, 'insufficient-evidence', [], `No ${labels} were identified in the loaded history. That is not proof that none exist: the history may be partial or too small.`, 'No finding of that kind exists in the input.', fresh))
+    conclusions.push(conclusion(1, 'insufficient-evidence', [], 'No findings of that kind were identified in the loaded history. That is not proof that none exist: the history may be partial or too small.', 'No finding of that kind exists in the input.', fresh))
   }
   const insufficient = input.dataQuality.sample.level === 'insufficient' && conclusions.every((c) => c.category === 'insufficient-evidence')
   return { answer: { ...baseAnswer(input, 'question'), status: insufficient ? 'insufficient' : 'answered', answer: `Found ${conclusions.filter((c) => c.references.length > 0).length} relevant finding(s).`, conclusions }, sufficient: true, why: 'matched a known kind of question' }
@@ -173,6 +192,7 @@ function question(input: AiReadyInput, q: string): DeterministicOutput {
 /** The answer the fixed rules can give without any model. For free-form questions it is also the safe fallback. */
 export function deterministicAnswer(input: AiReadyInput, request: NormalizedRequest): DeterministicOutput {
   if (request.kind === 'explain' && request.findingId) return explain(input, request.findingId)
+  if (request.kind === 'question' && request.question && request.findingId && FOLLOW_UP.test(request.question) && !INTENTS.some((t) => t.re.test(request.question as string))) return explain(input, request.findingId, 'question')
   if (request.kind === 'question' && request.question) return question(input, request.question)
   return overview(input, request.kind)
 }

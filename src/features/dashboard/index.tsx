@@ -3,6 +3,8 @@ import { Loader2, RefreshCw } from 'lucide-react'
 import { useState } from 'react'
 import { useSwitchChain } from 'wagmi'
 import { Link } from '@/app/router'
+import { IntelligenceSummary } from '@/features/intelligence/Summary'
+import { useIntelligence } from '@/features/intelligence/useIntelligence'
 import { ActivityCard } from '@/features/wallets/ActivityCard'
 import { useFormatters } from '@/features/wallets/format'
 import { DataNotices } from '@/features/wallets/WalletView'
@@ -21,8 +23,14 @@ export function Dashboard() {
   const f = useFormatters()
   const t = f.t
   const { state, refresh, refreshError, tokens, activity } = useWalletOverview()
+  const intel = useIntelligence()
   const { switchChain, isPending } = useSwitchChain()
   const [switchFailed, setSwitchFailed] = useState(false)
+  // One button updates the wallet readings and then the analysis (which reuses the server's fresh readings).
+  const refreshBoth = async () => {
+    await refresh()
+    await intel.refresh()
+  }
 
   return (
     <section aria-labelledby="dashboard-title" className="space-y-4">
@@ -46,9 +54,9 @@ export function Dashboard() {
           <Card>
             <div className="mb-3 flex items-center justify-between gap-3">
               <p className="text-sm font-semibold" style={{ color: 'var(--ink)' }}>{t('Your wallet')}</p>
-              <button type="button" onClick={() => void refresh()} disabled={state.refreshing} aria-busy={state.refreshing} className="glass-inner flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold disabled:opacity-60" style={{ color: 'var(--ink)' }}>
-                {state.refreshing ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <RefreshCw className="size-4" aria-hidden="true" />}
-                {state.refreshing ? t('Refreshing...') : t('Refresh')}
+              <button type="button" onClick={() => void refreshBoth()} disabled={state.refreshing || intel.refreshing} aria-busy={state.refreshing || intel.refreshing} className="glass-inner flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold disabled:opacity-60" style={{ color: 'var(--ink)' }}>
+                {state.refreshing || intel.refreshing ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <RefreshCw className="size-4" aria-hidden="true" />}
+                {state.refreshing || intel.refreshing ? t('Refreshing...') : t('Refresh')}
               </button>
             </div>
             <dl className="grid gap-4 text-sm sm:grid-cols-3">
@@ -75,6 +83,8 @@ export function Dashboard() {
 
           <DataNotices overview={state.overview} stale={state.stale} refreshError={refreshError} />
 
+          <IntelligenceSummary state={intel.state} onRetry={() => void intel.refresh()} onRefresh={() => void intel.refresh()} refreshing={intel.refreshing} />
+
           {state.overview.activity.status === 'error' ? (
             <Card title={t('Recent activity')}>
               <SectionProblem error={state.overview.activity.error} />
@@ -90,7 +100,7 @@ export function Dashboard() {
       )}
 
       <Card title={t('Not available yet')}>
-        <p className="text-sm" style={{ color: 'var(--muted)' }}>{t('Followed wallets, alerts, discovery and the assistant are planned. They do nothing today.')}</p>
+        <p className="text-sm" style={{ color: 'var(--muted)' }}>{t('Following several wallets and projects is not available yet. Meridian analyses the wallet you connect.')}</p>
       </Card>
     </section>
   )

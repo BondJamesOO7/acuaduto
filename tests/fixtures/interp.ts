@@ -30,7 +30,8 @@ export function ctxFrom(records: Rec[], options: CtxOptions = {}): WalletContext
   const order = [...records].reverse().map((r) => r.id)
   const complete = options.complete ?? false
   const activity = activityResult(txs, events, { order, status: complete ? 'ok' : 'partial', provenance: { state: complete ? 'complete' : 'partial' } })
-  return buildWalletContext(dataset(activity), { now: NOW })
+  const wallet = options.wallet ? { wallet: { id: entityId.address(options.net ?? BASE, options.wallet), address: options.wallet } } : {}
+  return buildWalletContext(dataset(activity, wallet), { now: NOW })
 }
 
 let counter = 100

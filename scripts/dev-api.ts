@@ -25,10 +25,27 @@ export function devApi(): Plugin {
           const current = query[key]
           query[key] = current === undefined ? value : Array.isArray(current) ? [...current, value] : [current, value]
         }
+        // Like the host, parse a JSON body before the function runs (small ones only).
+        let body: unknown
+        if (req.method === 'POST' && (req.headers['content-type'] ?? '').toString().toLowerCase().startsWith('application/json')) {
+          const chunks: Buffer[] = []
+          let size = 0
+          for await (const chunk of req) {
+            size += (chunk as Buffer).length
+            if (size > 100_000) break
+            chunks.push(chunk as Buffer)
+          }
+          try {
+            body = JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown
+          } catch {
+            body = undefined
+          }
+        }
         const wrapped = {
           method: req.method,
           query,
           headers: req.headers,
+          body,
           status(code: number) {
             res.statusCode = code
             return wrapped.res

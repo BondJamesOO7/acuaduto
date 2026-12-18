@@ -25,9 +25,13 @@ describe('layer boundaries', () => {
       }
     }
   })
-  test('the interface does not use the Intelligence Core yet: it only consumes the existing wallet services', () => {
-    const users = uiDirs.filter((f) => importsOf(f).some((s) => /intelligence/.test(s)))
-    expect(users).toEqual([])
+  test('the interface reaches the Intelligence Core only as contracts (types) and through its API service, never an engine or a source', () => {
+    for (const file of uiDirs) {
+      for (const spec of importsOf(file)) {
+        if (spec.startsWith('@/shared/intelligence')) expect(`${file} -> ${spec}`).toMatch(/-> @\/shared\/intelligence\/(product|reasoning)\/types$/)
+        expect(`${file} -> ${spec}`).not.toMatch(/-> .*(context|interpretation|knowledge|dataLayer)/)
+      }
+    }
   })
   test('domain code in src/shared has no React, wagmi, DOM or browser storage', () => {
     for (const file of walk('src/shared')) {

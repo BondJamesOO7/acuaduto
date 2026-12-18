@@ -50,6 +50,12 @@ export function tr(text: string, vars?: Record<string, string | number>): string
   return fill(table?.[text] ?? text, vars)
 }
 
+/** Translate into a given language, whatever the interface language is (used for answers in the language of a question). */
+export function trIn(lang: Lang, text: string, vars?: Record<string, string | number>): string {
+  const table = lang === 'en' ? undefined : translations[lang]
+  return fill(table?.[text] ?? text, vars)
+}
+
 export function getLang(): Lang {
   return currentLang
 }

@@ -182,7 +182,8 @@ describe('[fixture] Knowledge Engine: isolation and evidence', () => {
     await engine.ingest(ctxFrom(history()))
     await engine.ingest(ctxFrom([call(0), call(1)], { wallet: W2 }))
     const keys = await repository.keys()
-    expect(keys).toEqual([WALLET_KEY]) // the second context is the same wallet (fixtures use W): still one key
+    // The fixture now honours the wallet option, so the second context really is another wallet: two keys, never one shared.
+    expect([...keys].sort()).toEqual([WALLET_KEY, knowledgeKey(entityId.address(BASE, W2))].sort())
     expect(knowledgeKey(entityId.address(BASE, W))).not.toBe(knowledgeKey(entityId.address(OTHER_NET, W)))
     expect(knowledgeKey(entityId.address(BASE, W))).not.toBe(knowledgeKey(entityId.address(BASE, W2)))
     expect(await engine.get(knowledgeKey(entityId.address(OTHER_NET, W)))).toBeNull()
