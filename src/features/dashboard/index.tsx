@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useSwitchChain } from 'wagmi'
 import { Link } from '@/app/router'
 import { IntelligenceSummary } from '@/features/intelligence/Summary'
+import { useSelection } from '@/features/network/selection'
 import { useIntelligence } from '@/features/intelligence/useIntelligence'
 import { ActivityCard } from '@/features/wallets/ActivityCard'
 import { useFormatters } from '@/features/wallets/format'
@@ -24,6 +25,7 @@ export function Dashboard() {
   const t = f.t
   const { state, refresh, refreshError, tokens, activity } = useWalletOverview()
   const intel = useIntelligence()
+  const selection = useSelection()
   const { switchChain, isPending } = useSwitchChain()
   const [switchFailed, setSwitchFailed] = useState(false)
   // One button updates the wallet readings and then the analysis (which reuses the server's fresh readings).
@@ -53,7 +55,7 @@ export function Dashboard() {
         <>
           <Card>
             <div className="mb-3 flex items-center justify-between gap-3">
-              <p className="text-sm font-semibold" style={{ color: 'var(--ink)' }}>{t('Your wallet')}</p>
+              <p className="text-sm font-semibold" style={{ color: 'var(--ink)' }}>{selection.source === 'lookup' ? t('Selected address') : t('Your wallet')}</p>
               <button type="button" onClick={() => void refreshBoth()} disabled={state.refreshing || intel.refreshing} aria-busy={state.refreshing || intel.refreshing} className="glass-inner flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold disabled:opacity-60" style={{ color: 'var(--ink)' }}>
                 {state.refreshing || intel.refreshing ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <RefreshCw className="size-4" aria-hidden="true" />}
                 {state.refreshing || intel.refreshing ? t('Refreshing...') : t('Refresh')}

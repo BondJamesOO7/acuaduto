@@ -71,7 +71,7 @@ function LookupForm({ onDone }: { onDone: () => void }) {
     const address = parseNetworkAddress(net, text)
     if (!address) {
       const family = text.trim() ? familyOfAddress(text) : null
-      setProblem(family && family !== net.family ? t('This looks like a {family} address, not a {network} address. Choose a {family} network. Addresses are never converted.', { family: t(FAMILY_TEXT[family]), network: net.name }) : t('This is not a valid {family} address for {network}.', { family: t(FAMILY_TEXT[net.family]), network: net.name }))
+      setProblem(family && family !== net.family ? t('This address looks like type {family}, which {network} does not use. Choose a network of that type. Addresses are never converted.', { family: t(FAMILY_TEXT[family]), network: net.name }) : t('This is not a valid address for {network} (address type: {family}).', { family: t(FAMILY_TEXT[net.family]), network: net.name }))
       return
     }
     setProblem(null)

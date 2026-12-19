@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft, Loader2, MessageSquarePlus, Send } from 'lucide-react'
 import { IntelligenceGate } from '@/features/intelligence/ui'
 import { useIntelligence } from '@/features/intelligence/useIntelligence'
+import { useSelection } from '@/features/network/selection'
 import { apiErrorText } from '@/features/intelligence/ui'
 import { Notice } from '@/features/wallets/parts'
 import { T, trIn, useI18n } from '@/lib/i18n'
@@ -31,6 +32,7 @@ const GENERATIVE_REASON: Record<string, string> = {
 export function Assistant() {
   const { t, lang } = useI18n()
   const intel = useIntelligence()
+  const selection = useSelection()
   const status = useQuery({ queryKey: ['intelligence-status'], queryFn: fetchIntelligenceStatus, staleTime: 300_000, retry: false })
   const chat = useAssistant(intel.address ? ownerOf('base-sepolia', intel.address) : '')
   const [text, setText] = useState('')
@@ -55,7 +57,7 @@ export function Assistant() {
         {() => (
           <>
             <Notice>
-              {t('Ask about the wallet you connected. Answers rest on the analysed activity (at most the 100 most recent records) and say what they are based on. The assistant only reads: it never signs or sends anything.')}{' '}
+              {selection.source === 'lookup' ? t('Ask about the address you are looking up. Answers rest on the analysed activity (at most the 100 most recent records) and say what they are based on. The assistant only reads: it never signs or sends anything.') : t('Ask about the wallet you connected. Answers rest on the analysed activity (at most the 100 most recent records) and say what they are based on. The assistant only reads: it never signs or sends anything.')}{' '}
               {generative ? t(GENERATIVE_REASON[generative.reason]) : status.isError ? t('The state of AI generation could not be read. Answers come from fixed rules.') : ''}
             </Notice>
             <Card title={inChat ? t('Conversation') : t('Ask a question')}>

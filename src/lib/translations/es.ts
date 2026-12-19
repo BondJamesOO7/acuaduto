@@ -568,4 +568,9 @@ export const es: Record<string, string> = {
   "Signatures that involve the account, newest first, with time and result. The transactions are not decoded.": "Firmas que involucran la cuenta, de la más reciente a la más antigua, con hora y resultado. Las transacciones no se decodifican.",
   "Transactions that affect the address, newest first, with time and result. The transactions are not decoded.": "Transacciones que afectan la dirección, de la más reciente a la más antigua, con hora y resultado. Las transacciones no se decodifican.",
   "Transactions that involve the address, newest first, with block and time. They are not decoded into transfers.": "Transacciones que involucran la dirección, de la más reciente a la más antigua, con bloque y hora. No se decodifican en transferencias.",
+  "Native balance on {network}. No prices are shown.": "Saldo nativo en {network}. No se muestran precios.",
+  "This address looks like type {family}, which {network} does not use. Choose a network of that type. Addresses are never converted.": "Esta dirección parece ser de tipo {family}, que {network} no usa. Elige una red de ese tipo. Las direcciones nunca se convierten.",
+  "This is not a valid address for {network} (address type: {family}).": "Esta no es una dirección válida para {network} (tipo de dirección: {family}).",
+  "Selected address": "Dirección seleccionada",
+  "Ask about the address you are looking up. Answers rest on the analysed activity (at most the 100 most recent records) and say what they are based on. The assistant only reads: it never signs or sends anything.": "Pregunta sobre la dirección que estás consultando. Las respuestas se basan en la actividad analizada (como máximo los 100 registros más recientes) y dicen en qué se basan. El asistente solo lee: nunca firma ni envía nada.",
 }

@@ -76,7 +76,7 @@ export function BalanceSection({ net, address }: { net: NetworkDef; address: str
           <p className="text-2xl font-semibold tabular-nums" style={{ color: 'var(--ink)' }}>
             {f.amount((first.data as { raw: string }).raw, net.decimals, 6) ?? '0'} {net.symbol}
           </p>
-          <p className="text-xs" style={{ color: 'var(--subtle)' }}>{t('Native balance on {network}. A test network has no market value; no prices are shown.', { network: net.name })}</p>
+          <p className="text-xs" style={{ color: 'var(--subtle)' }}>{net.environment === 'testnet' ? t('Native balance on {network}. A test network has no market value; no prices are shown.', { network: net.name }) : t('Native balance on {network}. No prices are shown.', { network: net.name })}</p>
           {link && <a href={link} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-10 items-center gap-1 text-sm font-semibold underline-offset-2 hover:underline" style={{ color: 'var(--accent)' }}>{t('Open in {explorer}', { explorer: net.explorer.name })} <ExternalLink className="size-3.5" aria-hidden="true" /></a>}
         </div>
       ) : <Problem query={query} what={t('the balance')} />}

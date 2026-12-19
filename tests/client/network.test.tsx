@@ -52,6 +52,14 @@ describe('[fixture] each network shows its own identity', () => {
 })
 
 describe('[fixture] a native account never shows a failure as zero or empty', () => {
+  test('the test-network sentence appears only on test networks; a main network says only that no prices are shown', () => {
+    const seed = (key: string, symbol: string) => [{ n: net(key), address: EVM, section: 'balance' as const, pages: [ok({ raw: '1000000000000000000', decimals: 18, symbol })] }]
+    const main = render(<BalanceSection net={net('ethereum')} address={EVM} />, seed('ethereum', 'ETH'))
+    expect(main).toContain('No prices are shown.')
+    expect(main).not.toContain('test network')
+    const test = render(<BalanceSection net={net('ethereum-sepolia')} address={EVM} />, seed('ethereum-sepolia', 'ETH'))
+    expect(test).toContain('A test network has no market value')
+  })
   test('balance: exact amount, symbol, and the explorer of THIS network', () => {
     const html = render(<BalanceSection net={net('ethereum')} address={EVM} />, [{ n: net('ethereum'), address: EVM, section: 'balance', pages: [ok({ raw: '5972408052636643746', decimals: 18, symbol: 'ETH' })] }])
     expect(html).toContain('5.972408 ETH')
