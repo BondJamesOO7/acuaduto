@@ -8,6 +8,7 @@ import { shortAddress } from '@/shared/address'
 import type { ActivityPage, NativeActivity, NativeToken, NetworkSectionName, NetworkSectionResponse, TokensPage } from '@/shared/networkData'
 import { SOURCES, explorerLink, type NetworkDef } from '@/shared/networks'
 import { Card } from '@/ui/Card'
+import { SuiReading } from './SuiReading'
 import { Capabilities } from './ui'
 
 /** One section of an account, page by page. The key holds the network scope and the address: nothing is shared between accounts. */
@@ -130,7 +131,8 @@ function ActivityRow({ item, net }: { item: NativeActivity; net: NetworkDef }) {
   const f = formattersFor(lang)
   const Icon = STATUS_ICON[item.status]
   return (
-    <li className="glass-inner flex items-center gap-3 rounded-2xl px-3 py-2.5">
+    <li className="glass-inner rounded-2xl px-3 py-2.5">
+      <div className="flex items-center gap-3">
       <Icon className="size-4 shrink-0" style={{ color: item.status === 'success' ? 'var(--success)' : item.status === 'failed' ? 'var(--danger)' : 'var(--subtle)' }} aria-hidden="true" />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-semibold" style={{ color: 'var(--ink)' }}>
@@ -145,6 +147,8 @@ function ActivityRow({ item, net }: { item: NativeActivity; net: NetworkDef }) {
         </span>
       </span>
       {item.explorerUrl && <a href={item.explorerUrl} target="_blank" rel="noopener noreferrer" aria-label={t('Open the transaction in {explorer}', { explorer: net.explorer.name })} className="inline-flex size-9 shrink-0 items-center justify-center rounded-full hover:bg-[var(--hover)]" style={{ color: 'var(--subtle)' }}><ExternalLink className="size-4" aria-hidden="true" /></a>}
+      </div>
+      {item.sui && <SuiReading view={item.sui} />}
     </li>
   )
 }

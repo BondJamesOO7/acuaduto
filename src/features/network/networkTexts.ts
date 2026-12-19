@@ -22,7 +22,7 @@ export const NETWORK_TEXTS: readonly string[] = [
   T('Token accounts show the mint address and amount; names are not read.'),
   T('Signatures, time and result only.'),
   T('Coins show their type and amount; names are not read.'),
-  T('Digest, time and result only.'),
+  T('Digest, time, result, the calls made, the balance changes of this address and the gas, read by rules.'),
   T('Native assets show policy, name and quantity.'),
   T('Hash, block and time only.'),
   T('Public JSON-RPC endpoint'),
@@ -40,6 +40,6 @@ export const NETWORK_TEXTS: readonly string[] = [
   T('Transactions of the address, newest first, from a public indexer. Token transfers are not listed here.'),
   T('Transactions of the address, newest first, from a public indexer.'),
   T('Signatures that involve the account, newest first, with time and result. The transactions are not decoded.'),
-  T('Transactions that affect the address, newest first, with time and result. The transactions are not decoded.'),
+  T('Transactions that affect the address, newest first, with time, result, the calls made, the balance changes of this address and the gas, read by rules.'),
   T('Transactions that involve the address, newest first, with block and time. They are not decoded into transfers.'),
 ]

@@ -1,3 +1,4 @@
+import type { SuiView } from './sui.js'
 import type { NetworkFamily } from './networks.js'
 import type { ErrorCode } from './wallet.js'
 
@@ -44,6 +45,8 @@ export interface NativeActivity {
   /** The position in the chain: block, slot, checkpoint or block height. */
   position: { label: 'block' | 'slot' | 'checkpoint' | 'block height'; value: number } | null
   explorerUrl: string | null
+  /** Only for Sui: what the transaction shows about the address, read by fixed rules from the fields the service returns. */
+  sui?: SuiView
 }
 
 export interface ActivityPage {

@@ -134,7 +134,7 @@ export const NETWORKS: readonly NetworkDef[] = [
     explorer: { name: 'Suiscan', base: 'https://suiscan.xyz/mainnet', addressPath: '/account/', txPath: '/tx/' },
     color: '#4DA2FF', state: 'limited', sources: ['sui-graphql'], verifiedAt: '2026-12-18',
     blocker: 'The public GraphQL service has rate limits and no availability promise. Transactions are listed by digest without decoding.',
-    capabilities: { balance: { state: 'available', source: 'sui-graphql' }, tokens: { state: 'limited', source: 'sui-graphql', note: 'Coins show their type and amount; names are not read.' }, activity: { state: 'limited', source: 'sui-graphql', note: 'Digest, time and result only.' }, analysis: NO_ANALYSIS },
+    capabilities: { balance: { state: 'available', source: 'sui-graphql' }, tokens: { state: 'limited', source: 'sui-graphql', note: 'Coins show their type and amount; names are not read.' }, activity: { state: 'limited', source: 'sui-graphql', note: 'Digest, time, result, the calls made, the balance changes of this address and the gas, read by rules.' }, analysis: NO_ANALYSIS },
   },
   {
     key: 'cardano', name: 'Cardano', family: 'cardano', environment: 'mainnet', nativeId: '764824073', scope: 'cardano:764824073', symbol: 'ADA', decimals: 6,

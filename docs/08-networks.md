@@ -87,3 +87,49 @@ From the open web3icons set (MIT): `src/assets/networks/*.svg`. Each chain has i
 - A Routescan key would remove the attribution requirement and raise the limits; a Koios free-tier key raises 5,000 to 50,000 per day.
 - A paid RPC or indexer plan for Solana, Sui or Ethereum would remove the public limits.
 - The analysis for another network needs its own normalisers and a decision on which indexer to rely on.
+
+## Explorer links (opened in a browser, 2026-12-19)
+
+Each explorer link was built by the registry from a real transaction and a real address, then opened in headless Chromium (desktop
+profile) to check that it lands on the right network and shows that transaction or address.
+
+| Network | Explorer | Opened | Result |
+|---|---|---|---|
+| Base | BaseScan | yes | tx and address pages load, hash and address on the page |
+| Avalanche C-Chain | Snowtrace | yes | "Avalanche C-Chain Transaction Hash" page and address page |
+| HyperEVM | HyperEVMScan | yes | "HyperEVM Transaction Hash" page and the labelled system address |
+| Sui | Suiscan (mainnet) | yes | tx and account pages load with the digest and address |
+| Cardano | Cexplorer | yes | tx and address pages load with the hash and address |
+| Base Sepolia | BaseScan (sepolia) | not verified | the site answers scripts with a bot challenge (HTTP 403) |
+| Ethereum Sepolia | Etherscan (sepolia) | not verified | same challenge |
+| Ethereum | Etherscan | not verified | same challenge |
+| BNB Smart Chain | BscScan | not verified | same challenge |
+| Solana | Solana Explorer | not verified | a security checkpoint answers 429 |
+
+Not verified means the page could not be reached by a script, not that the link is wrong. The path shapes (`/tx/<hash>`, `/address/<address>`)
+are the same as the verified Etherscan-family pages (BaseScan, Snowtrace, HyperEVMScan), but that is not a check of the testnet hosts.
+
+## Sui: what a transaction is read to say
+
+The public GraphQL service returns, per transaction: the digest, the sender (null for system transactions), the kind (programmable or a
+system kind), the commands (move calls with package, module and function; other command kinds by name), the status and the execution
+error message, the gas summary (computation, storage, rebate), the balance changes (owner, coin type, signed amount) and the checkpoint.
+`coinMetadata` gives decimals and symbol of a coin. These were inspected on the live service before the reading was written
+(`src/shared/sui.ts`). Nothing is read from fields the service does not return.
+
+What is read, for the address being looked up:
+
+- **Role**: sent by the address, sent by another address (the address is affected), or a system transaction (no sender).
+- **The fee**: computation + storage - rebate. A balance change of the sender equal to minus the fee is "only the network fee changed this
+  balance" (an interpretation); anything beyond the fee is a movement.
+- **Movements**: assets above the fee leaving (interpretation), arriving (interpretation), or one coin falling while another rises in the same
+  transaction (a hypothesis of an exchange; the records do not say it was one).
+- **Calls**: the move calls are facts. Their names are chosen by whoever published the package and say nothing about what protocol it is;
+  many calls on mainnet use obfuscated names.
+- **Failure**: the status, the abort code and the module reported in the error message, with no cause.
+- **Cut lists**: if the service cut the list of balance changes or commands, nothing is concluded from it and the view says so.
+
+What could not be interpreted with these fields, and is therefore not claimed: who the other party of a movement is, what an object transfer
+moved (object changes are not read), whether a call is a swap, a lending action or anything else, token prices, NFTs, and anything about
+transactions that do not involve the address in the loaded page. Coin symbols and decimals are claims of the coin's creator and are
+shown as such; when they cannot be read the amount stays in raw units.
