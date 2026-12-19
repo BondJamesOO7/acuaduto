@@ -73,7 +73,7 @@ describe('routing', () => {
     expect(normalizePath('/')).toBe('/')
   })
   test('every module has a route, and unknown paths have none', () => {
-    expect(ROUTES.map((r) => r.path)).toEqual(['/dashboard', '/wallets', '/projects', '/alerts', '/discover', '/assistant'])
+    expect(ROUTES.map((r) => r.path)).toEqual(['/dashboard', '/networks', '/wallets', '/projects', '/alerts', '/discover', '/assistant'])
     expect(matchRoute('/wallets')?.path).toBe('/wallets')
     expect(matchRoute('/wallets/')?.path).toBe('/wallets')
     expect(matchRoute('/dashboard?tab=1')?.path).toBe('/dashboard')

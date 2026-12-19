@@ -40,6 +40,7 @@ export const SOURCES: Record<string, NetworkSource> = {
   routescan: { id: 'routescan', label: 'Routescan API (keyless)', terms: 'Keyless tier: 2 requests per second and 10,000 per day. The free plans ask for a visible "Powered by Routescan.io APIs" mention, which the screens show.' },
   'solana-rpc': { id: 'solana-rpc', label: 'Solana public RPC', terms: 'api.mainnet-beta.solana.com: free, rate limited per IP and per method (the response reports them); meant for light use, no availability promise.' },
   'sui-graphql': { id: 'sui-graphql', label: 'Sui GraphQL (public)', terms: 'graphql.mainnet.sui.io: public, rate limited, no availability promise. The older public JSON-RPC was verified to be deprecated and is not used.' },
+  defillama: { id: 'defillama', label: 'DefiLlama public API', terms: 'api.llama.fi: public, no key. Its figures are measurements and labels published by DefiLlama from adapters kept by its community; Meridian does not verify them. Its terms and rate limits were not checked beyond the fact that it answers without a key.' },
   koios: { id: 'koios', label: 'Koios public API', terms: 'api.koios.rest public tier: no key, 5,000 requests per day, 100 per 10 seconds; its terms permit commercial and automated use within those limits.' },
 }
 

@@ -4,7 +4,8 @@ import { T, useI18n } from '@/lib/i18n'
 import { shortAddress } from '@/shared/address'
 import { NETWORKS, familyOfAddress, hasCapability, networkByKey, parseNetworkAddress, type CapabilityKey, type NetworkDef, type NetworkFamily, type NetworkState } from '@/shared/networks'
 import { NETWORK_LOGOS } from './logos'
-import { setLookup, useSelection } from './selection'
+import { Link } from '@/app/router'
+import { clearLookupIntent, setLookup, useLookupIntent, useSelection } from './selection'
 
 export const STATE_TEXT: Record<NetworkState, string> = { active: T('Active'), limited: T('Limited'), planned: T('Planned'), unavailable: T('Unavailable') }
 export const FAMILY_TEXT: Record<NetworkFamily, string> = { evm: T('EVM'), solana: T('Solana'), sui: T('Sui'), cardano: T('Cardano') }
@@ -61,7 +62,8 @@ const FIELD = 'glass-inner min-h-11 w-full rounded-2xl px-4 text-sm focus-visibl
 function LookupForm({ onDone }: { onDone: () => void }) {
   const { t } = useI18n()
   const selection = useSelection()
-  const [networkKey, setNetworkKey] = useState(selection.source === 'lookup' ? selection.network.key : 'ethereum-sepolia')
+  const intent = useLookupIntent()
+  const [networkKey, setNetworkKey] = useState(intent ?? (selection.source === 'lookup' ? selection.network.key : 'ethereum-sepolia'))
   const [text, setText] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
   const net = networkByKey(networkKey) as NetworkDef
@@ -76,6 +78,7 @@ function LookupForm({ onDone }: { onDone: () => void }) {
     }
     setProblem(null)
     setLookup({ network: net.key, address })
+    clearLookupIntent()
     onDone()
   }
 
@@ -114,7 +117,10 @@ function LookupForm({ onDone }: { onDone: () => void }) {
 export function SelectionBar() {
   const { t } = useI18n()
   const sel = useSelection()
-  const [open, setOpen] = useState(false)
+  const [openByUser, setOpen] = useState(false)
+  const intent = useLookupIntent()
+  // A network page can open the form on its network. Closing it by hand clears that request.
+  const open = openByUser || intent !== null
   const net = sel.network
   return (
     <section aria-label={t('What you are looking at')} className="glass mb-4 rounded-3xl p-4">
@@ -130,9 +136,12 @@ export function SelectionBar() {
           </span>
         </div>
         <div className="flex items-center gap-2">
-          <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="glass-inner inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold" style={{ color: 'var(--ink)' }}>
+          <button type="button" onClick={() => { if (open) clearLookupIntent(); setOpen(!open) }} aria-expanded={open} className="glass-inner inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold" style={{ color: 'var(--ink)' }}>
             <Search className="size-4" aria-hidden="true" /> {t('Look up an address')}
           </button>
+          <Link to={`/networks/${net.key}`} className="inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold underline-offset-2 hover:underline" style={{ color: 'var(--accent)' }}>
+            {t('About {network}', { network: net.name })}
+          </Link>
           {sel.source === 'lookup' && (
             <button type="button" onClick={() => setLookup(null)} className="min-h-11 rounded-full px-3 text-sm font-semibold underline-offset-2 hover:underline" style={{ color: 'var(--accent)' }}>
               {t('Use the connected wallet')}

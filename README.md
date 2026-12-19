@@ -11,6 +11,8 @@ and recent activity (read as sent, received, approval, bet, market creation or c
 still placeholders marked "Not built yet". Everything is read only: nothing here signs or sends a transaction, and there are
 no contracts, tokens or prices (Base Sepolia assets have no market value).
 
+The Networks module shows what is happening on a whole blockchain (activity and applications, with source, period and freshness on every figure), apart from the wallet views that describe one address.
+
 ## Stack
 
 React 18, TypeScript, Vite, Tailwind CSS, wagmi and viem (read only wallet connection with ConnectKit), TanStack Query,

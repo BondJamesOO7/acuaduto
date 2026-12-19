@@ -41,6 +41,24 @@ export function setLookup(next: Lookup | null): void {
   for (const l of listeners) l()
 }
 const subscribe = (l: () => void) => (listeners.add(l), () => listeners.delete(l))
+
+/**
+ * A network page can ask the lookup form to open on its network ("inspect an address on this network"). The intent only carries the
+ * network, never an address, and is cleared once the form is used or closed.
+ */
+let intent: string | null = null
+export function requestLookup(networkKey: string): void {
+  intent = networkByKey(networkKey) ? networkKey : null
+  for (const l of listeners) l()
+}
+export function clearLookupIntent(): void {
+  if (intent === null) return
+  intent = null
+  for (const l of listeners) l()
+}
+/** The network a page asked the lookup form to open on, or null. For tests and for the form. */
+export const peekLookupIntent = (): string | null => intent
+export const useLookupIntent = (): string | null => useSyncExternalStore(subscribe, () => intent, () => null)
 export const useLookup = (): Lookup | null => useSyncExternalStore(subscribe, () => current, () => null)
 
 export interface Selection {

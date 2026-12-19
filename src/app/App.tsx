@@ -1,5 +1,5 @@
 import { ConnectKitButton } from 'connectkit'
-import { Bell, Bot, FolderKanban, LayoutDashboard, Moon, Sun, Telescope, Wallet, type LucideIcon } from 'lucide-react'
+import { Bell, Bot, FolderKanban, Globe2, LayoutDashboard, Moon, Sun, Telescope, Wallet, type LucideIcon } from 'lucide-react'
 import { useEffect } from 'react'
 import { BRAND } from '@/config/brand'
 import { useT } from '@/lib/i18n'
@@ -14,6 +14,7 @@ import { Link, Redirect, usePath } from './router'
 import { ROUTES, matchRoute } from './routes'
 
 const ICONS: Record<string, LucideIcon> = {
+  '/networks': Globe2,
   '/dashboard': LayoutDashboard,
   '/wallets': Wallet,
   '/projects': FolderKanban,
@@ -75,7 +76,7 @@ export default function App() {
         </div>
       </header>
 
-      <nav aria-label={t('Modules')} className="mb-6 flex gap-2 overflow-x-auto pb-1">
+      <nav aria-label={t('Modules')} className="mb-6 flex flex-wrap gap-2">
         {ROUTES.map((r) => {
           const Icon = ICONS[r.path]
           const active = route?.path === r.path
@@ -88,10 +89,11 @@ export default function App() {
         })}
       </nav>
 
-      <SelectionBar />
+      {/* Network pages describe a whole chain and do not depend on a wallet, so the wallet selection is not shown there. */}
+      {route?.path !== '/networks' && <SelectionBar />}
 
       <main>
-        {path === '/' ? <Redirect to="/dashboard" /> : !Screen ? <NotFound /> : elsewhere ? (route?.path === '/wallets' ? <NativeWalletsPage /> : <NoAnalysis net={selection.network} module={t(route?.label ?? '')} />) : <Screen />}
+        {path === '/' ? <Redirect to="/dashboard" /> : !Screen ? <NotFound /> : elsewhere && route?.path !== '/networks' ? (route?.path === '/wallets' ? <NativeWalletsPage /> : <NoAnalysis net={selection.network} module={t(route?.label ?? '')} />) : <Screen />}
       </main>
     </div>
   )
