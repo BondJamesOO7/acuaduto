@@ -201,6 +201,15 @@ describe('[fixture] the screens say what each number is and never show a gap as 
   })
 })
 
+describe('small status marks keep a readable text colour (measured on production: green text on the chip was 4.08:1)', () => {
+  test('state and freshness are told by a coloured dot, and the words use the normal text colour', () => {
+    expect(readFileSync('src/features/network/ui.tsx', 'utf8')).toMatch(/color: 'var\(--ink-2\)' \}\}>\s*\{\/\* The state is also told by a dot/)
+    const card = readFileSync('src/features/networks/MetricCard.tsx', 'utf8')
+    expect(card).toContain("color: 'var(--ink-2)' }}>")
+    expect(card).not.toMatch(/color: color \?\? /)
+  })
+})
+
 describe('navigation: overview, a network page, the wallet view and back', () => {
   test('/networks and /networks/<key> are one module in the navigation, once', () => {
     expect(ROUTES.filter((r) => r.path === '/networks')).toHaveLength(1)
@@ -224,7 +233,10 @@ describe('navigation: overview, a network page, the wallet view and back', () =>
     expect(app).not.toMatch(/<nav[^>]*overflow-x-auto/)
   })
   test('the wallet view links back to the network page of the selected network', () => {
-    expect(readFileSync('src/features/network/ui.tsx', 'utf8')).toContain('`/networks/${net.key}`')
+    const ui = readFileSync('src/features/network/ui.tsx', 'utf8')
+    expect(ui).toContain('`/networks/${aboutNet.key}`')
+    // When a network page asked for the lookup, the link already points to that network.
+    expect(ui).toContain('(intent ? networkByKey(intent) : null) ?? net')
   })
   test('addresses stay in their own family: a Solana address is not a network key and the network page takes none', () => {
     expect(parseNetworkAddress(net('sui'), 'GThUX1Atko4tqhN2NaiTazWSeFWMuiUvfFnyJyUghFMJ')).toBeNull()

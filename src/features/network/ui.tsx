@@ -32,7 +32,9 @@ export function NetworkMark({ net, showEnv = true }: { net: NetworkDef; showEnv?
 export function StateBadge({ state }: { state: NetworkState }) {
   const { t } = useI18n()
   return (
-    <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: 'var(--surface-strong)', color: state === 'active' ? 'var(--success)' : state === 'unavailable' ? 'var(--danger)' : 'var(--ink-2)' }}>
+    <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: 'var(--surface-strong)', color: 'var(--ink-2)' }}>
+      {/* The state is also told by a dot of its colour; the words keep the readable text colour. */}
+      <span aria-hidden="true" className="size-1.5 rounded-full" style={{ background: state === 'active' ? 'var(--success)' : state === 'unavailable' ? 'var(--danger)' : 'var(--accent)' }} />
       {t(STATE_TEXT[state])}
     </span>
   )
@@ -122,6 +124,8 @@ export function SelectionBar() {
   // A network page can open the form on its network. Closing it by hand clears that request.
   const open = openByUser || intent !== null
   const net = sel.network
+  // When a network page asked for the lookup, the link already points to that network.
+  const aboutNet = (intent ? networkByKey(intent) : null) ?? net
   return (
     <section aria-label={t('What you are looking at')} className="glass mb-4 rounded-3xl p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -139,8 +143,8 @@ export function SelectionBar() {
           <button type="button" onClick={() => { if (open) clearLookupIntent(); setOpen(!open) }} aria-expanded={open} className="glass-inner inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold" style={{ color: 'var(--ink)' }}>
             <Search className="size-4" aria-hidden="true" /> {t('Look up an address')}
           </button>
-          <Link to={`/networks/${net.key}`} className="inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold underline-offset-2 hover:underline" style={{ color: 'var(--accent)' }}>
-            {t('About {network}', { network: net.name })}
+          <Link to={`/networks/${aboutNet.key}`} className="inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold underline-offset-2 hover:underline" style={{ color: 'var(--accent)' }}>
+            {t('About {network}', { network: aboutNet.name })}
           </Link>
           {sel.source === 'lookup' && (
             <button type="button" onClick={() => setLookup(null)} className="min-h-11 rounded-full px-3 text-sm font-semibold underline-offset-2 hover:underline" style={{ color: 'var(--accent)' }}>

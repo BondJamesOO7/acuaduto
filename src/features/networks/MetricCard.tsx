@@ -10,7 +10,8 @@ const FRESH_COLOR: Record<Metric['freshness'], string> = { current: 'var(--succe
 
 function Chip({ label, help, color }: { label: string; help: string; color?: string }) {
   return (
-    <span title={help} className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: 'var(--surface-strong)', color: color ?? 'var(--ink-2)' }}>
+    <span title={help} className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: 'var(--surface-strong)', color: 'var(--ink-2)' }}>
+      {color && <span aria-hidden="true" className="size-1.5 rounded-full" style={{ background: color }} />}
       {label}
     </span>
   )
