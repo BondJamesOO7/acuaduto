@@ -5,6 +5,8 @@ import { createIntelligenceHandler } from '../intelligence-api/handler.js'
 import { checkNames, type RawQuery } from '../intelligence-api/parse.js'
 import { NETWORKS, networkByKey, parseNetworkAddress, type NetworkDef } from '../../src/shared/networks.js'
 import type { NetworkSectionName } from '../../src/shared/networkData.js'
+import { createPositionsService, type PositionsService } from '../portfolio/positions.js'
+import { createPriceService, type PriceService } from '../portfolio/prices.js'
 import { createNetworkStatsService, type NetworkStatsService } from '../networkStats/service.js'
 import type { StatsSection } from '../../src/shared/networkStats.js'
 import { createNetworkService, type NetworkService } from './service.js'
@@ -12,18 +14,21 @@ import { createNetworkService, type NetworkService } from './service.js'
 export interface NetworkRuntime {
   service: NetworkService
   stats: NetworkStatsService
+  prices: PriceService
+  positions: PositionsService
   limiters: { read: RateLimiter; ask: RateLimiter }
 }
 
-export function createNetworkRuntime(env: Record<string, string | undefined> = process.env, service: NetworkService = createNetworkService(), stats: NetworkStatsService = createNetworkStatsService()): NetworkRuntime {
+export function createNetworkRuntime(env: Record<string, string | undefined> = process.env, service: NetworkService = createNetworkService(), stats: NetworkStatsService = createNetworkStatsService(), prices: PriceService = createPriceService(), positions: PositionsService = createPositionsService()): NetworkRuntime {
   const config = loadApiConfig(env)
-  return { service, stats, limiters: { read: new RateLimiter(config.readPerMinute), ask: new RateLimiter(config.askPerMinute) } }
+  return { service, stats, prices, positions, limiters: { read: new RateLimiter(config.readPerMinute), ask: new RateLimiter(config.askPerMinute) } }
 }
 
 let shared: NetworkRuntime | null = null
 export const sharedNetworkRuntime = (): NetworkRuntime => (shared ??= createNetworkRuntime())
 
 const SECTIONS: readonly NetworkSectionName[] = ['balance', 'tokens', 'activity']
+const POSITIONS = 'positions'
 
 function one(query: RawQuery, name: string): string | undefined {
   const v = query[name]
@@ -55,6 +60,17 @@ export function parseStats(query: RawQuery): ParsedStats {
   return { net, section }
 }
 
+/** Prices are about named assets of one network, never about an address: the answer takes a network and a list of asset ids. */
+export function parsePrices(query: RawQuery): { net: NetworkDef; ids: string[] } {
+  checkNames(query, ['network', 'section', 'ids'])
+  const net = networkByKey(one(query, 'network'))
+  if (!net || (net.state !== 'active' && net.state !== 'limited')) throw new ApiFailure('unsupported_chain')
+  const raw = one(query, 'ids')
+  const ids = raw ? raw.split(',') : []
+  if (ids.length === 0 || ids.length > 40 || ids.some((i) => !/^[A-Za-z0-9:_.<>-]{1,200}$/.test(i)) || new Set(ids).size !== ids.length) throw new ApiFailure('invalid_parameter')
+  return { net, ids }
+}
+
 export function parseRead(query: RawQuery): ParsedRead {
   checkNames(query, ['network', 'address', 'section', 'cursor', 'refresh'])
   const net = networkByKey(one(query, 'network'))
@@ -82,6 +98,18 @@ export function networkEndpoint(get: () => NetworkRuntime = sharedNetworkRuntime
         if (kind === 'network' || kind === 'apps') {
           const s = parseStats(query)
           return get().stats.read(s.net, s.section)
+        }
+        if (kind === 'prices') {
+          const p = parsePrices(query)
+          return get().prices.read(p.net, p.ids)
+        }
+        if (kind === POSITIONS) {
+          checkNames(query, ['network', 'address', 'section'])
+          const net = networkByKey(one(query, 'network'))
+          if (!net || (net.state !== 'active' && net.state !== 'limited')) throw new ApiFailure('unsupported_chain')
+          const address = parseNetworkAddress(net, one(query, 'address'))
+          if (!address) throw new ApiFailure('invalid_address')
+          return get().positions.read(net, address)
         }
         const p = parseRead(query)
         return get().service.read(p.net, p.address, p.section, p.cursor, p.refresh)

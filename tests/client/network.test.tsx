@@ -44,7 +44,8 @@ describe('[fixture] each network shows its own identity', () => {
   test('capabilities say what is missing and why, per capability', () => {
     const t = text(renderToString(<I18nProvider><Capabilities net={net('base')} /></I18nProvider>)).replace(/ :/g, ':')
     expect(t).toContain('Balance: available')
-    expect(t).toContain('Tokens: not available')
+    expect(t).toContain('Tokens: limited')
+    expect(t).toContain('Only a short list of well-known tokens is checked')
     expect(t).toContain('Activity: not available')
     expect(t).toContain('No keyless indexer reachable from a server.')
     expect(t).toContain('Analysis: not available')

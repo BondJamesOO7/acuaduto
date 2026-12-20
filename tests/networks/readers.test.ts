@@ -99,12 +99,19 @@ describe('[fixture] EVM history from the indexers keeps native identities', () =
     expect(f.calls.every((c) => c.url.hostname === 'api.routescan.io' && c.url.pathname.includes('/evm/43114/'))).toBe(true)
     expect(await code((createEvmReader(net('avalanche'), deps([{ match: () => true, reply: { status: '0', message: 'NOTOK', result: 'Max rate limit reached' } }]).deps).activity as (a: string, c: null) => Promise<unknown>)(EVM, null))).toBe('provider_bad_response')
   })
-  test('networks with no indexer have no history or tokens to ask for', () => {
+  test('networks with no indexer have no history; they check only the well-known tokens, one batch, and never report a failed call as zero', async () => {
     for (const key of ['base', 'bnb', 'hyperevm']) {
       const r = createEvmReader(net(key), { timeoutMs: 1000 })
       const offered = Object.entries(r).filter(([, v]) => v !== undefined).map(([k]) => k)
-      expect(offered).toEqual(['balance'])
+      expect(offered).toEqual(['balance', 'tokens'])
     }
+    const usdc = '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913'
+    const { f, deps: d } = deps([{ match: (_u, b) => Array.isArray(b), reply: (_u: URL, b: unknown) => (b as Array<{ id: number; params: [{ to: string }] }>).map((r) => ({ jsonrpc: '2.0', id: r.id, result: r.params[0].to.toLowerCase() === usdc.toLowerCase() ? '0x57bf0df' : '0x0' })) }])
+    const page = await (createEvmReader(net('base'), d).tokens as (a: string, c: null) => Promise<{ items: Array<{ id: string; symbol: string | null; name: string | null; raw: string; decimals: number | null }> }>)(EVM, null)
+    expect(page.items.map((i) => `${i.id}|${i.symbol}|${i.raw}|${i.decimals}`)).toEqual([`${usdc}|USDC|92008671|6`])
+    expect(f.calls).toHaveLength(1)
+    const failing = deps([{ match: () => true, reply: {}, status: 500 }])
+    expect(await code((createEvmReader(net('base'), failing.deps).tokens as (a: string, c: null) => Promise<unknown>)(EVM, null))).not.toBe('no error')
   })
 })
 

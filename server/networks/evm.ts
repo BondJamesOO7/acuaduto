@@ -3,6 +3,7 @@ import { explorerLink, type NetworkDef } from '../../src/shared/networks.js'
 import type { ActivityPage, NativeActivity, NativeAmount, NativeToken, TokensPage } from '../../src/shared/networkData.js'
 import { Caller, amount, bad, decodeCursor, encodeCursor, integer, iso, isRecord, rawAmount, str, type ReaderDeps } from './common.js'
 import type { NetworkReader } from './types.js'
+import { CURATED_TOKENS, balanceOfCall } from './curated.js'
 
 /** Fixed endpoints of the public JSON-RPC services (no key). Chosen by the code, never by a request. */
 const RPC: Record<string, string> = {
@@ -155,9 +156,27 @@ export function createEvmReader(net: NetworkDef, deps: ReaderDeps): NetworkReade
     return { items, nextCursor: token ? encodeCursor({ next: token }) : null }
   }
 
+  /** Networks with no keyless token list: only the well-known contracts of the curated list are asked for, in one batch. */
+  async function curatedTokens(address: string): Promise<TokensPage> {
+    const list = CURATED_TOKENS[net.key] ?? []
+    const out = await rpc.call(new URL(rpcUrl), list.map((t, i) => ({ jsonrpc: '2.0', id: i, method: 'eth_call', params: [{ to: t.address, data: balanceOfCall(address) }, 'latest'] })))
+    if (!Array.isArray(out)) throw bad()
+    const items: NativeToken[] = []
+    for (const r of out) {
+      if (!isRecord(r) || typeof r.id !== 'number') continue
+      const token = list[r.id]
+      // A failed call for one token is skipped here and not reported as zero: the whole list failing is the error.
+      if (!token || typeof r.result !== 'string' || !/^0x[0-9a-fA-F]{1,64}$/.test(r.result)) continue
+      const raw = BigInt(r.result).toString()
+      if (raw !== '0') items.push({ id: token.address, symbol: token.symbol, name: token.name, raw, decimals: token.decimals, explorerUrl: link(token.address, 'address') })
+    }
+    if (list.length > 0 && out.every((r) => !isRecord(r) || typeof r.result !== 'string')) throw bad()
+    return { items, nextCursor: null }
+  }
+
   return {
     balance,
-    tokens: blockscout ? blockscoutTokens : routescan ? routescanTokens : undefined,
+    tokens: blockscout ? blockscoutTokens : routescan ? routescanTokens : CURATED_TOKENS[net.key] ? curatedTokens : undefined,
     activity: blockscout ? blockscoutActivity : routescan ? routescanActivity : undefined,
   }
 }

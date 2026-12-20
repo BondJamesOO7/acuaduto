@@ -6,10 +6,10 @@ import { T } from '@/lib/i18n'
  */
 export const NETWORK_TEXTS: readonly string[] = [
   T('Reading works, but the public indexer can be slow for very active addresses. The analysis is not built for this network yet.'),
-  T('Only the balance can be read. The public indexer for Base answers server requests with a bot challenge, and no other keyless source with history was found.'),
+  T('Balance and a short list of well-known tokens can be read. The public indexer for Base answers server requests with a bot challenge, and no other keyless source with history was found.'),
   T('The keyless history source allows 2 requests per second and 10,000 per day, and asks for a visible attribution.'),
-  T('Only the balance can be read. No keyless source with history was found, and the explorers need a key.'),
-  T('Only the balance can be read, on HyperEVM (not HyperCore). No keyless source with history was found.'),
+  T('Balance and a short list of well-known tokens can be read. No keyless source with history was found, and the explorers need a key.'),
+  T('Balance and a short list of well-known tokens can be read, on HyperEVM (not HyperCore). No keyless source with history was found.'),
   T('The public RPC is rate limited per method and offers no availability promise. Transactions are listed by signature without decoding.'),
   T('The public GraphQL service has rate limits and no availability promise. Transactions are listed by digest without decoding.'),
   T('The public tier allows 5,000 requests per day. Only Shelley (addr1...) addresses are read; transactions are listed by hash without decoding.'),
@@ -36,6 +36,7 @@ export const NETWORK_TEXTS: readonly string[] = [
   T('Sui GraphQL (public)'),
   T('graphql.mainnet.sui.io: public, rate limited, no availability promise. The older public JSON-RPC was verified to be deprecated and is not used.'),
   T('Koios public API'),
+  T('Only a short list of well-known tokens is checked. Other tokens are not seen.'),
   T('DefiLlama public API'),
   T('api.llama.fi: public, no key. Its figures are measurements and labels published by DefiLlama from adapters kept by its community; Meridian does not verify them. Its terms and rate limits were not checked beyond the fact that it answers without a key.'),
   T('api.koios.rest public tier: no key, 5,000 requests per day, 100 per 10 seconds; its terms permit commercial and automated use within those limits.'),

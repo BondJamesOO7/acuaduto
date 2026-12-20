@@ -66,7 +66,8 @@ describe('honest states, by capability', () => {
     for (const key of ['base', 'bnb', 'hyperevm']) {
       expect(hasCapability(net(key), 'balance')).toBe(true)
       expect(hasCapability(net(key), 'activity')).toBe(false)
-      expect(hasCapability(net(key), 'tokens')).toBe(false)
+      expect(hasCapability(net(key), 'tokens')).toBe(true) // a short list of well-known tokens, limited and said so
+      expect(net(key).capabilities.tokens.state).toBe('limited')
     }
   })
   test('what can be selected for a lookup is what can be read', () => {
