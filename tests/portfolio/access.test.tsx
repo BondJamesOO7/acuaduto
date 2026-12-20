@@ -217,3 +217,17 @@ describe('[fixture] the pages', () => {
     expect(home).toContain('<AccessModes compact />') // and always reachable afterwards
   })
 })
+
+describe('privacy: nothing about an address goes to a log, and nothing is stored on a server', () => {
+  test('no log line in the server or the API carries an address, a key or the question', () => {
+    const files = ['server/engine/handler.ts', 'server/intelligence/runtime.ts', 'server/intelligence-api/handler.ts', 'server/networks/endpoint.ts', 'server/portfolio/positions.ts', 'server/portfolio/prices.ts']
+    for (const f of files) for (const line of readFileSync(f, 'utf8').split('\n').filter((l) => /console\./.test(l))) expect(line).not.toMatch(/address|\breq\b|query|body|0x|apikey|secret/i)
+  })
+  test('the followed addresses, the readings and the history are written to the browser only', () => {
+    for (const f of ['store.ts', 'reads.ts', 'snapshots.ts']) {
+      const src = readFileSync(`src/features/portfolio/${f}`, 'utf8')
+      expect(src).toContain('localStorage')
+      expect(src).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon|navigator\.send/)
+    }
+  })
+})
