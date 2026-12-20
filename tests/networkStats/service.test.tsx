@@ -162,7 +162,8 @@ describe('[fixture] the screens say what each number is and never show a gap as 
   test('the overview is a plain selector: every network as its own planet, family only as a tag, and no figures', () => {
     const h = html(<NetworksOverview />)
     const t = text(h)
-    for (const n of ['Base', 'Ethereum', 'Avalanche C-Chain', 'BNB Smart Chain', 'HyperEVM', 'Solana', 'Sui', 'Cardano', 'Base Sepolia', 'Ethereum Sepolia']) expect(t).toContain(n)
+    // The full name is in each planet's spoken label; the picture carries a short one.
+    for (const n of ['Base', 'Ethereum', 'Avalanche C-Chain', 'BNB Smart Chain', 'HyperEVM', 'Solana', 'Sui', 'Cardano', 'Base Sepolia', 'Ethereum Sepolia']) expect(h).toContain(`aria-label="${n} ·`)
     expect((h.match(/href="\/networks\/[a-z-]+"/g) ?? []).length).toBe(10)
     expect(t).not.toMatch(/\d{2,}/)
     expect(t).not.toMatch(/rank|best|score|leaderboard|top /i)
@@ -228,7 +229,7 @@ describe('navigation: overview, a network page, the wallet view and back', () =>
   })
   test('the shell hides the wallet bar on network pages and the navigation never scrolls sideways', () => {
     const app = readFileSync('src/app/App.tsx', 'utf8')
-    expect(app).toContain("route?.path !== '/networks' && <SelectionBar />")
+    expect(app).toContain("route?.path !== '/networks' && !portfolioHome && <SelectionBar />")
     expect(app).toContain("elsewhere && route?.path !== '/networks'")
     expect(app).not.toMatch(/<nav[^>]*overflow-x-auto/)
   })

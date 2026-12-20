@@ -9,6 +9,7 @@ import { Notice } from '@/features/wallets/parts'
 import { T, trIn, useI18n } from '@/lib/i18n'
 import { fetchIntelligenceStatus } from '@/services/intelligence'
 import type { FindingView } from '@/shared/intelligence/product/types'
+import { AskPortfolio } from '@/features/portfolio/AskPortfolio'
 import { Card } from '@/ui/Card'
 import { AnswerView } from './AnswerView'
 import { detectLanguage } from './language'
@@ -53,6 +54,7 @@ export function Assistant() {
   return (
     <section aria-labelledby="assistant-title" className="space-y-4">
       <h1 id="assistant-title" className="display text-2xl font-semibold" style={{ color: 'var(--ink)' }}>{t('Assistant')}</h1>
+      <AskPortfolio />
       <IntelligenceGate state={intel.state} onRetry={() => void intel.refresh()}>
         {() => (
           <>

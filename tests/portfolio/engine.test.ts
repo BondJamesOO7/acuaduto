@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { consolidate, exposureOf } from '../../src/features/portfolio/engine'
+import { consolidate, exposureOf, forWallet } from '../../src/features/portfolio/engine'
 import type { PriceBook, SavedWallet, WalletNetworkInput } from '../../src/features/portfolio/model'
 import { DEFAULT_SETTINGS, MIN_GAP_MS, diffSnapshots, historyOf, recordSnapshot, snapshotOf, type Snapshot } from '../../src/features/portfolio/snapshots'
 import { MAX_WALLETS, addWallet, getWallets, parseWallets, removeWallet, resetWallets, walletsKey } from '../../src/features/portfolio/store'
@@ -251,5 +251,27 @@ describe('[fixture] history is only what was really recorded', () => {
     const cur = snap('2026-12-20T12:00:00Z', '1010000000000000000')
     expect(diffSnapshots(prev, cur, { minPercent: 5, minUsd: 100 }).changes).toEqual([])
     expect(diffSnapshots(prev, cur, { minPercent: 0.5, minUsd: 1 }).changes).toHaveLength(1)
+  })
+})
+
+describe('[fixture] filtering by address shows that address alone, and the parts add up to the whole', () => {
+  const inputs = [
+    input('w1', 'ethereum', { balance: eth('1000000000000000000'), tokens: ok({ items: [token(USDC, 'USDC', '500000000')], more: false }) }),
+    input('w2', 'ethereum', { balance: eth('500000000000000000'), tokens: ok({ items: [token(USDC, 'USDC', '250000000')], more: false }) }),
+    input('w2', 'bnb', { balance: ok({ raw: '3000000000000000000', decimals: 18, symbol: 'BNB' }) }),
+  ]
+  const p = consolidate([W1, W2], inputs, prices)
+  test('each address has its own amounts, total and networks; together they equal the portfolio', () => {
+    const a = forWallet(p, 'w1')
+    const b = forWallet(p, 'w2')
+    expect(a.totalUsd).toBeCloseTo(2500, 6)
+    expect(b.totalUsd).toBeCloseTo(1250, 6)
+    expect(a.totalUsd + b.totalUsd).toBeCloseTo(p.totalUsd, 6)
+    expect(a.holdings.find((h) => h.assetId === 'native')?.raw).toBe('1000000000000000000')
+    expect(a.byNetwork.map((n) => n.networkKey)).toEqual(['ethereum'])
+    expect(b.byNetwork.map((n) => n.networkKey).sort()).toEqual(['bnb', 'ethereum'])
+    expect(a.holdings.every((h) => h.wallets.length === 1 && h.wallets[0]?.walletId === 'w1')).toBe(true)
+    expect(a.coverage.entries.every((c) => c.walletId === 'w1')).toBe(true)
+    expect(forWallet(p, null)).toBe(p)
   })
 })

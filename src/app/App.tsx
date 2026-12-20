@@ -1,8 +1,9 @@
 import { ConnectKitButton } from 'connectkit'
-import { Bell, Bot, FolderKanban, Globe2, LayoutDashboard, Moon, Sun, Telescope, Wallet, type LucideIcon } from 'lucide-react'
+import { Bell, Bot, ChevronLeft, FolderKanban, Globe2, LayoutDashboard, Moon, Sun, Telescope, Wallet, type LucideIcon } from 'lucide-react'
 import { useEffect } from 'react'
 import { BRAND } from '@/config/brand'
 import { useT } from '@/lib/i18n'
+import { applyPlanet } from '@/lib/planetTheme'
 import { useTheme } from '@/lib/theme'
 import { AppLogo } from '@/ui/AppLogo'
 import { LanguageSwitcher } from '@/ui/LanguageSwitcher'
@@ -10,7 +11,8 @@ import { Card } from '@/ui/Card'
 import { NativeAccount, NoAnalysis } from '@/features/network/NativeAccount'
 import { useSelection } from '@/features/network/selection'
 import { SelectionBar } from '@/features/network/ui'
-import { Link, Redirect, usePath } from './router'
+import { PortfolioHome } from '@/features/portfolio'
+import { Link, Redirect, usePath, useSearchParam } from './router'
 import { ROUTES, matchRoute } from './routes'
 
 const ICONS: Record<string, LucideIcon> = {
@@ -53,8 +55,21 @@ export default function App() {
   const route = matchRoute(path)
   const Screen = route?.screen
   const selection = useSelection()
+  const view = useSearchParam('view')
+  const findingParam = useSearchParam('finding')
+  const queryParam = useSearchParam('q')
+  // Wallets opens on the whole portfolio. One address in detail (history, findings) is reached with ?view=address, and by links that carry a finding or a search.
+  const addressView = route?.path === '/wallets' && (view === 'address' || findingParam !== null || queryParam !== null)
+  const portfolioHome = route?.path === '/wallets' && !addressView
   // The analysis exists for Base Sepolia only. For any other network the modules say so; Wallets reads the account natively.
   const elsewhere = selection.network.key !== 'base-sepolia'
+
+  // The network whose identity the page takes: its own page, an address read on it, or an asset that lives on it. None: neutral.
+  const assetParam = useSearchParam('asset')
+  const planet = path.startsWith('/networks/') ? path.slice('/networks/'.length) : addressView ? selection.network.key : portfolioHome && assetParam ? assetParam.split('|')[0] ?? null : null
+  useEffect(() => {
+    applyPlanet(planet, theme)
+  }, [planet, theme])
 
   useEffect(() => {
     document.title = route ? `${t(route.label)} · ${BRAND.name}` : `${t('Page not found')} · ${BRAND.name}`
@@ -90,10 +105,17 @@ export default function App() {
       </nav>
 
       {/* Network pages describe a whole chain and do not depend on a wallet, so the wallet selection is not shown there. */}
-      {route?.path !== '/networks' && <SelectionBar />}
+      {route?.path !== '/networks' && !portfolioHome && <SelectionBar />}
+      {addressView && (
+        <p className="mb-3">
+          <Link to="/wallets" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline-offset-2 hover:underline" style={{ color: 'var(--accent)' }}>
+            <ChevronLeft className="size-4" aria-hidden="true" /> {t('Back to the whole portfolio')}
+          </Link>
+        </p>
+      )}
 
       <main>
-        {path === '/' ? <Redirect to="/dashboard" /> : !Screen ? <NotFound /> : elsewhere && route?.path !== '/networks' ? (route?.path === '/wallets' ? <NativeWalletsPage /> : <NoAnalysis net={selection.network} module={t(route?.label ?? '')} />) : <Screen />}
+        {path === '/' ? <Redirect to="/dashboard" /> : portfolioHome ? <PortfolioHome /> : !Screen ? <NotFound /> : elsewhere && route?.path !== '/networks' ? (route?.path === '/wallets' ? <NativeWalletsPage /> : <NoAnalysis net={selection.network} module={t(route?.label ?? '')} />) : <Screen />}
       </main>
     </div>
   )

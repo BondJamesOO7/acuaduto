@@ -3,72 +3,38 @@ import { Link, navigate, usePath } from '@/app/router'
 import { NETWORK_LOGOS } from '@/features/network/logos'
 import { requestLookup } from '@/features/network/selection'
 import { ENV_TEXT, FAMILY_TEXT, StateBadge } from '@/features/network/ui'
+import { PlanetSystem, type PlanetItem } from '@/features/planets/PlanetSystem'
 import { formattersFor } from '@/features/wallets/format'
 import { Notice } from '@/features/wallets/parts'
-import { T, useI18n } from '@/lib/i18n'
-import { NETWORKS, SOURCES, networkByKey, type NetworkDef } from '@/shared/networks'
+import { useI18n } from '@/lib/i18n'
+import { NETWORKS, SOURCES, type NetworkDef } from '@/shared/networks'
 import { ALWAYS_UNAVAILABLE, NETWORK_METRICS, type Metric, type NetworkStatsResponse, type UnavailableMetric } from '@/shared/networkStats'
 import { Card } from '@/ui/Card'
 import { MetricCard } from './MetricCard'
 import { ARCH_TEXT, FRESHNESS_TEXT, METRIC_LABEL, SCOPE_ADDRESS, SCOPE_NETWORK, UNAVAILABLE_TEXT } from './texts'
 import { useNetworkStats } from './useNetworkStats'
 
-const GROUPS: Array<{ id: string; title: string; keys: string[] }> = [
-  { id: 'evm', title: T('EVM family'), keys: ['base', 'ethereum', 'avalanche', 'bnb', 'hyperevm'] },
-  { id: 'own', title: T('Own architectures'), keys: ['solana', 'sui', 'cardano'] },
-  { id: 'test', title: T('Test networks'), keys: ['base-sepolia', 'ethereum-sepolia'] },
-]
-
-/** One planet: the chain's own logo and name, its kind and its state. Nothing more until it is opened. */
-function Planet({ net }: { net: NetworkDef }) {
-  const { t } = useI18n()
-  return (
-    <li>
-      <Link
-        to={`/networks/${net.key}`}
-        className="glass-inner flex min-h-[4.5rem] items-center gap-3 rounded-2xl p-3 transition-colors hover:bg-[var(--hover)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]"
-        aria-label={t('Open the page of {network}', { network: net.name })}
-      >
-        <span className="flex size-12 shrink-0 items-center justify-center rounded-full" style={{ background: 'var(--surface-strong)', boxShadow: `inset 0 0 0 2px ${net.color}` }}>
-          <img src={NETWORK_LOGOS[net.key]} alt="" width={28} height={28} className="size-7" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold" style={{ color: 'var(--ink)' }}>{net.name}</span>
-          <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px]" style={{ color: 'var(--subtle)' }}>
-            <span>{t(FAMILY_TEXT[net.family])}</span>
-            <span aria-hidden="true">·</span>
-            <span>{t(ENV_TEXT[net.environment])}</span>
-            <StateBadge state={net.state} />
-          </span>
-        </span>
-      </Link>
-    </li>
-  )
-}
-
-/** The way in: a small sun for Web3 and one planet for each chain. No numbers here; the figures live on the page of each network. */
+/** The way in: the Web3 sun with one planet per chain, each with its own logo and colour. No figures here: they live on the page of each network. */
 export function NetworksOverview() {
   const { t } = useI18n()
+  const items: PlanetItem[] = NETWORKS.filter((n) => n.state === 'active' || n.state === 'limited').map((n) => ({
+    key: n.key,
+    name: n.name,
+    logo: NETWORK_LOGOS[n.key] ?? '',
+    color: n.color,
+    share: null,
+    valueLabel: null,
+    shareLabel: null,
+    testnet: n.environment === 'testnet',
+    note: t(FAMILY_TEXT[n.family]),
+  }))
   return (
     <section aria-labelledby="networks-title" className="space-y-5">
       <div className="flex flex-col items-center gap-2 text-center">
-        <span aria-hidden="true" className="flex size-14 items-center justify-center rounded-full text-xs font-bold" style={{ background: 'radial-gradient(circle at 35% 30%, #FFD66B, #F5A524 70%)', color: '#3A2400', boxShadow: '0 0 0 6px color-mix(in srgb, #F5A524 18%, transparent)' }}>
-          Web3
-        </span>
         <h1 id="networks-title" className="display text-2xl font-semibold" style={{ color: 'var(--ink)' }}>{t('Networks')}</h1>
         <p className="max-w-xl text-sm" style={{ color: 'var(--muted)' }}>{t('Each blockchain is its own planet. Open one to see what is happening on the whole network. What a single address did is a separate view.')}</p>
       </div>
-      {GROUPS.map((g) => (
-        <section key={g.id} aria-labelledby={`g-${g.id}`}>
-          <h2 id={`g-${g.id}`} className="mb-2 text-xs font-semibold uppercase tracking-wide" style={{ color: 'var(--subtle)' }}>{t(g.title)}</h2>
-          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-            {g.keys.flatMap((k) => {
-              const net = networkByKey(k)
-              return net ? [<Planet key={k} net={net} />] : []
-            })}
-          </ul>
-        </section>
-      ))}
+      <PlanetSystem items={items} label={t('Networks around the Web3 sun')} onOpen={(k) => navigate(`/networks/${k}`)} />
     </section>
   )
 }
@@ -141,7 +107,7 @@ export function NetworkPage({ net }: { net: NetworkDef }) {
   const { t } = useI18n()
   const appsEmpty = net.key === 'hyperevm' ? t('No source separates HyperEVM from HyperCore, so no application figures are shown.') : net.environment === 'testnet' ? t('Test networks have no market figures.') : t('No free source for applications was found.')
   return (
-    <section aria-labelledby="network-title" className="space-y-4">
+    <section aria-labelledby="network-title" className="planet-arrive space-y-4">
       <nav aria-label={t('Where you are')} className="flex items-center gap-1 text-sm">
         <Link to="/networks" className="inline-flex min-h-11 items-center gap-1 font-semibold underline-offset-2 hover:underline" style={{ color: 'var(--accent)' }}>
           <ChevronLeft className="size-4" aria-hidden="true" /> {t('All networks')}
@@ -178,7 +144,7 @@ export function NetworkPage({ net }: { net: NetworkDef }) {
             type="button"
             onClick={() => {
               requestLookup(net.key)
-              navigate('/wallets')
+              navigate('/wallets?view=address')
             }}
             className="btn-primary inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold"
           >

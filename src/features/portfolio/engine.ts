@@ -11,16 +11,16 @@ const stateOf = <T,>(r: Read<T>, limited: ReadState | null = null): ReadState =>
 const toAmount = (raw: string, decimals: number | null): number | null => (decimals === null ? null : Number(raw) / 10 ** decimals)
 
 /** How one holding is priced. A holding that cannot be priced says why and has no value: it is not zero. */
-function price(networkKey: string, assetId: string, prices: PriceBook): { usd: number | null; status: PriceStatus } {
+function price(networkKey: string, assetId: string, prices: PriceBook): { usd: number | null; status: PriceStatus; symbol: string | null } {
   const net = networkByKey(networkKey)
-  if (net?.environment === 'testnet') return { usd: null, status: 'test-network' }
+  if (net?.environment === 'testnet') return { usd: null, status: 'test-network', symbol: null }
   const book = prices[networkKey]
-  if (!book || book.status === 'error') return { usd: null, status: 'price-failed' }
-  if (book.status === 'test-network') return { usd: null, status: 'test-network' }
+  if (!book || book.status === 'error') return { usd: null, status: 'price-failed', symbol: null }
+  if (book.status === 'test-network') return { usd: null, status: 'test-network', symbol: null }
   const q = book.quotes[assetId]
-  if (!q) return { usd: null, status: 'no-price' }
-  if (q.confidence !== null && q.confidence < MIN_CONFIDENCE) return { usd: null, status: 'low-confidence' }
-  return { usd: q.usd, status: 'priced' }
+  if (!q) return { usd: null, status: 'no-price', symbol: null }
+  if (q.confidence !== null && q.confidence < MIN_CONFIDENCE) return { usd: null, status: 'low-confidence', symbol: null }
+  return { usd: q.usd, status: 'priced', symbol: q.symbol }
 }
 
 interface Line {
@@ -84,7 +84,7 @@ export function consolidate(wallets: SavedWallet[], inputs: WalletNetworkInput[]
       else found.wallets.push({ walletId: l.walletId, raw: l.raw })
       continue
     }
-    merged.set(key, { key, networkKey: l.networkKey, layer: l.layer, category: l.category, positionKind: l.positionKind, assetId: l.assetId, symbol: l.symbol, name: l.name, decimals: l.decimals, raw: l.raw, amount: null, priceUsd: null, priceStatus: 'no-price', valueUsd: null, counted: l.counted, wallets: [{ walletId: l.walletId, raw: l.raw }], explorerUrl: l.explorerUrl, details: l.details })
+    merged.set(key, { key, networkKey: l.networkKey, layer: l.layer, category: l.category, positionKind: l.positionKind, assetId: l.assetId, symbol: l.symbol, symbolFromPrice: false, name: l.name, decimals: l.decimals, raw: l.raw, amount: null, priceUsd: null, priceStatus: 'no-price', valueUsd: null, counted: l.counted, wallets: [{ walletId: l.walletId, raw: l.raw }], explorerUrl: l.explorerUrl, details: l.details })
   }
 
   const holdings = [...merged.values()].filter((h) => h.raw !== '0')
@@ -93,6 +93,10 @@ export function consolidate(wallets: SavedWallet[], inputs: WalletNetworkInput[]
     const p = price(h.networkKey, h.assetId, prices)
     h.priceUsd = p.usd
     h.priceStatus = p.status
+    if (h.symbol === null && p.symbol) {
+      h.symbol = p.symbol
+      h.symbolFromPrice = true
+    }
     h.valueUsd = p.usd !== null && h.amount !== null ? h.amount * p.usd : null
   }
   holdings.sort((a, b) => (b.valueUsd ?? -1) - (a.valueUsd ?? -1) || a.networkKey.localeCompare(b.networkKey) || (a.symbol ?? '').localeCompare(b.symbol ?? ''))
@@ -104,7 +108,7 @@ export function consolidate(wallets: SavedWallet[], inputs: WalletNetworkInput[]
     .map((k) => {
       const here = holdings.filter((h) => h.networkKey === k)
       const value = here.filter((h) => h.counted && h.valueUsd !== null).reduce((s, h) => s + (h.valueUsd ?? 0), 0)
-      return { networkKey: k, valueUsd: value, share: totalUsd > 0 ? value / totalUsd : 0, holdings: here.length, unpriced: here.filter((h) => h.counted && h.valueUsd === null).length, testnet: networkByKey(k)?.environment === 'testnet' }
+      return { networkKey: k, valueUsd: value, share: totalUsd > 0 ? value / totalUsd : 0, holdings: here.length, unpriced: here.filter((h) => h.counted && h.valueUsd === null && h.priceStatus !== 'test-network').length, testnet: networkByKey(k)?.environment === 'testnet' }
     })
     .sort((a, b) => b.valueUsd - a.valueUsd || a.networkKey.localeCompare(b.networkKey))
   const sum = (cat: Holding['category']) => counted.filter((h) => h.category === cat).reduce((s, h) => s + (h.valueUsd ?? 0), 0)
@@ -115,7 +119,8 @@ export function consolidate(wallets: SavedWallet[], inputs: WalletNetworkInput[]
     holdings,
     totalUsd,
     pricedCount: counted.length,
-    unpricedCount: holdings.filter((h) => h.counted && h.valueUsd === null).length,
+    // A test network's assets have no market value by nature, so they are not "missing a price".
+    unpricedCount: holdings.filter((h) => h.counted && h.valueUsd === null && h.priceStatus !== 'test-network').length,
     byNetwork,
     byCategory: { liquid: sum('liquid'), staking: sum('staking') },
     coverage: { entries: coverage, failed, limited, complete: failed === 0 && coverage.length > 0 },
@@ -154,4 +159,41 @@ export function exposureOf(p: Portfolio): Exposure {
   const byFamily = [...fam.entries()].map(([family, valueUsd]) => ({ family, valueUsd, share: share(valueUsd) })).sort((a, b) => b.valueUsd - a.valueUsd)
   const byClass = Object.fromEntries(Object.entries(cls).map(([k, v]) => [k, { valueUsd: v, share: share(v) }])) as Exposure['byClass']
   return { byFamily, byClass, topAssetShare: byFamily[0]?.share ?? 0, topNetworkShare: p.byNetwork[0]?.share ?? 0, lockedShare: byClass['staking-locked'].share, indirect: 'not-available' }
+}
+
+/** The same portfolio seen through one wallet: its own amounts, its own total, its own distribution. Nothing is read again. */
+export function forWallet(p: Portfolio, walletId: string | null): Portfolio {
+  if (walletId === null) return p
+  const holdings: Holding[] = []
+  for (const h of p.holdings) {
+    const part = h.wallets.find((w) => w.walletId === walletId)
+    if (!part || part.raw === '0') continue
+    const amount = h.decimals === null ? null : Number(part.raw) / 10 ** h.decimals
+    holdings.push({ ...h, raw: part.raw, amount, valueUsd: h.priceUsd !== null && amount !== null ? amount * h.priceUsd : null, wallets: [part] })
+  }
+  const counted = holdings.filter((h) => h.counted && h.valueUsd !== null)
+  const totalUsd = counted.reduce((s, h) => s + (h.valueUsd ?? 0), 0)
+  const byNetwork = [...new Set(holdings.map((h) => h.networkKey))]
+    .map((k) => {
+      const here = holdings.filter((h) => h.networkKey === k)
+      const value = here.filter((h) => h.counted && h.valueUsd !== null).reduce((s, h) => s + (h.valueUsd ?? 0), 0)
+      return { networkKey: k, valueUsd: value, share: totalUsd > 0 ? value / totalUsd : 0, holdings: here.length, unpriced: here.filter((h) => h.counted && h.valueUsd === null && h.priceStatus !== 'test-network').length, testnet: networkByKey(k)?.environment === 'testnet' }
+    })
+    .sort((a, b) => b.valueUsd - a.valueUsd || a.networkKey.localeCompare(b.networkKey))
+  const sum = (cat: Holding['category']) => counted.filter((h) => h.category === cat).reduce((s, h) => s + (h.valueUsd ?? 0), 0)
+  const entries = p.coverage.entries.filter((c) => c.walletId === walletId)
+  const failed = entries.filter((c) => c.balance === 'error' || c.tokens === 'error' || c.positions === 'error').length
+  return {
+    ...p,
+    holdings,
+    totalUsd,
+    pricedCount: counted.length,
+    // A test network's assets have no market value by nature, so they are not "missing a price".
+    unpricedCount: holdings.filter((h) => h.counted && h.valueUsd === null && h.priceStatus !== 'test-network').length,
+    byNetwork,
+    byCategory: { liquid: sum('liquid'), staking: sum('staking') },
+    coverage: { entries, failed, limited: entries.filter((c) => c.tokens === 'limited' || c.tokens === 'known-list').length, complete: failed === 0 && entries.length > 0 },
+    wallets: entries.length > 0 ? 1 : 0,
+    networks: new Set(entries.map((c) => c.networkKey)).size,
+  }
 }

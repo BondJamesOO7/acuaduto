@@ -21,7 +21,10 @@ export interface NetworkRuntime {
 
 export function createNetworkRuntime(env: Record<string, string | undefined> = process.env, service: NetworkService = createNetworkService(), stats: NetworkStatsService = createNetworkStatsService(), prices: PriceService = createPriceService(), positions: PositionsService = createPositionsService()): NetworkRuntime {
   const config = loadApiConfig(env)
-  return { service, stats, prices, positions, limiters: { read: new RateLimiter(config.readPerMinute), ask: new RateLimiter(config.askPerMinute) } }
+  // A portfolio of several addresses reads many sections at once, so this endpoint allows more than the wallet one. The sources are protected by the caches and the limits per source, not by this number.
+  const set = Number.parseInt(env.NETWORK_RATE_LIMIT_PER_MINUTE ?? '', 10)
+  const perMinute = Number.isInteger(set) && set > 0 ? Math.min(1200, set) : Math.max(config.readPerMinute, 240)
+  return { service, stats, prices, positions, limiters: { read: new RateLimiter(perMinute), ask: new RateLimiter(config.askPerMinute) } }
 }
 
 let shared: NetworkRuntime | null = null

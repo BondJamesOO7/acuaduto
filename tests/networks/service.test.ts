@@ -175,7 +175,7 @@ describe('[fixture] the endpoint validates by family, and the client controls no
 
   test('reads only: other methods are refused, and a client that asks too often is slowed', async () => {
     const r = reader('a')
-    const runtime = createNetworkRuntime({ INTELLIGENCE_RATE_LIMIT_PER_MINUTE: '3' }, createNetworkService({ readerFor: () => r.r }))
+    const runtime = createNetworkRuntime({ NETWORK_RATE_LIMIT_PER_MINUTE: '3' }, createNetworkService({ readerFor: () => r.r }))
     const handler = networkEndpoint(() => runtime)
     expect((await (await import('../fixtures/api')).call(handler, { method: 'POST', body: {}, headers: { 'content-type': 'application/json' } })).status).toBe(405)
     const h = { 'x-forwarded-for': '9.9.9.9' }

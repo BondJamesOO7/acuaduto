@@ -44,6 +44,8 @@ export interface Holding {
   positionKind: PositionKind | null
   assetId: string
   symbol: string | null
+  /** True when the chain gave no symbol and the one shown is the price source's. */
+  symbolFromPrice: boolean
   name: string | null
   decimals: number | null
   raw: string
