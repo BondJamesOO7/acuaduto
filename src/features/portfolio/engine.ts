@@ -6,7 +6,7 @@ import type { Position } from '@/shared/portfolioData'
 /** Quotes below this confidence are not counted in a total: the source itself is unsure of them. */
 const MIN_CONFIDENCE = 0.8
 
-const stateOf = <T,>(r: Read<T>, limited: ReadState | null = null): ReadState => (r.status === 'ok' ? (limited ?? 'ok') : r.status === 'error' ? 'error' : r.status === 'unsupported' ? 'unsupported' : 'skipped')
+const stateOf = <T,>(r: Read<T>, limited: ReadState | null = null): ReadState => (r.status === 'ok' ? (r.stale ? 'stale' : (limited ?? 'ok')) : r.status === 'error' ? 'error' : r.status === 'unsupported' ? 'unsupported' : 'skipped')
 
 const toAmount = (raw: string, decimals: number | null): number | null => (decimals === null ? null : Number(raw) / 10 ** decimals)
 
@@ -46,7 +46,7 @@ interface Line {
  *  - an amount that is already inside another line (Cardano delegation, staking rewards already credited) is shown but not counted;
  *  - test networks and assets without a trustworthy price have no value and are not in the total.
  */
-export function consolidate(wallets: SavedWallet[], inputs: WalletNetworkInput[], prices: PriceBook, now = new Date()): Portfolio {
+export function consolidate(wallets: SavedWallet[], inputs: WalletNetworkInput[], prices: PriceBook, now = new Date(), times: { newest: string | null; oldest: string | null } = { newest: null, oldest: null }): Portfolio {
   const lines: Line[] = []
   const coverage: CoverageEntry[] = []
   const known = new Map(wallets.map((w) => [w.id, w]))
@@ -57,7 +57,12 @@ export function consolidate(wallets: SavedWallet[], inputs: WalletNetworkInput[]
     if (!net) continue
     // Tokens that come from a short list (or a page that has more) make the read "limited": it is not the whole story.
     const tokensLimited: ReadState | null = input.tokens.status !== 'ok' ? null : input.tokens.data.more ? 'limited' : net.capabilities.tokens.source === 'rpc-public' ? 'known-list' : null
-    coverage.push({ walletId: input.walletId, networkKey: input.networkKey, balance: stateOf(input.balance), tokens: stateOf(input.tokens, tokensLimited), positions: stateOf(input.positions) })
+    const problems: CoverageEntry['problems'] = []
+    for (const [section, r] of [['balance', input.balance], ['tokens', input.tokens], ['positions', input.positions]] as const) {
+      if (r.status === 'error') problems.push({ section, code: r.code, keptAt: null })
+      else if (r.status === 'ok' && r.stale) problems.push({ section, code: r.stale.code, keptAt: r.stale.at })
+    }
+    coverage.push({ walletId: input.walletId, networkKey: input.networkKey, balance: stateOf(input.balance), tokens: stateOf(input.tokens, tokensLimited), positions: stateOf(input.positions), problems })
     if (input.balance.status === 'ok') {
       lines.push({ networkKey: net.key, layer: 'native-chain', category: 'liquid', positionKind: null, assetId: 'native', symbol: net.symbol, name: net.symbol, decimals: input.balance.data.decimals, raw: input.balance.data.raw, counted: true, walletId: input.walletId, explorerUrl: explorerLink(net, 'address', known.get(input.walletId)?.address ?? ''), details: {} })
     }
@@ -112,10 +117,11 @@ export function consolidate(wallets: SavedWallet[], inputs: WalletNetworkInput[]
     })
     .sort((a, b) => b.valueUsd - a.valueUsd || a.networkKey.localeCompare(b.networkKey))
   const sum = (cat: Holding['category']) => counted.filter((h) => h.category === cat).reduce((s, h) => s + (h.valueUsd ?? 0), 0)
-  const failed = coverage.filter((c) => c.balance === 'error' || c.tokens === 'error' || c.positions === 'error').length
+  const failed = coverage.filter((c) => [c.balance, c.tokens, c.positions].some((x) => x === 'error' || x === 'stale')).length
   const limited = coverage.filter((c) => c.tokens === 'limited' || c.tokens === 'known-list').length
   return {
-    generatedAt: now.toISOString(),
+    generatedAt: times.newest ?? now.toISOString(),
+    oldestAt: times.oldest,
     holdings,
     totalUsd,
     pricedCount: counted.length,
@@ -182,7 +188,7 @@ export function forWallet(p: Portfolio, walletId: string | null): Portfolio {
     .sort((a, b) => b.valueUsd - a.valueUsd || a.networkKey.localeCompare(b.networkKey))
   const sum = (cat: Holding['category']) => counted.filter((h) => h.category === cat).reduce((s, h) => s + (h.valueUsd ?? 0), 0)
   const entries = p.coverage.entries.filter((c) => c.walletId === walletId)
-  const failed = entries.filter((c) => c.balance === 'error' || c.tokens === 'error' || c.positions === 'error').length
+  const failed = entries.filter((c) => [c.balance, c.tokens, c.positions].some((x) => x === 'error' || x === 'stale')).length
   return {
     ...p,
     holdings,

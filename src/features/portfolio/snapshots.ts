@@ -161,7 +161,8 @@ function worst(reads: Record<string, ReadState>, wallets: string[], networkKey: 
   let state: ReadState = 'ok'
   for (const w of wallets) {
     const r = reads[`${w}|${networkKey}|${sec}`] ?? 'skipped'
-    if (r === 'error' || r === 'skipped') return r === 'error' ? 'error' : 'skipped'
+    // A stale read is last-good data, not a current one: it cannot confirm a movement either way.
+    if (r === 'error' || r === 'stale' || r === 'skipped') return r === 'skipped' ? 'skipped' : 'error'
     if (r === 'limited') state = 'limited'
     // known-list: what was on the list was read completely, so for lines on that list it counts as a complete read.
     if (r === 'unsupported') state = 'unsupported'

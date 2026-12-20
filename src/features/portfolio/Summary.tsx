@@ -27,6 +27,9 @@ export function Summary({ portfolio, refreshing, onRefresh, filtered }: { portfo
         <div><dt className="text-xs" style={{ color: 'var(--subtle)' }}>{t('Liquid / staked')}</dt><dd className="font-semibold tabular-nums" style={{ color: 'var(--ink)' }}>{usd(portfolio.byCategory.liquid)} / {usd(portfolio.byCategory.staking)}</dd></div>
         <div><dt className="text-xs" style={{ color: 'var(--subtle)' }}>{t('Last reading')}</dt><dd className="font-semibold" style={{ color: 'var(--ink)' }}>{time(portfolio.generatedAt)}</dd></div>
       </dl>
+      {portfolio.oldestAt && Date.parse(portfolio.generatedAt) - Date.parse(portfolio.oldestAt) > 15 * 60_000 && (
+        <p className="mt-2 text-xs" style={{ color: 'var(--danger)' }}>{t('Some of this data is older: the oldest reading in the total is from {time}.', { time: time(portfolio.oldestAt) })}</p>
+      )}
       <p className="mt-3 flex items-center gap-2 text-sm" style={{ color: 'var(--ink-2)' }}>
         <span aria-hidden="true" className="size-2 rounded-full" style={{ background: tone }} />
         {failed > 0 ? t('Readings that failed: {n}. The total may be missing assets.', { n: failed }) : limited > 0 ? t('Every reading answered. Some token lists are partial.') : t('Every reading answered.')}

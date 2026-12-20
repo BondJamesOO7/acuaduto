@@ -7,7 +7,7 @@ import { MAX_WALLETS, addWallet, getWallets, parseWallets, removeWallet, resetWa
 // FIXTURES: reads shaped like the real ones, to prove how a portfolio is put together, kept honest and compared over time.
 const EVM_A = '0xd8da6bf26964af9d7eed9e03e53415d37aa96045'
 const EVM_B = '0x8894e0a0c962cb723c1976a4421c95949be2d4e3'
-const wallet = (id: string, address: string, networks: string[], family: SavedWallet['family'] = 'evm'): SavedWallet => ({ id: `${family}:${address}`.replace(/.*/, id), label: id, family, address, networks, addedAt: '2026-12-20T00:00:00.000Z' })
+const wallet = (id: string, address: string, networks: string[], family: SavedWallet['family'] = 'evm'): SavedWallet => ({ id: `${family}:${address}`.replace(/.*/, id), label: id, origin: 'manual', included: true, family, address, networks, addedAt: '2026-12-20T00:00:00.000Z' })
 const W1 = wallet('w1', EVM_A, ['ethereum', 'base'])
 const W2 = wallet('w2', EVM_B, ['ethereum', 'bnb'])
 const ok = <T,>(data: T) => ({ status: 'ok' as const, data })
@@ -138,9 +138,9 @@ describe('the followed addresses: simple, safe, no duplicates, never converted',
     resetWallets()
     const a = addWallet({ label: '  Savings  ', address: '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045' })
     expect(a).toMatchObject({ ok: true, wallet: { label: 'Savings', family: 'evm', address: EVM_A } })
-    expect(addWallet({ address: '0xd8da6bf26964af9d7eed9e03e53415d37aa96045' })).toEqual({ ok: false, reason: 'duplicate' })
+    expect(addWallet({ address: '0xd8da6bf26964af9d7eed9e03e53415d37aa96045' })).toEqual({ ok: false, reason: 'already-followed' })
     expect(addWallet({ address: 'not an address' })).toEqual({ ok: false, reason: 'invalid-address' })
-    expect(addWallet({ address: '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045', networks: ['solana'] })).toEqual({ ok: false, reason: 'no-network' }) // an EVM address is never read as a Solana one
+    expect(addWallet({ address: '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045', networks: ['solana'] })).toEqual({ ok: false, reason: 'wrong-network' }) // an EVM address is never read as a Solana one
     const sol = addWallet({ address: 'GThUX1Atko4tqhN2NaiTazWSeFWMuiUvfFnyJyUghFMJ' })
     expect(sol).toMatchObject({ ok: true, wallet: { family: 'solana', networks: ['solana'] } })
     expect(getWallets()).toHaveLength(2)
@@ -152,7 +152,7 @@ describe('the followed addresses: simple, safe, no duplicates, never converted',
     resetWallets()
     const r = addWallet({ address: EVM_A })
     expect(r.ok && r.wallet.networks).toEqual(['ethereum', 'base', 'avalanche', 'bnb', 'hyperevm'])
-    expect(addWallet({ address: EVM_B, networks: ['solana', 'sui'] })).toEqual({ ok: false, reason: 'no-network' })
+    expect(addWallet({ address: EVM_B, networks: ['solana', 'sui'] })).toEqual({ ok: false, reason: 'wrong-network' })
     resetWallets()
   })
   test('there is a limit, and corrupted stored data is ignored entry by entry', () => {

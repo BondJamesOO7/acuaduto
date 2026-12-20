@@ -29,7 +29,7 @@ export async function pool<T>(jobs: Array<() => Promise<T>>, width = 4): Promise
 
 const POSITION_NETWORKS = new Set(['hyperevm', 'sui', 'cardano'])
 
-async function readOne(wallet: SavedWallet, net: NetworkDef): Promise<WalletNetworkInput> {
+export async function readOne(wallet: SavedWallet, net: NetworkDef): Promise<WalletNetworkInput> {
   const base = { walletId: wallet.id, networkKey: net.key }
   if (net.key === 'base-sepolia') {
     // The test network with the richer engine: its balance and tokens come from the wallet endpoints.

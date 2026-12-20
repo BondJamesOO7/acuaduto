@@ -6,6 +6,10 @@ import type { NetworkFamily } from '@/shared/networks'
 export interface SavedWallet {
   id: string
   label: string
+  /** How it came to be followed. An address that is connected now is told apart from this on screen, by what the extension says. */
+  origin: 'connected' | 'manual'
+  /** False: still followed, but left out of the consolidated portfolio and not read automatically. */
+  included: boolean
   family: NetworkFamily
   /** In the network family's native, normalised form (EVM: lower case). */
   address: string
@@ -14,7 +18,8 @@ export interface SavedWallet {
 }
 
 /** What one read gave: data, a failure (with its code), a capability the network does not have, or "not asked". */
-export type Read<T> = { status: 'ok'; data: T } | { status: 'error'; code: string } | { status: 'unsupported'; reason: string } | { status: 'skipped' }
+/** ok with `stale`: the latest attempt failed (code), so the data is the last good reading, from `at`. */
+export type Read<T> = { status: 'ok'; data: T; stale?: { at: string; code: string } } | { status: 'error'; code: string } | { status: 'unsupported'; reason: string } | { status: 'skipped' }
 
 export interface WalletNetworkInput {
   walletId: string
@@ -62,17 +67,22 @@ export interface Holding {
 }
 
 /** known-list: only a list of well-known tokens was asked for, so what is on the list is complete and anything else is not seen. limited: the list has more pages than were read. */
-export type ReadState = 'ok' | 'error' | 'limited' | 'known-list' | 'unsupported' | 'skipped'
+export type ReadState = 'ok' | 'stale' | 'error' | 'limited' | 'known-list' | 'unsupported' | 'skipped'
 export interface CoverageEntry {
   walletId: string
   networkKey: string
   balance: ReadState
   tokens: ReadState
   positions: ReadState
+  /** What went wrong, section by section, with the time of the last good data kept when there is one. */
+  problems: Array<{ section: 'balance' | 'tokens' | 'positions'; code: string; keptAt: string | null }>
 }
 
 export interface Portfolio {
+  /** The time of the newest successful reading in it. */
   generatedAt: string
+  /** The time of the oldest reading in it (a failed refresh leaves an older one in place). */
+  oldestAt: string | null
   holdings: Holding[]
   totalUsd: number
   /** Value of the counted, priced holdings. Everything else is listed as unpriced, never as zero. */

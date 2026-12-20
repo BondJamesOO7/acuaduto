@@ -23,8 +23,8 @@ import { I18nProvider } from '../../src/lib/i18n'
 
 // FIXTURES: a portfolio put together from reads shaped like the real ones, to prove what the screens say and what they refuse to say.
 const W: SavedWallet[] = [
-  { id: 'w1', label: 'Main', family: 'evm', address: '0xd8da6bf26964af9d7eed9e03e53415d37aa96045', networks: ['ethereum', 'hyperevm', 'ethereum-sepolia'], addedAt: '2026-12-20T00:00:00Z' },
-  { id: 'w2', label: 'Savings', family: 'evm', address: '0x8894e0a0c962cb723c1976a4421c95949be2d4e3', networks: ['ethereum'], addedAt: '2026-12-20T00:00:00Z' },
+  { id: 'w1', label: 'Main', origin: 'manual', included: true, family: 'evm', address: '0xd8da6bf26964af9d7eed9e03e53415d37aa96045', networks: ['ethereum', 'hyperevm', 'ethereum-sepolia'], addedAt: '2026-12-20T00:00:00Z' },
+  { id: 'w2', label: 'Savings', origin: 'manual', included: true, family: 'evm', address: '0x8894e0a0c962cb723c1976a4421c95949be2d4e3', networks: ['ethereum'], addedAt: '2026-12-20T00:00:00Z' },
 ]
 const ok = <T,>(data: T) => ({ status: 'ok' as const, data })
 const USDC = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48'
@@ -244,7 +244,11 @@ describe('structure: the home is the portfolio; the old views stay reachable', (
   })
   test('portfolio data and network data never mix: the portfolio never reads network statistics, and the network pages never read the portfolio', () => {
     for (const f of ['engine.ts', 'fetch.ts', 'usePortfolio.ts', 'snapshots.ts', 'ask.ts', 'AskPortfolio.tsx']) expect(readFileSync(`src/features/portfolio/${f}`, 'utf8')).not.toMatch(/networkStats|features\/networks/)
-    for (const f of ['index.tsx', 'MetricCard.tsx', 'useNetworkStats.ts']) expect(readFileSync(`src/features/networks/${f}`, 'utf8')).not.toMatch(/features\/portfolio|useWallets|usePortfolio/)
+    for (const f of ['MetricCard.tsx', 'useNetworkStats.ts', 'format.ts', 'texts.ts']) expect(readFileSync(`src/features/networks/${f}`, 'utf8')).not.toMatch(/features\/portfolio|useWallets|usePortfolio/)
+    // The network page lists only the names of followed addresses, through one component; its figures never touch the portfolio.
+    const page = readFileSync('src/features/networks/index.tsx', 'utf8')
+    expect(page).not.toMatch(/usePortfolio|useWallets|consolidate|forWallet/)
+    expect(page.match(/features\/portfolio\/[A-Za-z]+/g)).toEqual(['features/portfolio/NetworkWallets'])
   })
   test('nothing signs, sends or asks for a key: the portfolio code has no write call, no signer, no key field', () => {
     for (const f of ['engine.ts', 'fetch.ts', 'store.ts', 'ask.ts', 'AskPortfolio.tsx', 'WalletsPanel.tsx']) {

@@ -66,7 +66,9 @@ export default function App() {
 
   // The network whose identity the page takes: its own page, an address read on it, or an asset that lives on it. None: neutral.
   const assetParam = useSearchParam('asset')
-  const planet = path.startsWith('/networks/') ? path.slice('/networks/'.length) : addressView ? selection.network.key : portfolioHome && assetParam ? assetParam.split('|')[0] ?? null : null
+  const walletNetwork = useSearchParam('network')
+  const walletParam = useSearchParam('wallet')
+  const planet = path.startsWith('/networks/') ? path.slice('/networks/'.length) : addressView ? selection.network.key : portfolioHome && walletParam ? walletNetwork : portfolioHome && assetParam ? assetParam.split('|')[0] ?? null : null
   useEffect(() => {
     applyPlanet(planet, theme)
   }, [planet, theme])

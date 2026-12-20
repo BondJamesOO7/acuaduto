@@ -2,6 +2,8 @@ import type { Exposure } from './engine'
 import type { Holding, Portfolio } from './model'
 import type { ChangeReport } from './snapshots'
 import { networkByKey } from '@/shared/networks'
+import { familyOf } from './assetClasses'
+import { exposureOf } from './engine'
 import { T, type Lang } from '@/lib/i18n'
 import { moneyFor } from './format'
 
@@ -10,7 +12,7 @@ import { moneyFor } from './format'
  * that were read or computed, says what they rest on, marks what is an estimate, and says what it cannot tell. It reads only:
  * nothing here moves funds, signs a message or changes a delegation.
  */
-export type Intent = 'network' | 'assets' | 'staking' | 'changes' | 'protocol' | 'why'
+export type Intent = 'network' | 'assets' | 'staking' | 'changes' | 'protocol' | 'why' | 'wallet' | 'distribution' | 'multinetwork' | 'exposure'
 
 export const SUGGESTED: Array<{ intent: Intent; question: string }> = [
   { intent: 'network', question: T('Which network holds most of my portfolio?') },
@@ -19,6 +21,10 @@ export const SUGGESTED: Array<{ intent: Intent; question: string }> = [
   { intent: 'changes', question: T('What changed since the last reading?') },
   { intent: 'protocol', question: T('Which positions are concentrated in one protocol?') },
   { intent: 'why', question: T('Why did my total value change?') },
+  { intent: 'wallet', question: T('How much do I have in this wallet?') },
+  { intent: 'distribution', question: T('How is my wealth spread across my wallets?') },
+  { intent: 'multinetwork', question: T('Which assets appear on more than one network?') },
+  { intent: 'exposure', question: T('Which wallet has the most exposure to ETH?') },
 ]
 
 /** A whole-word match that also works for words ending in an accent, where \b does not. */
@@ -26,8 +32,12 @@ const words = (alts: string) => new RegExp(`(?<![\\p{L}])(?:${alts})(?![\\p{L}])
 const KEYWORDS: Array<[Intent, RegExp]> = [
   ['why', new RegExp(`${words('why|por ?qu[eé]|porque').source}.*${words('change|changed|mudou|mudan[cç]a|cambi[oó]|cambiado|varied|variou|vari[oó]').source}`, 'iu')],
   ['changes', words('changed|changes|change|mudou|mudan[cç]as?|cambi[oó]|cambios?|since the last|desde a [uú]ltima|desde la [uú]ltima|new assets?|novos? ativos?|nuevos? activos?')],
+  ['multinetwork', words('more than one network|mais de uma rede|m[aá]s de una red|several networks|multiple networks|v[aá]rias redes|varias redes')],
+  ['distribution', words('distribution|distribui[cç][aã]o|distribuci[oó]n|spread across|between my (wallets|addresses)|entre (as )?minhas (carteiras|endere[cç]os)|entre mis (carteras|billeteras|direcciones)|each (wallet|address)|cada (carteira|billetera|cartera)')],
+  ['exposure', words('exposure|exposi[cç][aã]o|exposici[oó]n')],
   ['staking', words('staking|staked|stake|delega\\p{L}*|apostad\\p{L}*|rewards?|recompensas?')],
   ['protocol', words('protocols?|protocolos?|concentrat\\p{L}*|concentrad\\p{L}*|validators?|validadores?|defi')],
+  ['wallet', words('this (wallet|address)|nesta carteira|esta carteira|neste endere[cç]o|este endere[cç]o|en esta (billetera|cartera|direcci[oó]n)|(how much|quanto|cu[aá]nto).*(wallet|address|carteira|endere[cç]o|billetera|cartera|direcci[oó]n)')],
   ['network', words('networks?|redes?|red|chains?|blockchains?')],
   ['assets', words('assets?|ativos?|activos?|biggest|maiores?|mayores?|largest|tokens?|top')],
 ]
@@ -36,6 +46,19 @@ const KEYWORDS: Array<[Intent, RegExp]> = [
 export function detectIntent(question: string): Intent | null {
   for (const [intent, re] of KEYWORDS) if (re.test(question)) return intent
   return null
+}
+
+/** Names a question can use for a network, in the three languages. */
+const NETWORK_WORDS: Array<[string, string]> = [['ethereum-sepolia', 'ethereum sepolia'], ['base-sepolia', 'base sepolia'], ['ethereum', 'ethereum'], ['base', 'base'], ['avalanche', 'avalanche|avax'], ['bnb', 'bnb|bsc|binance'], ['hyperevm', 'hyperevm|hyperliquid'], ['solana', 'solana'], ['sui', 'sui'], ['cardano', 'cardano']]
+/** The network a question names, or null. A question that names none does not get one chosen for it. */
+export function networkIn(question: string): string | null {
+  for (const [key, alts] of NETWORK_WORDS) if (words(alts).test(question)) return key
+  return null
+}
+/** The asset family a question names (ETH, HYPE...), when it is one the portfolio can tell reliably. */
+export function assetIn(question: string): string | null {
+  for (const f of ['ETH', 'HYPE', 'BNB', 'AVAX', 'SOL', 'SUI', 'ADA']) if (new RegExp(`(?<![\\p{L}])${f}(?![\\p{L}])`, 'iu').test(question)) return f
+  return words('usdc|usdt|dai|stablecoins?|d[oó]lar(es)?|usd').test(question) ? 'USD stablecoins' : null
 }
 
 export interface Answer {
@@ -50,11 +73,21 @@ export interface Answer {
 
 type Tr = (text: string, vars?: Record<string, string | number>) => string
 
-export function answerFor(intent: Intent, p: Portfolio, exposure: Exposure, report: ChangeReport, tr: Tr, lang: Lang): Answer {
+export interface Scope {
+  /** Who the answer is about, by name: the addresses that are in it. */
+  names: string[]
+  /** The addresses counted in the portfolio that are NOT in this answer. */
+  left: string[]
+  /** Per address: label and its own portfolio view, for the questions that compare addresses. */
+  parts: Array<{ label: string; view: Portfolio }>
+  question: string
+}
+
+export function answerFor(intent: Intent, p: Portfolio, exposure: Exposure, report: ChangeReport, tr: Tr, lang: Lang, scope: Scope = { names: [], left: [], parts: [], question: '' }): Answer {
   const m = moneyFor(lang)
   const name = (k: string) => networkByKey(k)?.name ?? k
   const label = (h: Holding) => `${h.symbol ?? tr('Unnamed token')} · ${name(h.networkKey)}`
-  const basis = [tr('Reading of {time}: {wallets} addresses on {networks} networks.', { time: m.time(p.generatedAt), wallets: p.wallets, networks: p.networks }), tr('Amounts are read from the networks. Values are estimates in US dollars from DefiLlama prices.')]
+  const basis = [tr('Reading of {time}: {wallets} addresses on {networks} networks.', { time: m.time(p.generatedAt), wallets: p.wallets, networks: p.networks }), ...(scope.names.length ? [tr('Addresses in this answer: {names}.', { names: scope.names.join(', ') })] : []), ...(scope.left.length ? [tr('Left out of this answer: {names}.', { names: scope.left.join(', ') })] : []), tr('Amounts are read from the networks. Values are estimates in US dollars from DefiLlama prices.')]
   const limits: string[] = []
   if (p.coverage.failed > 0) limits.push(tr('Readings that failed: {n}. The total may be missing assets.', { n: p.coverage.failed }))
   if (p.coverage.limited > 0) limits.push(tr('Some token lists are partial, so other tokens may exist that were not seen.'))
@@ -77,7 +110,10 @@ export function answerFor(intent: Intent, p: Portfolio, exposure: Exposure, repo
     const top = exposure.byFamily[0]
     if (top && !top.family.includes(':')) lines.push(tr('Counting every form of it, exposure to {asset} is {share} of the priced value.', { asset: top.family === 'USD stablecoins' ? tr('Dollar stablecoins') : top.family, share: m.pct(top.share) }))
   } else if (intent === 'staking') {
-    const sum = (k: string) => counted.filter((h) => h.positionKind === k).reduce((s, h) => s + (h.valueUsd ?? 0), 0)
+    const only = networkIn(scope.question)
+    const inNet = (h: Holding) => (only ? h.networkKey === only : true)
+    const sum = (k: string) => counted.filter((h) => h.positionKind === k && inNet(h)).reduce((s, h) => s + (h.valueUsd ?? 0), 0)
+    if (only) lines.push(tr('Staking on {network}:', { network: name(only) }))
     const delegated = sum('delegated')
     const undelegated = sum('undelegated')
     const pending = sum('pending-withdrawal')
@@ -100,6 +136,40 @@ export function answerFor(intent: Intent, p: Portfolio, exposure: Exposure, repo
     }
     const stable = exposure.byClass.stablecoin
     if (stable.valueUsd > 0) lines.push(tr('Known stablecoins are {share} of the priced value. A stablecoin is not safe just for being one.', { share: m.pct(stable.share) }))
+  } else if (intent === 'wallet') {
+    lines.push(tr('Estimated value in {names}: {value}.', { names: scope.names.join(', ') || tr('the addresses counted'), value: m.usd(p.totalUsd) }))
+    for (const n of p.byNetwork.filter((x) => x.valueUsd > 0).slice(0, 4)) lines.push(tr('{network}: {value} ({share}).', { network: name(n.networkKey), value: m.usd(n.valueUsd), share: m.pct(n.share) }))
+    for (const h of [...counted].sort((a, b) => (b.valueUsd ?? 0) - (a.valueUsd ?? 0)).slice(0, 3)) lines.push(tr('{asset}: {amount} {symbol}, about {value} ({share}).', { asset: label(h), amount: m.amount(h, 4), symbol: h.symbol ?? '', value: m.usd(h.valueUsd ?? 0), share: m.pct((h.valueUsd ?? 0) / Math.max(p.totalUsd, 1e-9)) }))
+  } else if (intent === 'distribution') {
+    const parts = [...scope.parts].sort((a, b) => b.view.totalUsd - a.view.totalUsd)
+    if (parts.length < 2) lines.push(tr('Only one address is in this answer, so there is nothing to spread. Count more addresses to compare them.'))
+    for (const part of parts) lines.push(tr('{name}: {value} ({share}).', { name: part.label, value: m.usd(part.view.totalUsd), share: m.pct(part.view.totalUsd / Math.max(p.totalUsd, 1e-9)) }))
+  } else if (intent === 'multinetwork') {
+    const by = new Map<string, Map<string, number>>()
+    for (const h of counted) {
+      const f = familyOf(h.networkKey, h.assetId, h.symbol)
+      if (f.includes(':')) continue // a token known only by its contract on one network is not the same asset elsewhere
+      const nets = by.get(f) ?? new Map<string, number>()
+      nets.set(h.networkKey, (nets.get(h.networkKey) ?? 0) + (h.valueUsd ?? 0))
+      by.set(f, nets)
+    }
+    const multi = [...by.entries()].filter(([, nets]) => nets.size > 1)
+    if (multi.length === 0) lines.push(tr('No asset that can be told apart reliably appears on more than one network in this reading.'))
+    for (const [f, nets] of multi) lines.push(`${f === 'USD stablecoins' ? tr('Dollar stablecoins') : f}: ${[...nets.entries()].map(([k, v]) => `${name(k)} ${m.usd(v)}`).join(', ')}`)
+    limits.push(tr('Only native assets, their wrapped form and known stablecoins are matched across networks; other tokens are not, because the same name can be a different token.'))
+  } else if (intent === 'exposure') {
+    const asset = assetIn(scope.question)
+    if (!asset) lines.push(tr('Say which asset, for example ETH, HYPE or stablecoins, and I can compare the addresses.'))
+    else {
+      const rows = scope.parts.map((part) => ({ label: part.label, value: exposureOf(part.view).byFamily.find((f) => f.family === asset)?.valueUsd ?? 0 })).sort((a, b) => b.value - a.value)
+      const assetName = asset === 'USD stablecoins' ? tr('Dollar stablecoins') : asset
+      if (rows.every((r) => r.value === 0)) lines.push(tr('None of the addresses in this answer holds {asset} with a trusted price.', { asset: assetName }))
+      else {
+        const top = rows[0]
+        if (top) lines.push(tr('{name} has the most exposure to {asset}: {value}.', { name: top.label, asset: assetName, value: m.usd(top.value) }))
+        for (const r of rows.slice(1).filter((x) => x.value > 0)) lines.push(tr('{name}: {value}.', { name: r.label, value: m.usd(r.value) }))
+      }
+    }
   } else if (intent === 'changes') {
     if (!report.comparable) lines.push(report.reason === 'no-earlier' ? tr('There is no earlier reading to compare with yet.') : tr('The addresses or networks changed since the previous reading, so the two are not comparable.'))
     else {

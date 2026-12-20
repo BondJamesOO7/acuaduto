@@ -9,6 +9,7 @@ import { Notice } from '@/features/wallets/parts'
 import { useI18n } from '@/lib/i18n'
 import { NETWORKS, SOURCES, type NetworkDef } from '@/shared/networks'
 import { ALWAYS_UNAVAILABLE, NETWORK_METRICS, type Metric, type NetworkStatsResponse, type UnavailableMetric } from '@/shared/networkStats'
+import { NetworkWallets } from '@/features/portfolio/NetworkWallets'
 import { Card } from '@/ui/Card'
 import { MetricCard } from './MetricCard'
 import { ARCH_TEXT, FRESHNESS_TEXT, METRIC_LABEL, SCOPE_ADDRESS, SCOPE_NETWORK, UNAVAILABLE_TEXT } from './texts'
@@ -139,6 +140,7 @@ export function NetworkPage({ net }: { net: NetworkDef }) {
 
       <Card title={t('Look at an address on {network}', { network: net.name })} description={t('A separate view about one public address. It does not change the network figures above, and they do not describe the address.')}>
         <p className="mb-3 inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: 'var(--surface-strong)', color: 'var(--accent)' }}>{t(SCOPE_ADDRESS)}</p>
+        <NetworkWallets networkKey={net.key} />
         <div>
           <button
             type="button"
