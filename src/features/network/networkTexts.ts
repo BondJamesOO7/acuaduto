@@ -12,7 +12,7 @@ export const NETWORK_TEXTS: readonly string[] = [
   T('Balance and a short list of well-known tokens can be read, on HyperEVM (not HyperCore). No keyless source with history was found.'),
   T('The public RPC is rate limited per method and offers no availability promise. Transactions are listed by signature without decoding.'),
   T('The public GraphQL service has rate limits and no availability promise. Transactions are listed by digest without decoding.'),
-  T('The public tier allows 5,000 requests per day. Only Shelley (addr1...) addresses are read; transactions are listed by hash without decoding.'),
+  T('The public tier allows 5,000 requests per day. Shelley payment addresses (addr1...) and stake addresses (stake1...) are read; a stake address stands for every address of its stake key. Transactions are listed by hash without decoding.'),
   T('The analysis (sessions, patterns, alerts) is built for Base Sepolia only so far.'),
   T('The token list can time out for very active addresses.'),
   T('Slow for very active addresses.'),

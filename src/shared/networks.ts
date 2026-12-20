@@ -141,7 +141,7 @@ export const NETWORKS: readonly NetworkDef[] = [
     key: 'cardano', name: 'Cardano', family: 'cardano', environment: 'mainnet', nativeId: '764824073', scope: 'cardano:764824073', symbol: 'ADA', decimals: 6,
     explorer: { name: 'Cexplorer', base: 'https://cexplorer.io', addressPath: '/address/', txPath: '/tx/' },
     color: '#0033AD', state: 'limited', sources: ['koios'], verifiedAt: '2026-12-18',
-    blocker: 'The public tier allows 5,000 requests per day. Only Shelley (addr1...) addresses are read; transactions are listed by hash without decoding.',
+    blocker: 'The public tier allows 5,000 requests per day. Shelley payment addresses (addr1...) and stake addresses (stake1...) are read; a stake address stands for every address of its stake key. Transactions are listed by hash without decoding.',
     capabilities: { balance: { state: 'available', source: 'koios' }, tokens: { state: 'limited', source: 'koios', note: 'Native assets show policy, name and quantity.' }, activity: { state: 'limited', source: 'koios', note: 'Hash, block and time only.' }, analysis: NO_ANALYSIS },
   },
 ]
@@ -155,6 +155,8 @@ export const hasCapability = (n: NetworkDef, key: CapabilityKey): boolean => n.c
 /** The link to an address or a transaction on the network's explorer. Only built from a validated value. */
 export function explorerLink(n: NetworkDef, kind: 'address' | 'tx', id: string): string | null {
   if (!/^[A-Za-z0-9]{8,120}$/.test(id)) return null
+  // A Cardano stake address has its own page on the explorer.
+  if (n.family === 'cardano' && kind === 'address' && id.startsWith('stake1')) return `${n.explorer.base}/stake/${id}`
   return `${n.explorer.base}${kind === 'address' ? n.explorer.addressPath : n.explorer.txPath}${id}`
 }
 
@@ -210,23 +212,29 @@ function bech32Polymod(values: number[]): number {
   }
   return chk >>> 0
 }
-/** A Cardano Shelley payment address on mainnet: bech32 with the "addr" prefix and a valid checksum. Byron and testnet are refused. */
-export function parseCardanoAddress(input: unknown): string | null {
-  if (typeof input !== 'string') return null
-  const v = input.trim()
-  if (v.length < 50 || v.length > 120 || v !== v.toLowerCase() || !v.startsWith('addr1')) return null
+function bech32Valid(v: string, hrp: string): boolean {
   const sep = v.lastIndexOf('1')
-  const hrp = v.slice(0, sep)
+  if (v.slice(0, sep) !== hrp) return false
   const data = v.slice(sep + 1)
-  if (hrp !== 'addr' || data.length < 7) return null
+  if (data.length < 7) return false
   const values: number[] = []
   for (const ch of data) {
     const i = BECH32.indexOf(ch)
-    if (i < 0) return null
+    if (i < 0) return false
     values.push(i)
   }
   const expand = [...[...hrp].map((c) => c.charCodeAt(0) >> 5), 0, ...[...hrp].map((c) => c.charCodeAt(0) & 31)]
-  return bech32Polymod([...expand, ...values]) === 1 ? v : null
+  return bech32Polymod([...expand, ...values]) === 1
+}
+/** A Cardano stake address on mainnet ("stake1...", a reward account). It stands for every payment address that shares its stake key. */
+export const isCardanoStake = (v: string): boolean => v.length >= 50 && v.length <= 70 && v === v.toLowerCase() && v.startsWith('stake1') && bech32Valid(v, 'stake')
+/** A Cardano mainnet address: a Shelley payment address ("addr1...") or a stake address ("stake1..."), bech32 with a valid checksum. Byron and testnet are refused. */
+export function parseCardanoAddress(input: unknown): string | null {
+  if (typeof input !== 'string') return null
+  const v = input.trim()
+  if (v.startsWith('stake1')) return isCardanoStake(v) ? v : null
+  if (v.length < 50 || v.length > 120 || v !== v.toLowerCase() || !v.startsWith('addr1')) return null
+  return bech32Valid(v, 'addr') ? v : null
 }
 
 /** Validates an address for a network's own family. Never converts between families. Returns the normalised address or null. */
@@ -248,7 +256,7 @@ export function familyOfAddress(input: string): NetworkFamily | null {
   const v = input.trim()
   if (/^0x[0-9a-fA-F]{40}$/.test(v)) return 'evm'
   if (/^0x[0-9a-fA-F]{64}$/.test(v)) return 'sui'
-  if (v.startsWith('addr1')) return 'cardano'
+  if (v.startsWith('addr1') || v.startsWith('stake1')) return 'cardano'
   if (parseSolanaAddress(v)) return 'solana'
   return null
 }

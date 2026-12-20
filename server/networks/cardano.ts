@@ -1,5 +1,5 @@
 import { EngineError } from '../engine/errors.js'
-import { explorerLink, type NetworkDef } from '../../src/shared/networks.js'
+import { explorerLink, isCardanoStake, type NetworkDef } from '../../src/shared/networks.js'
 import type { ActivityPage, NativeActivity, NativeToken } from '../../src/shared/networkData.js'
 import { Caller, amount, bad, decodeCursor, encodeCursor, integer, iso, isRecord, rawAmount, str, type ReaderDeps } from './common.js'
 import type { NetworkReader } from './types.js'
@@ -32,6 +32,15 @@ export function createCardanoReader(net: NetworkDef, deps: ReaderDeps): NetworkR
 
   return {
     async balance(address) {
+      if (isCardanoStake(address)) {
+        // The UTxO total of the stake account (every address of the stake key). Rewards available are a separate position.
+        const out = await post('account_info', { _stake_addresses: [address] })
+        if (!Array.isArray(out)) throw bad()
+        const acct: unknown = out[0]
+        const raw = isRecord(acct) ? rawAmount(acct.utxo) : '0'
+        if (raw === null) throw bad()
+        return amount(raw, net.decimals, net.symbol)
+      }
       const row = await info(address)
       const raw = row ? rawAmount(row.balance) : '0'
       if (raw === null) throw bad()
@@ -39,10 +48,9 @@ export function createCardanoReader(net: NetworkDef, deps: ReaderDeps): NetworkR
     },
 
     async tokens(address) {
-      const row = await info(address)
       const totals = new Map<string, NativeToken>()
-      for (const utxo of row && Array.isArray(row.utxo_set) ? row.utxo_set : []) {
-        for (const a of isRecord(utxo) && Array.isArray(utxo.asset_list) ? utxo.asset_list : []) {
+      const add = (list: unknown) => {
+        for (const a of Array.isArray(list) ? list : []) {
           if (!isRecord(a)) continue
           const policy = str(a.policy_id)
           const name = str(a.asset_name) ?? ''
@@ -53,13 +61,24 @@ export function createCardanoReader(net: NetworkDef, deps: ReaderDeps): NetworkR
           totals.set(id, { id, symbol: asciiName(name), name: null, raw: (BigInt(prev?.raw ?? '0') + BigInt(quantity)).toString(), decimals: integer(a.decimals), explorerUrl: null })
         }
       }
+      if (isCardanoStake(address)) {
+        // A stake address stands for every address of its stake key: the assets are those of the whole stake account.
+        const out = await post('account_assets', { _stake_addresses: [address] })
+        if (!Array.isArray(out)) throw bad()
+        for (const row of out) if (isRecord(row)) add(row.asset_list)
+      } else {
+        const row = await info(address)
+        for (const utxo of row && Array.isArray(row.utxo_set) ? row.utxo_set : []) if (isRecord(utxo)) add(utxo.asset_list)
+      }
       return { items: [...totals.values()].slice(0, MAX_TOKENS), nextCursor: null }
     },
 
     async activity(address, cursor): Promise<ActivityPage> {
       const offset = cursor ? Number(decodeCursor(cursor).offset) : 0
       if (!Number.isInteger(offset) || offset < 0 || offset > 100_000) throw new EngineError('invalid_parameter')
-      const out = await post(`address_txs?order=block_height.desc&limit=${PAGE + 1}&offset=${offset}`, { _addresses: [address], _after_block_height: 0 })
+      const out = isCardanoStake(address)
+        ? await caller.call(new URL(`https://${HOST}/api/v1/account_txs?_stake_address=${address}&_after_block_height=0&order=block_height.desc&limit=${PAGE + 1}&offset=${offset}`))
+        : await post(`address_txs?order=block_height.desc&limit=${PAGE + 1}&offset=${offset}`, { _addresses: [address], _after_block_height: 0 })
       if (!Array.isArray(out)) throw bad()
       const items: NativeActivity[] = []
       for (const row of out.slice(0, PAGE)) {

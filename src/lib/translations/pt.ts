@@ -538,7 +538,6 @@ export const pt: Record<string, string> = {
   "Only the balance can be read, on HyperEVM (not HyperCore). No keyless source with history was found.": "Só o saldo pode ser lido, na HyperEVM (não na HyperCore). Nenhuma fonte sem chave com histórico foi encontrada.",
   "The public RPC is rate limited per method and offers no availability promise. Transactions are listed by signature without decoding.": "O RPC público tem limite por método e não promete disponibilidade. As transações são listadas por assinatura, sem decodificação.",
   "The public GraphQL service has rate limits and no availability promise. Transactions are listed by digest without decoding.": "O serviço GraphQL público tem limites e não promete disponibilidade. As transações são listadas por digest, sem decodificação.",
-  "The public tier allows 5,000 requests per day. Only Shelley (addr1...) addresses are read; transactions are listed by hash without decoding.": "O nível público permite 5.000 requisições por dia. Só endereços Shelley (addr1...) são lidos; as transações são listadas por hash, sem decodificação.",
   "The analysis (sessions, patterns, alerts) is built for Base Sepolia only so far.": "A análise (sessões, padrões, alertas) existe até agora só para a Base Sepolia.",
   "The token list can time out for very active addresses.": "A lista de tokens pode expirar para endereços muito ativos.",
   "Slow for very active addresses.": "Lento para endereços muito ativos.",
@@ -921,4 +920,5 @@ export const pt: Record<string, string> = {
   "What changed since the last reading?": "O que mudou desde a última leitura?",
   "Which positions are concentrated in one protocol?": "Quais posições estão concentradas em um só protocolo?",
   "Why did my total value change?": "Por que o valor total do meu patrimônio mudou?",
+  "The public tier allows 5,000 requests per day. Shelley payment addresses (addr1...) and stake addresses (stake1...) are read; a stake address stands for every address of its stake key. Transactions are listed by hash without decoding.": "A camada pública permite 5.000 requisições por dia. Endereços de pagamento Shelley (addr1...) e endereços de stake (stake1...) são lidos; um endereço de stake representa todos os endereços da mesma chave de stake. As transações são listadas por hash, sem decodificar.",
 }

@@ -2,7 +2,7 @@ import { EngineError } from '../engine/errors.js'
 import { Caller, bad, integer, isRecord, rawAmount, str, type ReaderDeps } from '../networks/common.js'
 import type { NSection } from '../../src/shared/networkData.js'
 import type { Position, PositionsData, PositionsResponse } from '../../src/shared/portfolioData.js'
-import type { NetworkDef } from '../../src/shared/networks.js'
+import { isCardanoStake, type NetworkDef } from '../../src/shared/networks.js'
 
 const HL = new URL('https://api.hyperliquid.xyz/info')
 const SUI = new URL('https://graphql.mainnet.sui.io/graphql')
@@ -107,9 +107,13 @@ export function createPositionsService(options: PositionsServiceOptions = {}) {
   }
 
   async function cardano(net: NetworkDef, address: string): Promise<PositionsData> {
-    const info = await koios.call(new URL(`${KOIOS}/address_info`), { _addresses: [address] })
-    if (!Array.isArray(info)) throw bad()
-    const stake = isRecord(info[0]) ? str(info[0].stake_address) : null
+    let stake: string | null = null
+    if (isCardanoStake(address)) stake = address
+    else {
+      const info = await koios.call(new URL(`${KOIOS}/address_info`), { _addresses: [address] })
+      if (!Array.isArray(info)) throw bad()
+      stake = isRecord(info[0]) ? str(info[0].stake_address) : null
+    }
     if (!stake || !/^stake1[0-9a-z]{50,60}$/.test(stake)) return { positions: [], notes: [] }
     const acct = await koios.call(new URL(`${KOIOS}/account_info`), { _stake_addresses: [stake] })
     const row = Array.isArray(acct) && isRecord(acct[0]) ? acct[0] : null
