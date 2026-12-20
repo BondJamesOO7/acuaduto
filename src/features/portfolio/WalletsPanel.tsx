@@ -114,7 +114,7 @@ function Row({ w, selected, onSelect, portfolio, busy, onRefresh, connected }: {
       </ul>
       <div className="mt-1 flex flex-wrap items-center gap-x-4">
         <label className="inline-flex min-h-11 items-center gap-2 text-xs" style={{ color: 'var(--ink-2)' }}>
-          <input type="checkbox" checked={w.included} onChange={(e) => setIncluded(w.id, e.target.checked)} />
+          <input type="checkbox" className="size-5" checked={w.included} onChange={(e) => setIncluded(w.id, e.target.checked)} />
           {t('Count in the portfolio')}
         </label>
         <Link to={`/wallets?wallet=${encodeURIComponent(w.id)}`} className="inline-flex min-h-11 items-center text-xs font-semibold underline-offset-2 hover:underline" style={{ color: 'var(--accent)' }}>{t('Open details')}</Link>
@@ -127,7 +127,7 @@ function Row({ w, selected, onSelect, portfolio, busy, onRefresh, connected }: {
               return (
                 <li key={k}>
                   <label className="inline-flex min-h-9 items-center gap-2">
-                    <input type="checkbox" checked={on} disabled={on && w.networks.length === 1} onChange={() => setWalletNetworks(w.id, on ? w.networks.filter((x) => x !== k) : [...w.networks, k])} />
+                    <input type="checkbox" className="size-5" checked={on} disabled={on && w.networks.length === 1} onChange={() => setWalletNetworks(w.id, on ? w.networks.filter((x) => x !== k) : [...w.networks, k])} />
                     {net?.name}{net?.environment === 'testnet' ? ` (${t('test network')})` : ''}
                   </label>
                 </li>

@@ -127,7 +127,7 @@ export function AccessModes({ compact = false }: { compact?: boolean }) {
                 return (
                   <li key={a}>
                     <label className="flex min-h-11 items-center gap-2 text-sm" style={{ color: 'var(--ink)' }}>
-                      <input type="checkbox" checked={picked.includes(a)} onChange={() => setPicked(picked.includes(a) ? picked.filter((x) => x !== a) : [...picked, a])} />
+                      <input type="checkbox" className="size-5" checked={picked.includes(a)} onChange={() => setPicked(picked.includes(a) ? picked.filter((x) => x !== a) : [...picked, a])} />
                       <span className="break-all">{a}</span>
                       {already && <span className="text-xs" style={{ color: 'var(--subtle)' }}>{t('already followed')}</span>}
                     </label>
