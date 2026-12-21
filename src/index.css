@@ -192,3 +192,32 @@ button {
     border-color: var(--border-strong);
   }
 }
+
+/* The Web3 constellation (orbits, planets, core). It reads the global theme: dark is the space scene, light is the same scene on the teal page. */
+:root {
+  --orbit-line: #2b95b3;
+  --orbit-line-op: 0.85;
+  --orbit-line-outer: #7a80a6;
+  --planet-hi: #4fdce5;
+  --planet-mid: #17a9ba;
+  --planet-lo: #0c6f84;
+  --planet-rim: #7cf0f4;
+  --test-hi: #cfd2ea;
+  --test-mid: #a3a7cc;
+  --test-lo: #7d82ac;
+  --test-rim: #dcdff2;
+  --badge-light: #f7fafc;
+  --badge-dark: #0b1118;
+  --space-glow: rgba(43, 149, 179, 0.2);
+}
+[data-theme='light'] {
+  --orbit-line: #0d6b64;
+  --orbit-line-op: 0.6;
+  --orbit-line-outer: #5a6089;
+  --planet-hi: #3ccfd8;
+  --planet-mid: #129aab;
+  --planet-lo: #0a6477;
+  --planet-rim: #ffffff;
+  --test-rim: #ffffff;
+  --space-glow: rgba(13, 107, 100, 0.12);
+}

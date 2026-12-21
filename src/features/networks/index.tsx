@@ -3,7 +3,7 @@ import { Link, navigate, usePath } from '@/app/router'
 import { NETWORK_LOGOS } from '@/features/network/logos'
 import { requestLookup } from '@/features/network/selection'
 import { ENV_TEXT, FAMILY_TEXT, StateBadge } from '@/features/network/ui'
-import { PlanetSystem, type PlanetItem } from '@/features/planets/PlanetSystem'
+import { Constellation } from '@/features/planets/constellation/Constellation'
 import { formattersFor } from '@/features/wallets/format'
 import { Notice } from '@/features/wallets/parts'
 import { useI18n } from '@/lib/i18n'
@@ -15,27 +15,16 @@ import { MetricCard } from './MetricCard'
 import { ARCH_TEXT, FRESHNESS_TEXT, METRIC_LABEL, SCOPE_ADDRESS, SCOPE_NETWORK, UNAVAILABLE_TEXT } from './texts'
 import { useNetworkStats } from './useNetworkStats'
 
-/** The way in: the Web3 sun with one planet per chain, each with its own logo and colour. No figures here: they live on the page of each network. */
+/** The way in: the Web3 core with six orbits and eighteen planets. The figures live on the page of each network, not here. */
 export function NetworksOverview() {
   const { t } = useI18n()
-  const items: PlanetItem[] = NETWORKS.filter((n) => n.state === 'active' || n.state === 'limited').map((n) => ({
-    key: n.key,
-    name: n.name,
-    logo: NETWORK_LOGOS[n.key] ?? '',
-    color: n.color,
-    share: null,
-    valueLabel: null,
-    shareLabel: null,
-    testnet: n.environment === 'testnet',
-    note: t(FAMILY_TEXT[n.family]),
-  }))
   return (
     <section aria-labelledby="networks-title" className="space-y-5">
       <div className="flex flex-col items-center gap-2 text-center">
         <h1 id="networks-title" className="display text-2xl font-semibold" style={{ color: 'var(--ink)' }}>{t('Networks')}</h1>
         <p className="max-w-xl text-sm" style={{ color: 'var(--muted)' }}>{t('Each blockchain is its own planet. Open one to see what is happening on the whole network. What a single address did is a separate view.')}</p>
       </div>
-      <PlanetSystem items={items} label={t('Networks around the Web3 sun')} onOpen={(k) => navigate(`/networks/${k}`)} />
+      <Constellation label={t('Networks around the Web3 sun')} onOpen={(n) => n.registryKey && navigate(`/networks/${n.registryKey}`)} />
     </section>
   )
 }

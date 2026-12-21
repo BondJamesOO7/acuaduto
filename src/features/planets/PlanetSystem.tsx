@@ -27,8 +27,11 @@ const mq = (q: string) => ({
 })
 const narrowQ = mq('(max-width: 599px)')
 const reduceQ = mq('(prefers-reduced-motion: reduce)')
+const compactQ = mq('(max-width: 599px), (max-height: 500px)')
 export const useNarrow = (): boolean => useSyncExternalStore(narrowQ.subscribe, narrowQ.get, () => false)
-const useReducedMotion = (): boolean => useSyncExternalStore(reduceQ.subscribe, reduceQ.get, () => false)
+/** A phone, in either orientation. */
+export const useCompact = (): boolean => useSyncExternalStore(compactQ.subscribe, compactQ.get, () => false)
+export const useReducedMotion = (): boolean => useSyncExternalStore(reduceQ.subscribe, reduceQ.get, () => false)
 
 const ZOOM_MS = 460
 /** The name written under a planet, short enough not to run into its neighbour. The full name stays in the summary and the label. */

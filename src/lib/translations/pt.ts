@@ -1006,4 +1006,6 @@ export const pt: Record<string, string> = {
   "{name} has the most exposure to {asset}: {value}.": "{name} tem a maior exposição a {asset}: {value}.",
   "{name}: {value} ({share}).": "{name}: {value} ({share}).",
   "{name}: {value}.": "{name}: {value}.",
+  "{name}: not available yet": "{name}: ainda não disponível",
+  "{name} (test network)": "{name} (rede de teste)",
 }

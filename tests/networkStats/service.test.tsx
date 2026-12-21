@@ -159,12 +159,12 @@ describe('[fixture] the screens say what each number is and never show a gap as 
     expect(t).toContain('short recent window')
     expect(t).toContain('Do not compare this number with another network')
   })
-  test('the overview is a plain selector: every network as its own planet, family only as a tag, and no figures', () => {
+  test('the overview is the constellation: 18 planets, the ten that can be read open their page, the rest open nothing, no figures', () => {
     const h = html(<NetworksOverview />)
     const t = text(h)
-    // The full name is in each planet's spoken label; the picture carries a short one.
-    for (const n of ['Base', 'Ethereum', 'Avalanche C-Chain', 'BNB Smart Chain', 'HyperEVM', 'Solana', 'Sui', 'Cardano', 'Base Sepolia', 'Ethereum Sepolia']) expect(h).toContain(`aria-label="${n} ·`)
+    for (const n of ['Base', 'Ethereum', 'Avalanche', 'BNB Chain', 'HyperEVM', 'Solana', 'Sui', 'Cardano', 'Base Sepolia', 'Ethereum Sepolia']) expect(h).toContain(`aria-label="${n}`)
     expect((h.match(/href="\/networks\/[a-z-]+"/g) ?? []).length).toBe(10)
+    expect((h.match(/data-network="/g) ?? []).length).toBe(18)
     expect(t).not.toMatch(/\d{2,}/)
     expect(t).not.toMatch(/rank|best|score|leaderboard|top /i)
   })
