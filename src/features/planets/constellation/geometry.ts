@@ -1,9 +1,10 @@
+
 /**
- * The shape of the six orbits and the place of the 18 planets, as plain numbers. No React here, so it is easy to test.
+ * Geometry for the Web3 constellation.
  *
- * An orbit is a slightly flattened ellipse that is tilted a little and carries two soft ripples, so no two orbits look alike
- * and none looks like a ruled circle. It is written as a radius for each angle (polar form), which gives two things for free:
- * a planet at angle a sits exactly on the line, and the outline is one smooth closed curve.
+ * Six perfect concentric circular orbits carry eighteen planets.
+ * Three spiral arms connect the planets, with each arm turning
+ * clockwise as the orbit radius increases.
  */
 export const VIEW = 1000
 export const CENTER = VIEW / 2
@@ -16,68 +17,92 @@ interface Ripple {
   amp: number
   phase: number
 }
+
 export interface OrbitShape {
-  /** Semi-major axis. */
+  /** Radius of the circular orbit. */
   a: number
-  /** Flattening: semi-minor axis over semi-major axis. */
+  /** Kept for compatibility with existing geometry consumers. */
   e: number
-  /** Tilt of the major axis, in degrees. */
+  /** Kept for compatibility with existing geometry consumers. */
   tilt: number
   ripples: Ripple[]
-  /** Where the first slot sits, in degrees from 12 o'clock, turning clockwise. Each orbit has its own. */
+  /** Clockwise rotation of the first slot, in degrees. */
   turn: number
 }
 
 /**
- * The turns are all different modulo 120 degrees (the gap between slots), and they alternate to either side, so a planet of one
- * orbit never lines up with a planet of another along a radius, and neighbours are never rotated the same way.
+ * Six concentric circles.
+ *
+ * Each successive orbit advances its planets by 18 degrees clockwise.
+ * This creates three continuous spiral arms, separated by 120 degrees.
  */
 export const ORBITS: readonly OrbitShape[] = [
-  { a: 130, e: 0.93, tilt: -9, turn: 8, ripples: [{ k: 3, amp: 0.011, phase: 0.4 }, { k: 5, amp: 0.005, phase: 2.1 }] },
-  { a: 202, e: 0.9, tilt: 12, turn: -24, ripples: [{ k: 2, amp: 0.012, phase: 1.7 }, { k: 4, amp: 0.006, phase: 0.3 }] },
-  { a: 274, e: 0.94, tilt: -5, turn: 24, ripples: [{ k: 3, amp: 0.012, phase: 3.0 }, { k: 6, amp: 0.004, phase: 1.1 }] },
-  { a: 346, e: 0.89, tilt: 16, turn: -8, ripples: [{ k: 2, amp: 0.013, phase: 0.9 }, { k: 5, amp: 0.005, phase: 2.6 }] },
-  { a: 418, e: 0.92, tilt: -13, turn: 40, ripples: [{ k: 3, amp: 0.012, phase: 2.2 }, { k: 4, amp: 0.005, phase: 0.6 }] },
-  { a: 490, e: 0.9, tilt: 6, turn: -40, ripples: [{ k: 2, amp: 0.011, phase: 1.3 }, { k: 5, amp: 0.005, phase: 3.4 }] },
+  { a: 130, e: 1, tilt: 0, turn: 0, ripples: [] },
+  { a: 202, e: 1, tilt: 0, turn: 18, ripples: [] },
+  { a: 274, e: 1, tilt: 0, turn: 36, ripples: [] },
+  { a: 346, e: 1, tilt: 0, turn: 54, ripples: [] },
+  { a: 418, e: 1, tilt: 0, turn: 72, ripples: [] },
+  { a: 490, e: 1, tilt: 0, turn: 90, ripples: [] },
 ]
 
-/** The three places of an orbit, around 12, 4 and 8 o'clock. */
+/** Three spiral arms, separated by 120 degrees. */
 export const SLOT_DEG = [0, 120, 240] as const
+
+export const ARM_COUNT = SLOT_DEG.length
 
 const rad = (d: number) => (d * Math.PI) / 180
 
-/** Distance from the core to the line of orbit `i` in the direction `phi` (radians, screen angle, 0 = 3 o'clock, clockwise). */
-export function radiusAt(i: number, phi: number): number {
-  const o = ORBITS[i]
-  if (!o) throw new RangeError(`no orbit ${i}`)
-  const b = o.a * o.e
-  const t = phi - rad(o.tilt)
-  const ellipse = (o.a * b) / Math.hypot(b * Math.cos(t), o.a * Math.sin(t))
-  const ripple = o.ripples.reduce((sum, r) => sum + r.amp * Math.sin(r.k * phi + r.phase), 0)
-  return ellipse * (1 + ripple)
+/**
+ * Distance from the core to circular orbit `i`.
+ * The angle argument is retained for API compatibility.
+ */
+export function radiusAt(i: number, _phi: number): number {
+  const orbit = ORBITS[i]
+  if (!orbit) throw new RangeError(`no orbit ${i}`)
+  return orbit.a
 }
 
-export const pointAt = (i: number, phi: number): { x: number; y: number } => {
+/** Point on orbit `i`, using screen coordinates. */
+export const pointAt = (
+  i: number,
+  phi: number,
+): { x: number; y: number } => {
   const r = radiusAt(i, phi)
-  return { x: CENTER + r * Math.cos(phi), y: CENTER + r * Math.sin(phi) }
+
+  return {
+    x: CENTER + r * Math.cos(phi),
+    y: CENTER + r * Math.sin(phi),
+  }
 }
 
-/** The closed outline of an orbit as an SVG path. */
+/** The closed outline of a perfect circular orbit. */
 export function orbitPath(i: number, steps = 240): string {
+  if (!ORBITS[i]) throw new RangeError(`no orbit ${i}`)
+
   const pts: string[] = []
+
   for (let s = 0; s < steps; s++) {
-    const p = pointAt(i, (2 * Math.PI * s) / steps)
-    pts.push(`${s === 0 ? 'M' : 'L'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
+    const phi = (2 * Math.PI * s) / steps
+    const p = pointAt(i, phi)
+
+    pts.push(
+      `${s === 0 ? 'M' : 'L'}${p.x.toFixed(2)} ${p.y.toFixed(2)}`,
+    )
   }
+
   return `${pts.join('')}Z`
 }
 
 /** Screen angle of a slot: 12 o'clock is straight up. */
 export function slotAngle(orbit: number, slot: number): number {
-  const o = ORBITS[orbit - 1]
-  const s = SLOT_DEG[slot]
-  if (!o || s === undefined) throw new RangeError(`no slot ${orbit}/${slot}`)
-  return rad(-90 + o.turn + s)
+  const shape = ORBITS[orbit - 1]
+  const slotOffset = SLOT_DEG[slot]
+
+  if (!shape || slotOffset === undefined) {
+    throw new RangeError(`no slot ${orbit}/${slot}`)
+  }
+
+  return rad(-90 + shape.turn + slotOffset)
 }
 
 export const PLANET_R = 38
@@ -85,21 +110,98 @@ export const PLANET_R = 38
 export interface Placement {
   x: number
   y: number
-  /** Radius of the planet, a touch larger lower on the screen: a hint of depth. */
+  /** Radius of the planet, slightly larger lower on the screen. */
   r: number
   /** Angle from 12 o'clock, clockwise, in degrees 0 to 360. */
   clock: number
 }
 
-/** `grow` enlarges the planets on small screens, where they would otherwise be tiny. The places stay the same. */
-export function placeSlot(orbit: number, slot: number, grow = 1): Placement {
+/**
+ * Position of a planet.
+ * The same coordinates are used by the spiral-arm paths.
+ */
+export function placeSlot(
+  orbit: number,
+  slot: number,
+  grow = 1,
+): Placement {
   const phi = slotAngle(orbit, slot)
   const p = pointAt(orbit - 1, phi)
   const depth = 1 + 0.06 * ((p.y - CENTER) / (VIEW / 2))
   const clock = ((((phi * 180) / Math.PI + 90) % 360) + 360) % 360
-  return { x: p.x, y: p.y, r: PLANET_R * depth * grow, clock }
+
+  return {
+    x: p.x,
+    y: p.y,
+    r: PLANET_R * depth * grow,
+    clock,
+  }
 }
 
-/** The square of the picture that holds everything with some room to spare. */
-export const FRAME = { min: CENTER - ORBITS[ORBITS.length - 1].a - PAD - PLANET_R, size: 0 }
+interface Point {
+  x: number
+  y: number
+}
+
+const formatPoint = (p: Point) =>
+  `${p.x.toFixed(2)} ${p.y.toFixed(2)}`
+
+/**
+ * Smooth Catmull-Rom interpolation converted to SVG cubic Bezier curves.
+ * Every curve passes exactly through all six planet centers.
+ */
+function smoothPath(points: Point[]): string {
+  if (points.length < 2) return ''
+
+  let path = `M${formatPoint(points[0])}`
+
+  for (let i = 0; i < points.length - 1; i++) {
+    const p0 = points[i - 1] ?? points[i]
+    const p1 = points[i]
+    const p2 = points[i + 1]
+    const p3 = points[i + 2] ?? p2
+
+    const c1 = {
+      x: p1.x + (p2.x - p0.x) / 6,
+      y: p1.y + (p2.y - p0.y) / 6,
+    }
+
+    const c2 = {
+      x: p2.x - (p3.x - p1.x) / 6,
+      y: p2.y - (p3.y - p1.y) / 6,
+    }
+
+    path += ` C${formatPoint(c1)},${formatPoint(c2)},${formatPoint(p2)}`
+  }
+
+  return path
+}
+
+/**
+ * One spiral arm, passing through the center of one planet
+ * on each of the six orbits.
+ *
+ * slot 0 = first arm
+ * slot 1 = second arm
+ * slot 2 = third arm
+ */
+export function armPath(slot: number): string {
+  if (SLOT_DEG[slot] === undefined) {
+    throw new RangeError(`no arm ${slot}`)
+  }
+
+  const points = ORBITS.map((_, orbitIndex) => {
+    const phi = slotAngle(orbitIndex + 1, slot)
+    return pointAt(orbitIndex, phi)
+  })
+
+  return smoothPath(points)
+}
+
+/** The square of the picture that holds everything with room to spare. */
+export const FRAME = {
+  min: CENTER - ORBITS[ORBITS.length - 1].a - PAD - PLANET_R,
+  size: 0,
+}
+
 FRAME.size = (CENTER - FRAME.min) * 2
