@@ -105,7 +105,7 @@ export function slotAngle(orbit: number, slot: number): number {
   return rad(-90 + shape.turn + slotOffset)
 }
 
-export const PLANET_R = 38
+export const PLANET_R = 30
 
 export interface Placement {
   x: number
