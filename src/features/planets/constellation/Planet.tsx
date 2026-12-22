@@ -31,13 +31,8 @@ export function Planet({
   const { x, y, r } = at
 
   const badgeRadius = r * 0.88
-  const logoSize = r * 1.42
+  const logoSize = r * 1.72
   const haloRadius = r + (test ? 4 : 3)
-
-  const badgeFill =
-    network.badge === 'dark'
-      ? 'var(--badge-dark)'
-      : 'var(--badge-light)'
 
   const body = (
     <>
@@ -56,17 +51,17 @@ export function Planet({
         opacity={test ? 0.3 : 0.26}
       />
 
-      {/* Opaque contrast disc without a permanent border. */}
+      {/* Uniform contrast disc, adapted to the current theme. */}
       <circle
         data-part="badge"
         cx={x}
         cy={y}
         r={badgeRadius}
-        fill={badgeFill}
+        fill="var(--planet-badge)"
         stroke="none"
       />
 
-      {/* Original network logo, without filters or recoloring. */}
+      {/* Original network logo, enlarged without filters or recoloring. */}
       <image
         data-part="logo"
         href={network.logo}
