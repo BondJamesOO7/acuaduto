@@ -87,6 +87,7 @@
 .planet-arrive {
   animation: planet-arrive 240ms var(--ease-out) both;
 }
+
 @keyframes planet-arrive {
   from {
     opacity: 0;
@@ -216,6 +217,9 @@ button {
 
   --badge-light: #f7fafc;
   --badge-dark: #0b1118;
+
+  --logo-outline: rgba(90, 224, 215, 0.72);
+
   --space-glow: rgba(43, 149, 179, 0.2);
 }
 
@@ -233,5 +237,8 @@ button {
   --planet-lo: #0a6477;
   --planet-rim: #ffffff;
   --test-rim: #ffffff;
+
+  --logo-outline: rgba(13, 143, 138, 0.68);
+
   --space-glow: rgba(13, 107, 100, 0.12);
 }
