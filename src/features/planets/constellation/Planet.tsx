@@ -15,18 +15,31 @@ export interface PlanetProps {
 }
 
 /**
- * One network planet with three clear visual layers:
- * a subtle outer halo, an opaque neutral badge and the original network logo.
- * The badge keeps orbit lines away from the logo and provides consistent contrast
- * in both themes without recolouring the network brand.
+ * One network planet with three distinct visual layers:
+ * an atmospheric halo, a clean contrast disc and the original network logo.
+ * Each logo keeps its original colors and proportions.
  */
-export function Planet({ network, at, integration, href, onOpen, hidden, label }: PlanetProps) {
+export function Planet({
+  network,
+  at,
+  integration,
+  href,
+  onOpen,
+  hidden,
+  label,
+}: PlanetProps) {
   const test = network.kind === 'testnet'
   const { x, y, r } = at
 
-  const badge = r * 0.88
-  const logo = r * 1.42
-  const halo = r + (test ? 12 : 8)
+  const badgeRadius = r * 0.88
+  const logoSize = r * 1.42
+  const haloRadius = r + (test ? 12 : 8)
+
+  // Use the contrast choice already defined for each network in config.ts.
+  const badgeFill =
+    network.badge === 'dark'
+      ? 'var(--badge-dark)'
+      : 'var(--badge-light)'
 
   const body = (
     <>
@@ -38,32 +51,31 @@ export function Planet({ network, at, integration, href, onOpen, hidden, label }
         data-part="halo"
         cx={x}
         cy={y}
-        r={halo}
+        r={haloRadius}
         fill="none"
         stroke={test ? 'var(--test-mid)' : 'var(--planet-mid)'}
         strokeWidth={5}
         opacity={test ? 0.24 : 0.2}
       />
 
-      {/* Neutral opaque badge: separates the logo from the orbit lines. */}
+      {/* Opaque contrast disc, without a visible border. */}
       <circle
         data-part="badge"
         cx={x}
         cy={y}
-        r={badge}
-        fill="var(--surface-muted)"
-        stroke="var(--border-strong)"
-        strokeWidth={1.4}
+        r={badgeRadius}
+        fill={badgeFill}
+        stroke="none"
       />
 
-      {/* Original network logo, enlarged and never filtered or recoloured. */}
+      {/* Original network logo, without filters or recoloring. */}
       <image
         data-part="logo"
         href={network.logo}
-        x={x - logo / 2}
-        y={y - logo / 2}
-        width={logo}
-        height={logo}
+        x={x - logoSize / 2}
+        y={y - logoSize / 2}
+        width={logoSize}
+        height={logoSize}
         preserveAspectRatio="xMidYMid meet"
       />
 
