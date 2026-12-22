@@ -15,18 +15,16 @@ export interface PlanetProps {
 }
 
 /**
- * One planet: a lit sphere, the logo of its network on a small disc, nothing written around it.
- * Mainnet planets use a dark logo disc; Testnet planets use a light logo disc.
- * Test networks also get a cool tone and a faint halo.
+ * One planet: a lit sphere with a larger, unobstructed network logo.
+ * A subtle turquoise outline frames the logo without adding a background disc.
+ * Test networks retain their distinct cool sphere and halo.
  */
 export function Planet({ network, at, integration, href, onOpen, hidden, label }: PlanetProps) {
   const test = network.kind === 'testnet'
   const { x, y, r } = at
 
-  const disc = r * 0.76
-  const logo = disc * 1.5
-
-  const badgeFill = test ? 'var(--badge-light)' : 'var(--badge-dark)'
+  const logo = r * 1.35
+  const logoFrame = logo * 0.62
 
   const body = (
     <>
@@ -52,11 +50,14 @@ export function Planet({ network, at, integration, href, onOpen, hidden, label }
       />
 
       <circle
-        data-part="badge"
+        data-part="logo-outline"
         cx={x}
         cy={y}
-        r={disc}
-        fill={badgeFill}
+        r={logoFrame}
+        fill="none"
+        stroke="var(--logo-outline)"
+        strokeWidth={1.5}
+        opacity={0.9}
       />
 
       <image
