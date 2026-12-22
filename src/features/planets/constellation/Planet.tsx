@@ -15,36 +15,48 @@ export interface PlanetProps {
 }
 
 /**
- * One network: an unobstructed original logo with a subtle, consistent halo.
- * No coloured sphere, background disc or outline is placed behind the logo.
- * Mainnet and Testnet retain distinct halo colours.
+ * One network planet with three clear visual layers:
+ * a subtle outer halo, an opaque neutral badge and the original network logo.
+ * The badge keeps orbit lines away from the logo and provides consistent contrast
+ * in both themes without recolouring the network brand.
  */
 export function Planet({ network, at, integration, href, onOpen, hidden, label }: PlanetProps) {
   const test = network.kind === 'testnet'
   const { x, y, r } = at
 
-  const logo = r * 1.35
+  const badge = r * 0.88
+  const logo = r * 1.42
+  const halo = r + (test ? 12 : 8)
 
   const body = (
     <>
-      <circle
-        cx={x}
-        cy={y}
-        r={r + 14}
-        fill="transparent"
-      />
+      {/* Invisible hit area, preserving the existing interaction size. */}
+      <circle cx={x} cy={y} r={r + 14} fill="transparent" />
 
+      {/* Outer halo: turquoise for Mainnet, violet for Testnet. */}
       <circle
         data-part="halo"
         cx={x}
         cy={y}
-        r={r + (test ? 12 : 8)}
+        r={halo}
         fill="none"
         stroke={test ? 'var(--test-mid)' : 'var(--planet-mid)'}
-        strokeWidth={8}
-        opacity={test ? 0.2 : 0.16}
+        strokeWidth={5}
+        opacity={test ? 0.24 : 0.2}
       />
 
+      {/* Neutral opaque badge: separates the logo from the orbit lines. */}
+      <circle
+        data-part="badge"
+        cx={x}
+        cy={y}
+        r={badge}
+        fill="var(--surface-muted)"
+        stroke="var(--border-strong)"
+        strokeWidth={1.4}
+      />
+
+      {/* Original network logo, enlarged and never filtered or recoloured. */}
       <image
         data-part="logo"
         href={network.logo}
@@ -77,7 +89,7 @@ export function Planet({ network, at, integration, href, onOpen, hidden, label }
         {...common}
         href={href}
         aria-label={label}
-        className="cursor-pointer outline-none [&:hover>circle[data-part=halo]]:opacity-40"
+        className="cursor-pointer outline-none [&:focus-visible>circle[data-part=badge]]:stroke-[var(--accent)] [&:hover>circle[data-part=halo]]:opacity-40"
         onClick={(e) => {
           if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
           e.preventDefault()
