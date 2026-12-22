@@ -6,18 +6,17 @@ export interface PlanetProps {
   network: ConstellationNetwork
   at: Placement
   integration: Integration
-  /** Set when the planet can be opened. A planned network has none, and nothing happens. */
+  /** Set when the planet can be opened. A planned network has none, and nothing opens. */
   href?: string
   onOpen?: (id: string) => void
-  /** Draws the planet away (during the zoom of another planet). */
+  /** Draws the planet away during the zoom of another planet. */
   hidden?: boolean
   label: string
 }
 
 /**
  * One network planet with three distinct visual layers:
- * an atmospheric halo, a clean contrast disc and the original network logo.
- * Each logo keeps its original colors and proportions.
+ * a compact atmospheric halo, a contrast disc and the original network logo.
  */
 export function Planet({
   network,
@@ -33,9 +32,8 @@ export function Planet({
 
   const badgeRadius = r * 0.88
   const logoSize = r * 1.42
-  const haloRadius = r + (test ? 12 : 8)
+  const haloRadius = r + (test ? 4 : 3)
 
-  // Use the contrast choice already defined for each network in config.ts.
   const badgeFill =
     network.badge === 'dark'
       ? 'var(--badge-dark)'
@@ -46,7 +44,7 @@ export function Planet({
       {/* Invisible hit area, preserving the existing interaction size. */}
       <circle cx={x} cy={y} r={r + 14} fill="transparent" />
 
-      {/* Outer halo: turquoise for Mainnet, violet for Testnet. */}
+      {/* Compact halo: turquoise for Mainnet, violet for Testnet. */}
       <circle
         data-part="halo"
         cx={x}
@@ -54,11 +52,11 @@ export function Planet({
         r={haloRadius}
         fill="none"
         stroke={test ? 'var(--test-mid)' : 'var(--planet-mid)'}
-        strokeWidth={5}
-        opacity={test ? 0.24 : 0.2}
+        strokeWidth={2}
+        opacity={test ? 0.3 : 0.26}
       />
 
-      {/* Opaque contrast disc, without a visible border. */}
+      {/* Opaque contrast disc without a permanent border. */}
       <circle
         data-part="badge"
         cx={x}
