@@ -31,8 +31,13 @@ export function Planet({
   const { x, y, r } = at
 
   const badgeRadius = r * 0.88
-  const logoSize = r * 1.72
+  const logoSize = network.id === 'thorchain' ? r * 1.42 : r * 1.72
   const haloRadius = r + (test ? 4 : 3)
+
+  const badgeFill =
+    network.id === 'arc' || network.id === 'arc-testnet'
+      ? 'var(--badge-light)'
+      : 'var(--planet-badge)'
 
   const body = (
     <>
@@ -51,17 +56,17 @@ export function Planet({
         opacity={test ? 0.3 : 0.26}
       />
 
-      {/* Uniform contrast disc, adapted to the current theme. */}
+      {/* Contrast disc, with a dedicated light disc for Arc. */}
       <circle
         data-part="badge"
         cx={x}
         cy={y}
         r={badgeRadius}
-        fill="var(--planet-badge)"
+        fill={badgeFill}
         stroke="none"
       />
 
-      {/* Original network logo, enlarged without filters or recoloring. */}
+      {/* Original network logo, without filters or recoloring. */}
       <image
         data-part="logo"
         href={network.logo}
