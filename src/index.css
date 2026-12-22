@@ -215,6 +215,9 @@ button {
   --test-lo: #7d82ac;
   --test-rim: #dcdff2;
 
+  /* Uniform planet disc: light in dark theme. */
+  --planet-badge: #f7fafc;
+
   --badge-light: #f7fafc;
   --badge-dark: #0b1118;
 
@@ -237,6 +240,9 @@ button {
   --planet-lo: #0a6477;
   --planet-rim: #ffffff;
   --test-rim: #ffffff;
+
+  /* Uniform planet disc: dark in light theme. */
+  --planet-badge: #0b1118;
 
   --logo-outline: rgba(13, 143, 138, 0.68);
 
