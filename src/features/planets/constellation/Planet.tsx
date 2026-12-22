@@ -15,49 +15,34 @@ export interface PlanetProps {
 }
 
 /**
- * One planet: a lit sphere with a larger, unobstructed network logo.
- * A subtle turquoise outline frames the logo without adding a background disc.
- * Test networks retain their distinct cool sphere and halo.
+ * One network: an unobstructed original logo with a subtle, consistent halo.
+ * No coloured sphere, background disc or outline is placed behind the logo.
+ * Mainnet and Testnet retain distinct halo colours.
  */
 export function Planet({ network, at, integration, href, onOpen, hidden, label }: PlanetProps) {
   const test = network.kind === 'testnet'
   const { x, y, r } = at
 
   const logo = r * 1.35
-  const logoFrame = logo * 0.62
 
   const body = (
     <>
-      <circle cx={x} cy={y} r={r + 14} fill="transparent" />
+      <circle
+        cx={x}
+        cy={y}
+        r={r + 14}
+        fill="transparent"
+      />
 
       <circle
         data-part="halo"
         cx={x}
         cy={y}
         r={r + (test ? 12 : 8)}
-        fill={test ? 'var(--test-mid)' : 'var(--planet-mid)'}
-        opacity={test ? 0.2 : 0.1}
-      />
-
-      <circle
-        data-part="sphere"
-        cx={x}
-        cy={y}
-        r={r}
-        fill={test ? 'url(#cs-test)' : 'url(#cs-planet)'}
-        stroke={test ? 'var(--test-rim)' : 'var(--planet-rim)'}
-        strokeWidth={3.4}
-      />
-
-      <circle
-        data-part="logo-outline"
-        cx={x}
-        cy={y}
-        r={logoFrame}
         fill="none"
-        stroke="var(--logo-outline)"
-        strokeWidth={1.5}
-        opacity={0.9}
+        stroke={test ? 'var(--test-mid)' : 'var(--planet-mid)'}
+        strokeWidth={8}
+        opacity={test ? 0.2 : 0.16}
       />
 
       <image
@@ -92,7 +77,7 @@ export function Planet({ network, at, integration, href, onOpen, hidden, label }
         {...common}
         href={href}
         aria-label={label}
-        className="cursor-pointer outline-none [&:focus-visible>circle[data-part=sphere]]:stroke-[var(--accent)] [&:hover>circle[data-part=halo]]:opacity-40"
+        className="cursor-pointer outline-none [&:hover>circle[data-part=halo]]:opacity-40"
         onClick={(e) => {
           if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
           e.preventDefault()
