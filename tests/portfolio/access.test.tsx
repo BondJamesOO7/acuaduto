@@ -209,7 +209,7 @@ describe('[fixture] the pages', () => {
     const src = readFileSync('src/features/portfolio/AccessModes.tsx', 'utf8')
     expect(src).toContain("t('Connect a wallet')")
     expect(src).toContain("t('Look up a public address')")
-    expect(src).toContain('order-1 lg:order-2')
+    expect(src).toContain('order-1 min-w-0 lg:order-2')
     expect(src).not.toMatch(/seed|mnemonic|private key|password/i)
     expect(src).not.toMatch(/useWriteContract|useSendTransaction|signMessage|signTypedData/)
     const home = readFileSync('src/features/portfolio/index.tsx', 'utf8')
