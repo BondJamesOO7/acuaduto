@@ -12,6 +12,8 @@ export interface PriceQuote {
   confidence: number | null
   /** Unix seconds of the price, when the source gives it. */
   at: number | null
+  /** Who priced it, when it is not the default source (DefiLlama). */
+  source?: 'tonapi'
 }
 
 export interface PricesResponse {
@@ -27,7 +29,7 @@ export interface PricesResponse {
 }
 
 export type PositionKind = 'delegated' | 'undelegated' | 'pending-withdrawal' | 'rewards' | 'spot'
-export type PositionProtocol = 'hyperliquid-staking' | 'hyperliquid-spot' | 'sui-staking' | 'cardano-delegation'
+export type PositionProtocol = 'hyperliquid-staking' | 'hyperliquid-spot' | 'sui-staking' | 'cardano-delegation' | 'ton-staking'
 
 export interface Position {
   id: string

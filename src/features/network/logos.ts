@@ -11,7 +11,7 @@ import polygon from '@/assets/networks/polygon.svg'
 import robinhood from '@/assets/networks/robinhood.svg'
 import solana from '@/assets/networks/solana.svg'
 import sui from '@/assets/networks/sui.svg'
-import thorchain from '@/assets/networks/thorchain.svg'
+import ton from '@/assets/networks/ton.svg'
 import tron from '@/assets/networks/tron.svg'
 
 /**
@@ -35,6 +35,6 @@ export const NETWORK_LOGOS: Record<string, string> = {
   'arc-testnet': arc,
   'robinhood-chain': robinhood,
   near,
-  thorchain,
+  ton,
   tron,
 }

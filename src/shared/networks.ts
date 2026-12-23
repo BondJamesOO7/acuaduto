@@ -1,4 +1,5 @@
 import { parseAddress } from './address.js'
+import { parseTonAddress } from './ton.js'
 
 /**
  * The networks Meridian can READ, in one list, by family. A family is a way of identifying accounts and activity: EVM has chain ids,
@@ -14,7 +15,7 @@ import { parseAddress } from './address.js'
  *   unavailable nothing could be read from an acceptable source
  * A network in the selector is not "active" because it is listed.
  */
-export type NetworkFamily = 'evm' | 'solana' | 'sui' | 'cardano'
+export type NetworkFamily = 'evm' | 'solana' | 'sui' | 'cardano' | 'ton' | 'tron' | 'near'
 export type NetworkState = 'active' | 'limited' | 'planned' | 'unavailable'
 export type CapabilityKey = 'balance' | 'tokens' | 'activity' | 'analysis'
 export type CapabilityState = 'available' | 'limited' | 'unavailable'
@@ -41,6 +42,7 @@ export const SOURCES: Record<string, NetworkSource> = {
   'solana-rpc': { id: 'solana-rpc', label: 'Solana public RPC', terms: 'api.mainnet-beta.solana.com: free, rate limited per IP and per method (the response reports them); meant for light use, no availability promise.' },
   'sui-graphql': { id: 'sui-graphql', label: 'Sui GraphQL (public)', terms: 'graphql.mainnet.sui.io: public, rate limited, no availability promise. The older public JSON-RPC was verified to be deprecated and is not used.' },
   defillama: { id: 'defillama', label: 'DefiLlama public API', terms: 'api.llama.fi: public, no key. Its figures are measurements and labels published by DefiLlama from adapters kept by its community; Meridian does not verify them. Its terms and rate limits were not checked beyond the fact that it answers without a key.' },
+  tonapi: { id: 'tonapi', label: 'TonAPI (public)', terms: 'tonapi.io: keyless access answers (checked 2026-12-23) with a low request rate, so calls are spaced about one per second; a key lifts the limit. Verified jetton flags and prices are the service\'s own.' },
   koios: { id: 'koios', label: 'Koios public API', terms: 'api.koios.rest public tier: no key, 5,000 requests per day, 100 per 10 seconds; its terms permit commercial and automated use within those limits.' },
 }
 
@@ -145,6 +147,13 @@ export const NETWORKS: readonly NetworkDef[] = [
     blocker: 'The public tier allows 5,000 requests per day. Shelley payment addresses (addr1...) and stake addresses (stake1...) are read; a stake address stands for every address of its stake key. Transactions are listed by hash without decoding.',
     capabilities: { balance: { state: 'available', source: 'koios' }, tokens: { state: 'limited', source: 'koios', note: 'Native assets show policy, name and quantity.' }, activity: { state: 'limited', source: 'koios', note: 'Hash, block and time only.' }, analysis: NO_ANALYSIS },
   },
+  {
+    key: 'ton', name: 'TON', family: 'ton', environment: 'mainnet', nativeId: '-239', scope: 'ton:-239', symbol: 'TON', decimals: 9,
+    explorer: { name: 'Tonviewer', base: 'https://tonviewer.com', addressPath: '/', txPath: '/transaction/' },
+    color: '#0098EA', state: 'limited', sources: ['tonapi'], verifiedAt: '2026-12-23',
+    blocker: 'The public TonAPI answers without a key at a low rate, so each reading takes a few seconds. Jettons the service flags as scam are left out, and jettons are priced with the service\'s own rates.',
+    capabilities: { balance: { state: 'available', source: 'tonapi' }, tokens: { state: 'limited', source: 'tonapi', note: 'Jettons with their own decimals, symbol and name. Scam-flagged jettons are left out.' }, activity: { state: 'limited', source: 'tonapi', note: 'Events of the account, newest first, as the service describes them.' }, analysis: NO_ANALYSIS },
+  },
 ]
 
 export const PRIMARY_NETWORK = 'base-sepolia'
@@ -155,13 +164,14 @@ export const hasCapability = (n: NetworkDef, key: CapabilityKey): boolean => n.c
 
 /** The link to an address or a transaction on the network's explorer. Only built from a validated value. */
 export function explorerLink(n: NetworkDef, kind: 'address' | 'tx', id: string): string | null {
-  if (!/^[A-Za-z0-9]{8,120}$/.test(id)) return null
+  if (!/^[A-Za-z0-9_-]{8,120}$/.test(id)) return null
   // A Cardano stake address has its own page on the explorer.
   if (n.family === 'cardano' && kind === 'address' && id.startsWith('stake1')) return `${n.explorer.base}/stake/${id}`
   return `${n.explorer.base}${kind === 'address' ? n.explorer.addressPath : n.explorer.txPath}${id}`
 }
 
 /* ----- addresses, by family ----- */
+
 
 const B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
 function base58Decode(text: string): Uint8Array | null {
@@ -249,6 +259,11 @@ export function parseNetworkAddress(n: NetworkDef, input: unknown): string | nul
       return parseSuiAddress(input)
     case 'cardano':
       return parseCardanoAddress(input)
+    case 'ton':
+      return parseTonAddress(input)
+    case 'tron':
+    case 'near':
+      return null
   }
 }
 
@@ -258,6 +273,7 @@ export function familyOfAddress(input: string): NetworkFamily | null {
   if (/^0x[0-9a-fA-F]{40}$/.test(v)) return 'evm'
   if (/^0x[0-9a-fA-F]{64}$/.test(v)) return 'sui'
   if (v.startsWith('addr1') || v.startsWith('stake1')) return 'cardano'
+  if (parseTonAddress(v)) return 'ton'
   if (parseSolanaAddress(v)) return 'solana'
   return null
 }

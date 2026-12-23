@@ -16,6 +16,9 @@ export const DEFAULT_NETWORKS: Record<NetworkFamily, string[]> = {
   evm: ['ethereum', 'base', 'avalanche', 'bnb', 'hyperevm'],
   solana: ['solana'],
   sui: ['sui'],
+  ton: ['ton'],
+  tron: ['tron'],
+  near: ['near'],
   cardano: ['cardano'],
 }
 

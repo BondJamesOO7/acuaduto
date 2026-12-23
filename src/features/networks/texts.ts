@@ -98,6 +98,9 @@ export const ARCH_TEXT: Record<NetworkFamily, string> = {
   solana: T('Solana: accounts and programs, with transactions confirmed in slots.'),
   sui: T('Sui: an object-centric chain, with transactions grouped in checkpoints.'),
   cardano: T('Cardano: an extended UTxO chain, with time counted in epochs of five days.'),
+  ton: T('TON: accounts that are smart contracts, talking by messages, with tokens called jettons.'),
+  tron: T('TRON: accounts with bandwidth and energy resources, and tokens on TRC-10 and TRC-20.'),
+  near: T('NEAR: named accounts with access keys, on a chain split into shards.'),
 }
 
 export const SCOPE_NETWORK = T('Whole network')

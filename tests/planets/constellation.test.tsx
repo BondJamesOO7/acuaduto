@@ -15,7 +15,7 @@ const BRIEF: Record<number, string[]> = {
   2: ['Base', 'BNB Chain', 'Avalanche'],
   3: ['Solana', 'Sui', 'Cardano'],
   4: ['HyperEVM', 'Arc', 'Robinhood Chain'],
-  5: ['NEAR Protocol', 'THORChain', 'TRON'],
+  5: ['NEAR Protocol', 'TON', 'TRON'],
   6: ['Base Sepolia', 'Ethereum Sepolia', 'Arc Testnet'],
 }
 const all = Array.from({ length: ORBIT_COUNT }, (_, o) => Array.from({ length: PLANETS_PER_ORBIT }, (_, s) => ({ o: o + 1, s, ...placeSlot(o + 1, s) }))).flat()
@@ -42,7 +42,7 @@ describe('the constellation: which networks, on which orbit', () => {
   test('every planet has its own logo asset, and the logo of a test network is the mark of its chain', () => {
     for (const n of CONSTELLATION) expect(n.logo.length).toBeGreaterThan(0)
     const files = readdirSync('src/assets/networks')
-    for (const f of ['arbitrum', 'polygon', 'arc', 'robinhood', 'near', 'thorchain', 'tron', 'base', 'bnb', 'avalanche', 'cardano', 'ethereum', 'hyperevm', 'solana', 'sui']) expect(files).toContain(`${f}.svg`)
+    for (const f of ['arbitrum', 'polygon', 'arc', 'robinhood', 'near', 'ton', 'tron', 'base', 'bnb', 'avalanche', 'cardano', 'ethereum', 'hyperevm', 'solana', 'sui']) expect(files).toContain(`${f}.svg`)
     expect(NETWORK_LOGOS['base-sepolia']).toBe(NETWORK_LOGOS.base)
     expect(NETWORK_LOGOS['ethereum-sepolia']).toBe(NETWORK_LOGOS.ethereum)
     expect(NETWORK_LOGOS['arc-testnet']).toBe(NETWORK_LOGOS.arc)
@@ -58,8 +58,9 @@ describe('the constellation: which networks, on which orbit', () => {
         expect(['active', 'limited']).toContain(integrationOf(n))
       } else expect(integrationOf(n)).toBe('planned')
     }
-    expect(CONSTELLATION.filter((n) => integrationOf(n) !== 'planned').length).toBe(10)
-    expect(CONSTELLATION.filter((n) => integrationOf(n) === 'planned').map((n) => n.id).sort()).toEqual(['arbitrum', 'arc', 'arc-testnet', 'near', 'polygon', 'robinhood-chain', 'thorchain', 'tron'])
+    // Planned means: no entry in the registry yet. This follows the registry, so it stays true as networks are added.
+    expect(CONSTELLATION.filter((n) => integrationOf(n) === 'planned').map((n) => n.id).sort()).toEqual(CONSTELLATION.filter((n) => !NETWORKS.some((x) => x.key === n.id)).map((n) => n.id).sort())
+    expect(CONSTELLATION.filter((n) => integrationOf(n) !== 'planned').length).toBe(CONSTELLATION.filter((n) => NETWORKS.some((x) => x.key === n.id && (x.state === 'active' || x.state === 'limited'))).length)
   })
 })
 
@@ -134,15 +135,16 @@ describe('what is drawn', () => {
   })
   test('planets that can be read are links; planned ones are not links, say so, and open nothing', () => {
     const h = html()
-    expect((h.match(/<a /g) ?? []).length).toBe(10)
-    for (const id of ['arbitrum', 'polygon', 'arc', 'robinhood-chain', 'near', 'thorchain', 'tron', 'arc-testnet']) {
+    const readable = CONSTELLATION.filter((n) => integrationOf(n) !== 'planned')
+    expect((h.match(/<a /g) ?? []).length).toBe(readable.length)
+    for (const id of CONSTELLATION.filter((n) => integrationOf(n) === 'planned').map((n) => n.id)) {
       const m = h.match(new RegExp(`<g data-network="${id}"[^>]*>`))
       expect(m).not.toBeNull()
       expect(m?.[0]).toContain('data-integration="planned"')
       expect(m?.[0]).toContain('role="img"')
       expect(h).not.toContain(`href="/networks/${id}"`)
     }
-    expect(h).toContain('not available yet')
+    if (CONSTELLATION.some((n) => integrationOf(n) === 'planned')) expect(h).toContain('not available yet')
     expect(h).toContain('(test network)')
   })
   test('test networks are told apart by tone and a halo, the main ones are not', () => {

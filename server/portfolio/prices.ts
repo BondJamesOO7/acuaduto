@@ -1,6 +1,8 @@
 import { Caller, bad, isRecord, type ReaderDeps } from '../networks/common.js'
 import type { PriceQuote, PricesResponse } from '../../src/shared/portfolioData.js'
 import type { NetworkDef } from '../../src/shared/networks.js'
+import { parseTonAccount, rawTon } from '../../src/shared/ton.js'
+import { GAP_MS, TONAPI_HOST } from '../networks/ton.js'
 
 const HOST = 'coins.llama.fi'
 
@@ -14,6 +16,7 @@ const NATIVE: Record<string, string> = {
   solana: 'solana',
   sui: 'sui',
   cardano: 'cardano',
+  ton: 'the-open-network',
 }
 /** Token prefixes the price service uses, by network. */
 const PREFIX: Record<string, string> = { ethereum: 'ethereum', base: 'base', avalanche: 'avax', bnb: 'bsc', hyperevm: 'hyperliquid', solana: 'solana', sui: 'sui' }
@@ -51,6 +54,7 @@ export function createPriceService(options: PriceServiceOptions = {}) {
   const ttl = options.ttlMs ?? 60_000
   const caller = new Caller([HOST], options.deps ?? { timeoutMs: 9000 }, { concurrency: 2 })
   const cache = new Map<string, { at: number; quote: PriceQuote | null }>()
+  const tonapi = new Caller([TONAPI_HOST], options.deps ?? { timeoutMs: 9000 }, { concurrency: 1, minGapMs: (options.deps ?? { timeoutMs: 9000 }).paceMs ?? GAP_MS })
 
   async function read(net: NetworkDef, ids: string[]): Promise<PricesResponse> {
     const generatedAt = new Date(now()).toISOString()
@@ -59,7 +63,15 @@ export function createPriceService(options: PriceServiceOptions = {}) {
     const quotes: Record<string, PriceQuote> = {}
     const missing: string[] = []
     const wanted: Array<{ id: string; key: string }> = []
+    const tonTokens: string[] = []
     for (const id of ids) {
+      // TON jettons are priced by TonAPI's own rates, by raw address; the native coin by DefiLlama like the others.
+      if (net.family === 'ton' && id !== 'native') {
+        const a = parseTonAccount(id)
+        if (a) tonTokens.push(rawTon(a))
+        else missing.push(id)
+        continue
+      }
       const key = priceKey(net, id)
       if (!key) {
         missing.push(id)
@@ -82,6 +94,27 @@ export function createPriceService(options: PriceServiceOptions = {}) {
         cache.set(key, { at: now(), quote })
         if (quote) quotes[id] = quote
         else missing.push(id)
+      }
+    }
+    if (tonTokens.length > 0) {
+      const list = [...new Set(tonTokens)].slice(0, 100)
+      // A failure of this source leaves the jettons unpriced; it does not take the native price down with it.
+      let rates: Record<string, unknown> | null = null
+      try {
+        const out = await tonapi.call(new URL(`https://${TONAPI_HOST}/v2/rates?tokens=${list.map(encodeURIComponent).join(',')}&currencies=usd`))
+        rates = isRecord(out) && isRecord(out.rates) ? out.rates : null
+      } catch {
+        rates = null
+      }
+      if (!rates) missing.push(...tonTokens.map((t) => t))
+      const table = rates ?? {}
+      for (const id of rates ? ids : []) {
+        const a = id === 'native' ? null : parseTonAccount(id)
+        if (!a) continue
+        const row = table[rawTon(a)]
+        const usd = isRecord(row) && isRecord(row.prices) && typeof row.prices.USD === 'number' && Number.isFinite(row.prices.USD) && row.prices.USD > 0 ? row.prices.USD : null
+        if (usd === null) missing.push(id)
+        else quotes[id] = { usd, symbol: null, confidence: null, at: null, source: 'tonapi' }
       }
     }
     return { ...base, quotes, missing, reason: null }

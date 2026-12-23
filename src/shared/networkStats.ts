@@ -110,6 +110,7 @@ export const NETWORK_METRICS: Record<string, { network: MetricId[]; apps: Metric
   solana: { network: ['tx-throughput', 'tx-total'], apps: ['tvl', 'dex-volume-24h'] },
   sui: { network: ['tx-throughput', 'tx-24h', 'tx-total'], apps: ['tvl', 'dex-volume-24h'] },
   cardano: { network: ['epoch-tx'], apps: ['tvl', 'dex-volume-24h'] },
+  ton: { network: [], apps: ['tvl', 'dex-volume-24h'] },
 }
 
 /** The metric no free source defines in a way that can be defended on every network. Always listed as unavailable. */

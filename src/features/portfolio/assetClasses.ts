@@ -13,6 +13,7 @@ const STABLE: Record<string, string[]> = {
   hyperevm: ['0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb'],
   solana: ['epjfwdd5aufqssqem2qn1xzybapc8g4weggkzwytdt1v', 'es9vmfrzacermjfrf4h2fyd4kconky11mcce8benwnyb'],
   sui: ['0xdba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7::usdc::usdc'],
+  ton: ['0:b113a994b5024a16719f69139328eb759596c38a25f59028b146fecdc3621dfe'],
 }
 const WRAPPED: Record<string, string[]> = {
   ethereum: ['0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2'],
@@ -48,6 +49,7 @@ export function familyOf(networkKey: string, assetId: string, symbol: string | n
     if (networkKey === 'solana') return 'SOL'
     if (networkKey === 'sui') return 'SUI'
     if (networkKey === 'cardano') return 'ADA'
+    if (networkKey === 'ton') return 'TON'
     return nativeSymbol || networkKey
   }
   return `${networkKey}:${assetId}`

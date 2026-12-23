@@ -27,7 +27,7 @@ export async function pool<T>(jobs: Array<() => Promise<T>>, width = 4): Promise
   return out
 }
 
-const POSITION_NETWORKS = new Set(['hyperevm', 'sui', 'cardano'])
+const POSITION_NETWORKS = new Set(['hyperevm', 'sui', 'cardano', 'ton'])
 
 export async function readOne(wallet: SavedWallet, net: NetworkDef): Promise<WalletNetworkInput> {
   const base = { walletId: wallet.id, networkKey: net.key }

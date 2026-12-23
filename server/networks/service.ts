@@ -4,6 +4,7 @@ import type { NativeAmount, NetworkSectionName, NetworkSectionResponse, NSection
 import type { ReaderDeps } from './common.js'
 import { createCardanoReader } from './cardano.js'
 import { createEvmReader } from './evm.js'
+import { createTonReader } from './ton.js'
 import { createSolanaReader } from './solana.js'
 import { createSuiReader } from './sui.js'
 import type { NetworkReader } from './types.js'
@@ -18,6 +19,11 @@ export function createReader(net: NetworkDef, deps: ReaderDeps): NetworkReader {
       return createSuiReader(net, deps)
     case 'cardano':
       return createCardanoReader(net, deps)
+    case 'ton':
+      return createTonReader(net, deps)
+    case 'tron':
+    case 'near':
+      throw new Error(`No reader for ${net.key} yet`)
   }
 }
 

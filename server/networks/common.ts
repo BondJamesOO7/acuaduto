@@ -8,6 +8,8 @@ export interface ReaderDeps {
   timeoutMs: number
   fetchImpl?: typeof fetch
   retry?: Partial<RetryPolicy>
+  /** Spacing between calls to a source with a low keyless rate (tests set 0). */
+  paceMs?: number
 }
 
 /** Calls a fixed host with the shared safe fetch (https only, fixed hosts, no redirects, size and time caps, safe errors). */

@@ -8,7 +8,7 @@ import { Link } from '@/app/router'
 import { clearLookupIntent, setLookup, useLookupIntent, useSelection } from './selection'
 
 export const STATE_TEXT: Record<NetworkState, string> = { active: T('Active'), limited: T('Limited'), planned: T('Planned'), unavailable: T('Unavailable') }
-export const FAMILY_TEXT: Record<NetworkFamily, string> = { evm: T('EVM'), solana: T('Solana'), sui: T('Sui'), cardano: T('Cardano') }
+export const FAMILY_TEXT: Record<NetworkFamily, string> = { evm: T('EVM'), solana: T('Solana'), sui: T('Sui'), cardano: T('Cardano'), ton: T('TON'), tron: T('TRON'), near: T('NEAR') }
 export const ENV_TEXT = { mainnet: T('Mainnet'), testnet: T('Testnet') } as const
 const CAP_TEXT: Record<CapabilityKey, string> = { balance: T('Balance'), tokens: T('Tokens'), activity: T('Activity'), analysis: T('Analysis') }
 const CAP_STATE_TEXT = { available: T('available'), limited: T('limited'), unavailable: T('not available') } as const

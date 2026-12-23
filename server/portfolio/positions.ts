@@ -1,7 +1,9 @@
 import { EngineError } from '../engine/errors.js'
 import { Caller, bad, integer, isRecord, rawAmount, str, type ReaderDeps } from '../networks/common.js'
+import { GAP_MS, TONAPI_HOST } from '../networks/ton.js'
+import { parseTonAddress } from '../../src/shared/ton.js'
 import type { NSection } from '../../src/shared/networkData.js'
-import type { Position, PositionsData, PositionsResponse } from '../../src/shared/portfolioData.js'
+import type { Position, PositionKind, PositionsData, PositionsResponse } from '../../src/shared/portfolioData.js'
 import { isCardanoStake, type NetworkDef } from '../../src/shared/networks.js'
 
 const HL = new URL('https://api.hyperliquid.xyz/info')
@@ -37,6 +39,7 @@ export function createPositionsService(options: PositionsServiceOptions = {}) {
   const hl = new Caller([HL.hostname], deps, { concurrency: 2 })
   const sui = new Caller([SUI.hostname], deps, { concurrency: 1 })
   const koios = new Caller(['api.koios.rest'], deps, { concurrency: 2 })
+  const tonapi = new Caller([TONAPI_HOST], deps, { concurrency: 1, minGapMs: deps.paceMs ?? GAP_MS })
   const cache = new Map<string, { at: number; value: NSection<PositionsData> }>()
   const inflight = new Map<string, Promise<NSection<PositionsData>>>()
 
@@ -128,11 +131,33 @@ export function createPositionsService(options: PositionsServiceOptions = {}) {
     return { positions: out, notes: ['stake-account-wide'] }
   }
 
+  /** TON nominator pools and liquid staking pools that TonAPI knows for the account. The shape was read from the documentation; no staking account was found to test it on real data. */
+  async function tonStaking(net: NetworkDef, address: string): Promise<PositionsData> {
+    const a = parseTonAddress(address)
+    if (!a) throw new EngineError('invalid_address')
+    const out = await tonapi.call(new URL(`https://${TONAPI_HOST}/v2/staking/nominator/${a}/pools`))
+    if (!isRecord(out) || !Array.isArray(out.pools)) throw bad()
+    const positions: Position[] = []
+    const common = { networkKey: net.key, layer: 'native-chain' as const, assetId: 'native', symbol: 'TON', decimals: 9, protocol: 'ton-staking' as const, counted: true }
+    for (const p of out.pools) {
+      if (!isRecord(p)) continue
+      const pool = str(p.pool)
+      if (!pool || !parseTonAddress(pool)) continue
+      const rows: Array<[string, PositionKind, unknown]> = [['staked', 'delegated', p.amount], ['deposit-pending', 'undelegated', p.pending_deposit], ['withdraw-pending', 'pending-withdrawal', p.pending_withdraw], ['withdraw-ready', 'undelegated', p.ready_withdraw]]
+      for (const [tag, kind, value] of rows) {
+        const raw = typeof value === 'number' ? (Number.isSafeInteger(value) && value >= 0 ? String(value) : null) : rawAmount(value)
+        if (raw && raw !== '0') positions.push({ ...common, id: `ton:${tag}:${pool}`, kind, raw, details: { pool: parseTonAddress(pool) } })
+      }
+    }
+    return { positions, notes: [] }
+  }
+
   async function compute(net: NetworkDef, address: string): Promise<NSection<PositionsData>> {
     try {
       if (net.key === 'hyperevm') return { status: 'ok', data: await hyperliquid(net, address) }
       if (net.key === 'sui') return { status: 'ok', data: await suiStaking(net, address) }
       if (net.key === 'cardano') return { status: 'ok', data: await cardano(net, address) }
+      if (net.key === 'ton') return { status: 'ok', data: await tonStaking(net, address) }
       return { status: 'unsupported', reason: 'No source of staking or other positions was adopted for this network.' }
     } catch (e) {
       return { status: 'error', error: { code: e instanceof EngineError ? e.code : 'provider_unavailable' } }

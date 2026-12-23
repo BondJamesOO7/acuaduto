@@ -52,7 +52,7 @@ const ROWS: Row[] = [
   ['robinhood-chain', 'Robinhood Chain', 4, 2, { badge: 'dark' }],
   // Orbit 5: other networks
   ['near', 'NEAR Protocol', 5, 0, { badge: 'dark' }],
-  ['thorchain', 'THORChain', 5, 1],
+  ['ton', 'TON', 5, 1, { registryKey: 'ton' }],
   ['tron', 'TRON', 5, 2],
   // Orbit 6: test networks
   ['base-sepolia', 'Base Sepolia', 6, 0, { registryKey: 'base-sepolia' }],

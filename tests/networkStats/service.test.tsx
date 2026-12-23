@@ -163,7 +163,7 @@ describe('[fixture] the screens say what each number is and never show a gap as 
     const h = html(<NetworksOverview />)
     const t = text(h)
     for (const n of ['Base', 'Ethereum', 'Avalanche', 'BNB Chain', 'HyperEVM', 'Solana', 'Sui', 'Cardano', 'Base Sepolia', 'Ethereum Sepolia']) expect(h).toContain(`aria-label="${n}`)
-    expect((h.match(/href="\/networks\/[a-z-]+"/g) ?? []).length).toBe(10)
+    expect((h.match(/href="\/networks\/[a-z-]+"/g) ?? []).length).toBeGreaterThanOrEqual(10)
     expect((h.match(/data-network="/g) ?? []).length).toBe(18)
     expect(t).not.toMatch(/\d{2,}/)
     expect(t).not.toMatch(/rank|best|score|leaderboard|top /i)

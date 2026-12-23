@@ -40,7 +40,7 @@ for (const net of NETWORKS) {
     const out: string[] = [`## ${net.key} ${address.slice(0, 12)}…`]
     const bal = await svc.read(net, address, 'balance', null)
     if (bal.result.status === 'ok') {
-      const b = bal.result.data
+      const b = bal.result.data as { raw: string; decimals: number; symbol: string }
       out.push(`balance ${fmt(b.raw, b.decimals)} ${b.symbol}`)
       const rpc = SECOND_RPC[net.key]
       if (rpc && net.family === 'evm') {
@@ -49,7 +49,7 @@ for (const net of NETWORKS) {
           const j = (await r.json()) as { result?: string }
           const other = j.result ? BigInt(j.result).toString() : null
           const diff = other === null ? null : Math.abs(Number(BigInt(b.raw) - BigInt(other)) / 1e18)
-          out.push(`second RPC ${other === null ? 'no answer' : diff! < 0.001 ? 'same (±0.001)' : `DIFFERS by ${diff}`}`)
+          out.push(`second RPC ${other === null ? 'no answer' : (diff ?? 1) < 0.001 ? 'same (±0.001)' : `DIFFERS by ${diff}`}`)
         } catch {
           out.push('second RPC failed')
         }
@@ -58,7 +58,7 @@ for (const net of NETWORKS) {
     const tok = await svc.read(net, address, 'tokens', null)
     let ids: string[] = ['native']
     if (tok.result.status === 'ok') {
-      const items = tok.result.data.items
+      const items = (tok.result.data as { items: Array<{ id: string; symbol: string | null; raw: string; decimals: number | null }> }).items
       ids = ['native', ...items.map((t) => t.id)]
       const unknown = items.filter((t) => t.decimals === null).length
       out.push(`tokens ${items.length} (decimals unknown: ${unknown}) ${items.slice(0, 4).map((t) => `${t.symbol ?? '?'}=${fmt(t.raw, t.decimals)}`).join(' ')}`)
@@ -66,7 +66,7 @@ for (const net of NETWORKS) {
     const p = await prices.read(net, ids.slice(0, 40))
     out.push(`prices ${Object.keys(p.quotes).length}/${ids.slice(0, 40).length} (native ${p.quotes.native?.usd ?? 'none'})`)
     const act = await svc.read(net, address, 'activity', null)
-    out.push(act.result.status === 'ok' ? `history ${act.result.data.items.length} items, more=${act.result.data.nextCursor ? 'yes' : 'no'}` : `history ${act.result.status}`)
+    out.push(act.result.status === 'ok' ? `history ${(act.result.data as { items: unknown[] }).items.length} items, more=${(act.result.data as { nextCursor: string | null }).nextCursor ? 'yes' : 'no'}` : `history ${act.result.status}`)
     const pos = await positions.read(net, address)
     out.push(pos.result.status === 'ok' ? `positions ${pos.result.data.positions.length}: ${[...new Set(pos.result.data.positions.map((x) => x.kind))].join(',')}` : `positions ${pos.result.status}`)
     console.log(out.join(' | '))

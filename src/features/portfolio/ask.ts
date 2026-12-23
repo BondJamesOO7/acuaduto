@@ -49,7 +49,7 @@ export function detectIntent(question: string): Intent | null {
 }
 
 /** Names a question can use for a network, in the three languages. */
-const NETWORK_WORDS: Array<[string, string]> = [['ethereum-sepolia', 'ethereum sepolia'], ['base-sepolia', 'base sepolia'], ['ethereum', 'ethereum'], ['base', 'base'], ['avalanche', 'avalanche|avax'], ['bnb', 'bnb|bsc|binance'], ['hyperevm', 'hyperevm|hyperliquid'], ['solana', 'solana'], ['sui', 'sui'], ['cardano', 'cardano']]
+const NETWORK_WORDS: Array<[string, string]> = [['ethereum-sepolia', 'ethereum sepolia'], ['base-sepolia', 'base sepolia'], ['ethereum', 'ethereum'], ['base', 'base'], ['avalanche', 'avalanche|avax'], ['bnb', 'bnb|bsc|binance'], ['hyperevm', 'hyperevm|hyperliquid'], ['solana', 'solana'], ['sui', 'sui'], ['cardano', 'cardano'], ['ton', 'ton|toncoin']]
 /** The network a question names, or null. A question that names none does not get one chosen for it. */
 export function networkIn(question: string): string | null {
   for (const [key, alts] of NETWORK_WORDS) if (words(alts).test(question)) return key

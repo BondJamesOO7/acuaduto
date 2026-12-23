@@ -5,11 +5,11 @@ import { NETWORK_TEXTS } from '../../src/features/network/networkTexts'
 import { translations } from '../../src/lib/translations'
 import { NETWORKS, SOURCES, explorerLink, familyOfAddress, hasCapability, networkByKey, parseCardanoAddress, parseNetworkAddress, parseSolanaAddress, parseSuiAddress, readableNetworks } from '../../src/shared/networks'
 
-const EXPECTED = ['base', 'base-sepolia', 'ethereum', 'ethereum-sepolia', 'avalanche', 'bnb', 'hyperevm', 'solana', 'sui', 'cardano']
+const EXPECTED = ['base', 'base-sepolia', 'ethereum', 'ethereum-sepolia', 'avalanche', 'bnb', 'hyperevm', 'solana', 'sui', 'cardano', 'ton']
 const net = (key: string) => networkByKey(key) as NonNullable<ReturnType<typeof networkByKey>>
 
 describe('the registry: exactly the networks that were asked for', () => {
-  test('the ten networks are there, no more, with unique keys and scopes', () => {
+  test('the networks of the registry are there, no more, with unique keys and scopes', () => {
     expect(NETWORKS.map((n) => n.key).sort()).toEqual([...EXPECTED].sort())
     expect(new Set(NETWORKS.map((n) => n.scope)).size).toBe(NETWORKS.length)
   })

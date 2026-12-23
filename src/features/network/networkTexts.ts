@@ -5,6 +5,20 @@ import { T } from '@/lib/i18n'
  * proves none was forgotten. The registry stays plain data shared with the server; the screens translate these by lookup.
  */
 export const NETWORK_TEXTS: readonly string[] = [
+  T('TON'),
+  T('TRON'),
+  T('NEAR'),
+  T('TonAPI (public)'),
+  T('tonapi.io: keyless access answers (checked 2026-12-23) with a low request rate, so calls are spaced about one per second; a key lifts the limit. Verified jetton flags and prices are the service\'s own.'),
+  T('TON: accounts that are smart contracts, talking by messages, with tokens called jettons.'),
+  T('TRON: accounts with bandwidth and energy resources, and tokens on TRC-10 and TRC-20.'),
+  T('NEAR: named accounts with access keys, on a chain split into shards.'),
+  T('A TON address has 48 characters (UQ... or EQ...) with a valid checksum, or the raw form 0:... with 64 hexadecimal characters.'),
+  T('A TRON address starts with T and has 34 characters in base58, with a valid checksum.'),
+  T('A NEAR account is a name such as alice.near, or 64 hexadecimal characters.'),
+  T('The public TonAPI answers without a key at a low rate, so each reading takes a few seconds. Jettons the service flags as scam are left out, and jettons are priced with the service\'s own rates.'),
+  T('Jettons with their own decimals, symbol and name. Scam-flagged jettons are left out.'),
+  T('Events of the account, newest first, as the service describes them.'),
   T('Tokens and history come from the keyless Routescan tier (2 requests per second, 10,000 per day), because the Blockscout instance now answers server requests with a bot challenge. The analysis is not built for this network yet.'),
   T('The balance is read from a public RPC. The Blockscout instance for Sepolia now answers server requests with a bot challenge, so tokens and history are often blocked.'),
   T('Often blocked by a bot challenge on the public indexer.'),

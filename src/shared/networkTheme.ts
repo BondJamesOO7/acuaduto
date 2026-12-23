@@ -19,6 +19,7 @@ export const NETWORK_THEMES: Record<string, NetworkTheme> = {
   solana: { brand: '#9945FF', secondary: '#14F195' },
   sui: { brand: '#4DA2FF', secondary: '#6FBCF0' },
   cardano: { brand: '#2F6FE4', secondary: '#0033AD' },
+  ton: { brand: '#0098EA', secondary: '#4FC3F7' },
   'ethereum-sepolia': { brand: '#8C9BE8', secondary: '#627EEA' },
   'base-sepolia': { brand: '#3C8AFF', secondary: '#0052FF' },
 }

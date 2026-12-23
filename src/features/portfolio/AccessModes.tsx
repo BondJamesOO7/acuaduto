@@ -12,12 +12,15 @@ import { useLookup, type LookupProblem } from './lookup'
 import { commitReads, getReads, pairKey } from './reads'
 import { DEFAULT_NETWORKS, addWallet, networksOfFamily, useWallets } from './store'
 
-const FAMILY_NAME: Record<NetworkFamily, string> = { evm: T('EVM'), solana: T('Solana'), sui: T('Sui'), cardano: T('Cardano') }
+const FAMILY_NAME: Record<NetworkFamily, string> = { evm: T('EVM'), solana: T('Solana'), sui: T('Sui'), cardano: T('Cardano'), ton: T('TON'), tron: T('TRON'), near: T('NEAR') }
 const FORMAT: Record<NetworkFamily, string> = {
   evm: T('An EVM address is 0x followed by 40 hexadecimal characters.'),
   solana: T('A Solana address has 32 to 44 characters in base58.'),
   sui: T('A Sui address is 0x followed by 64 hexadecimal characters.'),
   cardano: T('A Cardano address starts with addr1 (payment) or stake1 (stake) and has a valid checksum.'),
+  ton: T('A TON address has 48 characters (UQ... or EQ...) with a valid checksum, or the raw form 0:... with 64 hexadecimal characters.'),
+  tron: T('A TRON address starts with T and has 34 characters in base58, with a valid checksum.'),
+  near: T('A NEAR account is a name such as alice.near, or 64 hexadecimal characters.'),
 }
 const input = 'min-h-11 w-full rounded-xl border px-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]'
 const inputStyle = { background: 'var(--inner-bg)', borderColor: 'var(--border)', color: 'var(--ink)' }
