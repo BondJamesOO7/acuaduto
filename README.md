@@ -11,6 +11,8 @@ and recent activity (read as sent, received, approval, bet, market creation or c
 still placeholders marked "Not built yet". Everything is read only: nothing here signs or sends a transaction, and there are
 no contracts, tokens or prices (Base Sepolia assets have no market value).
 
+Meridian reads 18 networks (Ethereum, Arbitrum, Polygon, Base, BNB Chain, Avalanche, Solana, Sui, Cardano, HyperEVM, Arc, Robinhood Chain, NEAR, TON, TRON and three test networks); what each one gives, with its source and limits, is in `docs/CHAIN_INTEGRATION_STATUS.md`.
+
 Wallets opens on the portfolio of the public addresses you follow (connect a wallet or look up an address: both work, no extension needed), with one page per address. The Networks module shows what is happening on a whole blockchain (activity and applications, with source, period and freshness on every figure), apart from the wallet views that describe one address.
 
 ## Stack
@@ -45,7 +47,7 @@ comes from the Base Sepolia RPC and from Blockscout's public API; no account or 
 
 All optional, listed with their purpose in `.env.example`. Public ones start with `VITE_`: `VITE_APP_NAME`,
 `VITE_RPC_URL_BASE_SEPOLIA`, `VITE_API_BASE_URL`. Server only: `BASE_SEPOLIA_RPC_URL`, `BLOCKSCOUT_ENABLED`,
-`BLOCKSCOUT_API_KEY`, `WALLET_RATE_LIMIT_PER_MINUTE`, `NETWORK_RATE_LIMIT_PER_MINUTE` (default 240, for the network and portfolio reads), `PROVIDER_TIMEOUT_MS`. The optional `AI_*` variables, `AI_GENERATIVE_ENABLED`, `AI_ACCESS_TOKEN`, `INTELLIGENCE_RATE_LIMIT_PER_MINUTE` and `ASK_RATE_LIMIT_PER_MINUTE` (`AI_PROVIDER`, `AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY` and limits) configure the
+`BLOCKSCOUT_API_KEY`, `WALLET_RATE_LIMIT_PER_MINUTE`, `NETWORK_RATE_LIMIT_PER_MINUTE` (default 240, for the network and portfolio reads), `TRONGRID_API_KEY` (optional, a free key that lifts the TronGrid request limit; never exposed to the browser), `PROVIDER_TIMEOUT_MS`. The optional `AI_*` variables, `AI_GENERATIVE_ENABLED`, `AI_ACCESS_TOKEN`, `INTELLIGENCE_RATE_LIMIT_PER_MINUTE` and `ASK_RATE_LIMIT_PER_MINUTE` (`AI_PROVIDER`, `AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY` and limits) configure the
 server side AI reasoning engine; without them it answers from fixed rules. `UPSTASH_*` is reserved and not read yet. Never commit a `.env` file.
 
 ## Structure

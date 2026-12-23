@@ -16,31 +16,33 @@ Legend. **ok**: validated with a real read. **partial**: works with a stated lim
 **not built**: a source exists but no code reads it yet. **n/a**: the network has no such thing.
 "Prices" are USD estimates from the source named. An asset the source does not price is shown as not priced, never as zero.
 
-## Matrix (state on 2026-12-23)
+## Matrix (state on 2026-12-23, after the integration run)
 
 | Network | Balance | Tokens | Prices | History | NFTs | Staking | Rewards | DeFi |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Ethereum | ok | partial | ok | partial | not built | n/a (see note) | n/a | none |
-| Base | ok | partial | ok | none | not built | n/a | n/a | none |
-| BNB Chain | ok | partial | ok | none | not built | n/a | n/a | none |
+| Arbitrum | ok | partial (known tokens) | ok | blocked in production | not built | n/a | n/a | none |
+| Polygon | ok | partial (known tokens) | ok | blocked in production | not built | not built (done on Ethereum) | not built | none |
+| Base | ok | partial (known tokens) | ok | none | not built | n/a | n/a | none |
+| BNB Chain | ok | partial (known tokens) | ok | none | not built | n/a | n/a | none |
 | Avalanche | ok | partial | partial | partial | not built | not built | not built | none |
 | Solana | ok | partial | partial | partial | not built | not built | not built | none |
 | Sui | ok | ok | partial | ok | not built | partial | none | none |
 | Cardano | ok | ok | ok | partial | not built | ok | ok | none |
-| HyperEVM (+ HyperCore) | ok | partial | ok | none | not built | ok (HyperCore) | partial | none |
+| HyperEVM (+ HyperCore) | ok | partial (known tokens) | ok | none | not built | ok (HyperCore) | partial | none |
+| Arc | ok (never seen with a non-zero value) | blocked in production | ok (USDC) | blocked in production | not built | n/a | n/a | none |
+| Robinhood Chain | ok | blocked in production | partial (native only) | blocked in production | not built | n/a | n/a | none |
+| NEAR | ok | ok (15 per page) | partial | ok | not built | ok | n/a (inside the staked balance) | none |
+| TON | ok | ok | ok | partial | not built | partial (shape unverified) | none | none |
+| TRON | ok | ok (20 per page) | partial | partial | not built | ok | ok | none |
 | Base Sepolia | ok | ok | n/a (test) | ok | not built | n/a | n/a | n/a |
-| Ethereum Sepolia | ok | partial | n/a (test) | partial | not built | n/a | n/a | n/a |
-| TON | ok | ok | ok | partial | not built | partial (unverified shape) | none | none |
-| Arbitrum | not started | not started | not started | not started | not started | not started | not started | not started |
-| Polygon | not started | not started | not started | not started | not started | not started | not started | not started |
-| Arc | not started | not started | not started | not started | not started | n/a | n/a | not started |
-| Robinhood Chain | not started | not started | not started | not started | not started | n/a | n/a | not started |
-| NEAR | not started | not started | not started | not started | not started | not started | not started | not started |
-| TRON | not started | not started | not started | not started | not started | not started | not started | not started |
-| Arc Testnet | not started | not started | not started | not started | not started | n/a | n/a | n/a |
+| Ethereum Sepolia | ok | blocked often | n/a (test) | blocked often | not built | n/a | n/a | n/a |
+| Arc Testnet | ok | ok | n/a (test) | ok | not built | n/a | n/a | n/a |
 
-NFTs are not read for any network yet: no section for them exists in the product. DeFi positions (pools, lending, borrowing, vaults)
-have no free keyless source that identifies them reliably on any network; the only candidates need a key (see "What a key would add").
+"blocked in production" means the public explorer answered the server with a Cloudflare bot challenge (HTTP 403) when checked from the
+deployed app on 2026-12-23. The product says `provider_blocked` for that section and never shows an empty list.
+NFTs are not read for any network: no section for them exists in the product. DeFi positions (pools, lending, borrowing, vaults) have
+no free keyless source that identifies them reliably on any network; the only candidates need a key (see "What a key would add").
 THORChain was replaced by TON in the constellation, as asked.
 
 ## Part 1. Audit of the ten existing networks
@@ -105,8 +107,55 @@ second, independent RPC where one exists.
 - PnL is not shown: transfers and rewards can enter with a cost of zero, which is not economic profit.
 - NFTs: TonAPI has `/accounts/{id}/nfts` (answered); no NFT section exists in the product yet. DeFi: none.
 
-### Arbitrum, Polygon, Arc, Robinhood Chain, NEAR, TRON, Arc Testnet
-Not started in this run. See "Next steps" below for the order, the sources that answered in the first checks, and what each needs.
+### Arbitrum and Polygon PoS (done, with limits)
+- Sources: official/public RPCs (`arb1.arbitrum.io/rpc`, `polygon-bor-rpc.publicnode.com`), chain ids checked (0xa4b1, 0x89) before every first read. Balance ok; Arbitrum cross-checked with a second RPC (same value). Polygon's second RPC did not answer in the audit.
+- Tokens: no keyless token list reached. A curated list of 7 contracts per chain (USDC, USD₮0 / USDT0, WETH, ARB or WPOL, WBTC, DAI, bridged USDC.e) read by `balanceOf`; all 14 were checked against the contracts (symbol and decimals). Other tokens are not seen.
+- Prices: DefiLlama (`arbitrum:`, `polygon:` prefixes; POL by its CoinGecko id). 8 of 8 priced for the audit addresses.
+- History: the Blockscout instances answer a bot challenge from the deployed app, so history is `provider_blocked`. Routescan does not support either chain. Needs a key (Etherscan V2, Alchemy, Zerion) for history, transfers, NFTs.
+- Staking: Polygon staking is done on Ethereum (StakeManager) and is not read. Not built.
+- Zerion (Arbitrum doc link): needs an API key from a Zerion developer account; no key was created. Not used.
+
+### Arc and Arc Testnet (done, with limits)
+- RPCs `rpc.mainnet.arc.io` (chain id 5042) and `rpc.testnet.arc.io` (5042002), same adapter with separate settings.
+- **USDC is the native asset.** The native view has 18 decimals and the ERC-20 at `0x3600...0000` has 6. Verified on Arc Testnet: native 548.818247910730444424 and ERC-20 548818247 are the same funds. The portfolio reads the native balance once, labels it USDC, and the ERC-20 at that address is removed from token lists, so the balance is never duplicated.
+- Arc Testnet: explorer `explorer.testnet.arc.io` (Blockscout) answered: 11 tokens and 50 transactions in the audit, also from the deployed app. Test assets are never priced and never counted: the screen says "Test network: no market value".
+- Arc mainnet: balance read works; no funded address was available, so a non-zero mainnet balance was never read. The explorer `explorer.arc.io` answers a bot challenge, so tokens and history are `provider_blocked`.
+
+### Robinhood Chain (done, with limits)
+- Public RPC from the Robinhood docs (`rpc.mainnet.chain.robinhood.com`, rate limited and not meant for production; chain id 0x1237 = 4663, native ETH). Balance verified with a real read (0.2079 ETH for the audit address).
+- Tokens and history: `robinhoodchain.blockscout.com` answers a bot challenge, so both are `provider_blocked`. Tokenized stocks and RWAs were **not** verified: no contract list is available and the explorer is blocked. Nothing is assumed about them.
+- The docs name Alchemy as the recommended data provider (key required). Not used.
+
+### TON (done)
+- Source: TonAPI (`tonapi.io`), keyless, about one request per second, so each reading takes a few seconds (calls are spaced 1.1 s). TON Center v3 is used only to re-read a balance too large for JSON numbers; it answered 429 under rapid use.
+- Balance: ok (matches TON Center for the test wallet: 9,984,602,470 nanoTON = 9.98 TON).
+- Tokens (jettons): exact balances (BigInt-safe), their own decimals, symbol, name. The test wallet has 152 jettons; 17 flagged `blacklist` by TonAPI are left out, the rest are listed. ok.
+- Prices: TON by DefiLlama; jettons by TonAPI rates (25 of the first 40 priced; USD₮ at 0.9989). Total of priced jettons for the test wallet is about $94.5, almost all one verified jetton; the whole address shows about $118 in the deployed app. ok.
+- History: TonAPI events, newest first, with cursor (22 + 21 items over two pages), scam-flagged events left out, token amounts of jetton transfers not shown. partial.
+- Staking: nominator pools through `/v2/staking/nominator/{account}/pools`. The test wallet has none and no real staker was found, so the **shape is unverified with real data**. Liquid staking tokens (such as tsTON) appear as jettons, not as staking.
+- Swap.coffee Portfolio API: answered without a key (HTTP 200) for the test wallet, but its total was **$5.1 billion** (scam jettons valued at face price), so it is **not used**. Its free-tier terms were not confirmed; the announced 7,200 requests/hour limit is for the Aggregator and Tokens APIs.
+- PnL is not shown: transfers and rewards can enter with a cost of zero, which is not economic profit.
+- NFTs: TonAPI has `/accounts/{id}/nfts` (answered); no NFT section exists in the product yet. DeFi: none.
+
+### TRON (done)
+- Source: TronGrid (`api.trongrid.io`), keyless. It limits requests quickly (HTTP 429 after a few calls from one IP), so calls are spaced 1.1 s and a reading takes several seconds. An optional free key from the TRON developer portal can be put in `TRONGRID_API_KEY` (server environment only); none is set.
+- Addresses: base58check validated in the client and the server (own SHA-256, tested against the reference); the `41...` hex form that transactions use is converted to `T...`.
+- Balance: exact sun. An account never activated is a real zero; a number above 2^53 is refused rather than shown inexact. ok.
+- Tokens: TRC-20 (balance map plus `/v1/trc20/info` for decimals, symbol, name) and TRC-10 (`/v1/assets/{id}`), twenty per page with a cursor (the audit address has 270 TRC-20 contracts, mostly spam). Unknown decimals stay unknown. TRC-10 assets are not priced.
+- History: TronGrid transactions started by or sent to the account, newest first, with cursor. TRC-20 transfers received are not listed. partial.
+- Staking (Stake 2.0), verified on a real staker (`TT2T17...`): own stake 20,329,621.67 TRX, delegated to others 187,482,220.55 TRX, unwithdrawn voting rewards 16,395,377.92 TRX; bandwidth and energy limits and use. The `TRON_POWER` entry is the voting weight of the same stake and is not added. The delegated amount is larger than the own stake, so it cannot be a subset of it; it is listed as a separate line. TRX delegated *to* the account is not the account's funds and is not listed.
+- Bandwidth and Energy are shown on the wallet page as "used of limit", and are not part of the total.
+- Prices: DefiLlama (`coingecko:tron`, `tron:` prefix). 2 of 21 tokens priced for the audit address; the rest are not priced.
+
+### NEAR (done)
+- Sources, all keyless: RPC (`rpc.mainnet.fastnear.com` first, `rpc.mainnet.near.org` as fallback; the second throttled the build environment with HTTP 429 after a burst), FastNEAR account index (`api.fastnear.com`: fungible tokens, staking pools), NearBlocks (`api.nearblocks.io`: transactions, spaced one per second).
+- Accounts: names (`root.near`) and 64-hex implicit accounts, lowercase only, validated in the client and the server. A plain word is not guessed to be NEAR; the user chooses the network.
+- Balance: exact yoctoNEAR (24 decimals), the whole account balance including the part reserved for storage. An account that does not exist is a real zero (the network's own UNKNOWN_ACCOUNT answer); any other error is a failure.
+- Tokens: FastNEAR lists contracts and balances; each contract's `ft_metadata` gives decimals, symbol, name (a silent contract leaves unknown decimals). Fifteen per page.
+- History: NearBlocks `txns-only`, newest first, page cursor; deposits only when the source gives an exact string. Token transfers made by contracts are not listed separately.
+- Staking, verified on a real account (`astrostakers.near`): 358,387.417428893176199769074 NEAR staked in `astro-stakers.poolv1.near`, read from the pool contract. Rewards accrue into the staked balance, so none is listed on its own.
+- Prices: DefiLlama (`coingecko:near`, `near:` prefix). 8 of 15 tokens priced for the audit account.
+- NFTs: FastNEAR lists NFT contracts for the account; no NFT section exists in the product yet.
 
 ## Common findings
 
@@ -121,9 +170,16 @@ Not started in this run. See "Next steps" below for the order, the sources that 
 - A key for TonAPI lifts the rate limit.
 Adding any of them is a decision for the owner of the project (an account and a secret in the server environment).
 
-## Next steps, in the requested order
+## Production checks (deployed app, 2026-12-23)
 
-1. Arbitrum and Polygon: the public RPCs answer (chain ids 0xa4b1 and 0x89). No keyless indexer reached from the build environment; balance and a curated token list are possible now, history and NFTs need a key.
-2. TRON: TronGrid (`api.trongrid.io`), account, TRC-20, resources, staking v2 and rewards, to be probed.
-3. NEAR: RPC and FastNEAR / nearblocks, to be probed.
-4. Robinhood Chain (chain id 4663), Arc (5042) and Arc Testnet (5042002): RPCs for Arc answer; Robinhood's RPC host must be read from its documentation; Arc native USDC has 18 decimals natively and 6 as ERC-20 (same funds, never add both).
+- TON, TRON, NEAR, Arbitrum One and Arc Testnet were looked up through the Wallets screen on a phone-sized browser: every one returned a value and rows, with no failed reading and no console error. NEAR showed a horizontal overflow of the lookup card (a wide table inside a grid cell); the cell was given `min-w-0` afterwards and checked again.
+- The API sections were read from the deployed app for TON (balance, jettons, history), TRON (balance, tokens, history, positions of a real staker), NEAR (balance, tokens, history, positions of a real staker), Arc Testnet (balance, tokens, history), Arbitrum and Polygon (balance, tokens). The blocked sections are listed in the matrix.
+
+## Still open
+
+1. NFTs: a section for them in the product (TonAPI and FastNEAR already answer; Blockscout does where it is reachable).
+2. DeFi positions: needs a key (Zerion or similar) or a protocol-by-protocol reader; not started.
+3. A funded Arc mainnet address and a real TON staker to verify those two shapes.
+4. History for Base, BNB, HyperEVM, Arbitrum, Polygon, Arc and Robinhood Chain: needs a keyed indexer, or a reachable explorer.
+5. Solana: names of tokens and decoded history; stake accounts.
+6. Optional keys, each a decision for the project owner: TronGrid, TonAPI, Zerion, Etherscan V2 / Alchemy.

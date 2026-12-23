@@ -118,7 +118,7 @@ export function AccessModes({ compact = false }: { compact?: boolean }) {
 
   return (
     <div className={`grid gap-4 ${compact ? '' : 'lg:grid-cols-2'}`}>
-      <Card className="order-2 lg:order-1" title={t('Connect a wallet')} description={t('Optional. The extension only tells Meridian which public addresses it has. Nothing is signed and nothing can be sent.')}>
+      <Card className="order-2 min-w-0 lg:order-1" title={t('Connect a wallet')} description={t('Optional. The extension only tells Meridian which public addresses it has. Nothing is signed and nothing can be sent.')}>
         {!isConnected ? (
           <div className="flex flex-wrap items-center gap-3"><ConnectKitButton /><span className="text-xs" style={{ color: 'var(--subtle)' }}>{t('No extension? Look up a public address instead.')}</span></div>
         ) : (
@@ -145,7 +145,7 @@ export function AccessModes({ compact = false }: { compact?: boolean }) {
         )}
       </Card>
 
-      <Card className="order-1 lg:order-2" title={t('Look up a public address')} description={t('No extension and no connection needed. Paste an address, choose the network, and read it. Public addresses and what they did on a blockchain are public information.')}>
+      <Card className="order-1 min-w-0 lg:order-2" title={t('Look up a public address')} description={t('No extension and no connection needed. Paste an address, choose the network, and read it. Public addresses and what they did on a blockchain are public information.')}>
         <form onSubmit={submit} className="space-y-3">
           <input aria-label={t('Public address')} placeholder={t('Paste or type a public address')} value={address} onChange={(e) => onAddress(e.target.value)} spellCheck={false} autoCapitalize="off" autoComplete="off" inputMode="text" className={input} style={inputStyle} aria-invalid={error !== null} />
           {family ? (
