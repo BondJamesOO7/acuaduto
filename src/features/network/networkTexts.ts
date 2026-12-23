@@ -5,6 +5,11 @@ import { T } from '@/lib/i18n'
  * proves none was forgotten. The registry stays plain data shared with the server; the screens translate these by lookup.
  */
 export const NETWORK_TEXTS: readonly string[] = [
+  T('TronGrid (public)'),
+  T('api.trongrid.io: keyless access answers (checked 2026-12-23) at a low rate, so calls are spaced; an API key from the TRON developer portal lifts the limit. Amounts are the network\'s own.'),
+  T('TronGrid answers without a key at a low rate, so a reading takes a few seconds. Token lists are long and full of spam: they are read twenty at a time, with their own decimals and names. TRC-20 transfers received are not listed in the history.'),
+  T('TRC-20 and TRC-10 assets, twenty per page, with the decimals and names the network publishes.'),
+  T('Transactions started by or sent to the account. TRC-20 transfers received are not listed.'),
   T('Balance and a short list of well-known tokens are read from the public RPC. History comes from a public indexer that often answers server requests with a bot challenge, and no keyless token list was found.'),
   T('Balance and a short list of well-known tokens are read from the public RPC. History comes from a public indexer that often answers server requests with a bot challenge, and no keyless token list was found. Staking on Polygon is done on Ethereum and is not read.'),
   T('USDC is the native asset: its balance is read once, with 18 decimals, and the ERC-20 view of the same funds (6 decimals) is never added again. Tokens and history come from the public explorer, which may answer server requests with a bot challenge.'),

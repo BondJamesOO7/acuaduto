@@ -19,7 +19,7 @@ export class Caller {
   constructor(
     private readonly hosts: readonly string[],
     private readonly deps: ReaderDeps,
-    private readonly options: { concurrency?: number; minGapMs?: number } = {},
+    private readonly options: { concurrency?: number; minGapMs?: number; headers?: Record<string, string> } = {},
   ) {
     this.gate = new Semaphore(options.concurrency ?? 2)
   }
@@ -34,7 +34,7 @@ export class Caller {
             if (wait > 0) await new Promise((r) => setTimeout(r, wait))
             this.last = Date.now()
           }
-          return fetchJson(url, { allowedHosts: this.hosts, timeoutMs: this.deps.timeoutMs, fetchImpl: this.deps.fetchImpl, body, headers: { 'user-agent': 'meridian-web3/0.1' } })
+          return fetchJson(url, { allowedHosts: this.hosts, timeoutMs: this.deps.timeoutMs, fetchImpl: this.deps.fetchImpl, body, headers: { 'user-agent': 'meridian-web3/0.1', ...this.options.headers } })
         }),
       this.deps.retry,
     )

@@ -17,18 +17,20 @@ const NATIVE: Record<string, string> = {
   sui: 'sui',
   cardano: 'cardano',
   ton: 'the-open-network',
+  tron: 'tron',
   arbitrum: 'ethereum',
   polygon: 'polygon-ecosystem-token',
   arc: 'usd-coin',
   'robinhood-chain': 'ethereum',
 }
 /** Token prefixes the price service uses, by network. */
-const PREFIX: Record<string, string> = { ethereum: 'ethereum', base: 'base', avalanche: 'avax', bnb: 'bsc', hyperevm: 'hyperliquid', solana: 'solana', sui: 'sui', arbitrum: 'arbitrum', polygon: 'polygon' }
+const PREFIX: Record<string, string> = { ethereum: 'ethereum', base: 'base', avalanche: 'avax', bnb: 'bsc', hyperevm: 'hyperliquid', solana: 'solana', sui: 'sui', tron: 'tron', arbitrum: 'arbitrum', polygon: 'polygon' }
 /** The few HyperCore assets that have a market price elsewhere. The rest of its spot tokens are not priced. */
 const HYPERCORE: Record<string, string> = { 'hypercore:HYPE': 'coingecko:hyperliquid', 'hypercore:USDC': 'coingecko:usd-coin' }
 
 const EVM_ID = /^0x[0-9a-fA-F]{40}$/
 const SOLANA_ID = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/
+const TRON_ID = /^T[1-9A-HJ-NP-Za-km-z]{33}$/
 const SUI_ID = /^0x[0-9a-fA-F]{1,64}::[A-Za-z_][A-Za-z0-9_]{0,63}::[A-Za-z_][A-Za-z0-9_]{0,63}$/
 
 /** The price service's key for an asset, or null when it cannot be priced. The id is checked here, so nothing odd goes into a URL. */
@@ -38,7 +40,7 @@ export function priceKey(net: NetworkDef, id: string): string | null {
   if (id in HYPERCORE) return net.key === 'hyperevm' ? HYPERCORE[id] : null
   const prefix = PREFIX[net.key]
   if (!prefix) return null
-  const ok = net.family === 'evm' ? EVM_ID.test(id) : net.family === 'solana' ? SOLANA_ID.test(id) : net.family === 'sui' ? SUI_ID.test(id) : false
+  const ok = net.family === 'evm' ? EVM_ID.test(id) : net.family === 'solana' ? SOLANA_ID.test(id) : net.family === 'sui' ? SUI_ID.test(id) : net.family === 'tron' ? TRON_ID.test(id) : false
   return ok ? `${prefix}:${id}` : null
 }
 

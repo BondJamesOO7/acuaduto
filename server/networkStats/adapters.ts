@@ -34,7 +34,7 @@ const RPC: Record<string, { url: string; blocks: number }> = {
   hyperevm: { url: 'https://rpc.hyperliquid.xyz/evm', blocks: 10 },
 }
 const BLOCKSCOUT: Record<string, string> = { ethereum: 'eth.blockscout.com', 'ethereum-sepolia': 'eth-sepolia.blockscout.com', 'base-sepolia': 'base-sepolia.blockscout.com' }
-const LLAMA_CHAIN: Record<string, string> = { ton: 'TON', arbitrum: 'Arbitrum', polygon: 'Polygon', base: 'Base', ethereum: 'Ethereum', avalanche: 'Avalanche', bnb: 'BSC', solana: 'Solana', sui: 'Sui', cardano: 'Cardano' }
+const LLAMA_CHAIN: Record<string, string> = { ton: 'TON', tron: 'Tron', arbitrum: 'Arbitrum', polygon: 'Polygon', base: 'Base', ethereum: 'Ethereum', avalanche: 'Avalanche', bnb: 'BSC', solana: 'Solana', sui: 'Sui', cardano: 'Cardano' }
 
 export const statsHosts = (): string[] => [
   ...new Set([...Object.values(RPC).map((r) => new URL(r.url).hostname), ...Object.values(BLOCKSCOUT), 'api.mainnet-beta.solana.com', 'graphql.mainnet.sui.io', 'api.koios.rest', 'api.llama.fi']),

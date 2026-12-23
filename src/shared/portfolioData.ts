@@ -29,7 +29,7 @@ export interface PricesResponse {
 }
 
 export type PositionKind = 'delegated' | 'undelegated' | 'pending-withdrawal' | 'rewards' | 'spot'
-export type PositionProtocol = 'hyperliquid-staking' | 'hyperliquid-spot' | 'sui-staking' | 'cardano-delegation' | 'ton-staking'
+export type PositionProtocol = 'hyperliquid-staking' | 'hyperliquid-spot' | 'sui-staking' | 'cardano-delegation' | 'ton-staking' | 'tron-staking'
 
 export interface Position {
   id: string
@@ -64,8 +64,16 @@ export interface Position {
   }
 }
 
+/** A network resource that is not money: how much of it an account has and has used (TRON bandwidth and energy). */
+export interface PositionResource {
+  id: 'bandwidth' | 'energy'
+  used: number
+  limit: number
+}
+
 export interface PositionsData {
   positions: Position[]
+  resources?: PositionResource[]
   /** What this network's source does not tell, as codes the screen writes in words. */
   notes: Array<'rewards-not-read' | 'withdrawal-dates-not-given' | 'stake-account-wide' | 'no-defi-source' | 'list-truncated'>
 }

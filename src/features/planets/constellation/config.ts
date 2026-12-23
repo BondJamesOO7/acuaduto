@@ -53,7 +53,7 @@ const ROWS: Row[] = [
   // Orbit 5: other networks
   ['near', 'NEAR Protocol', 5, 0, { badge: 'dark' }],
   ['ton', 'TON', 5, 1, { registryKey: 'ton' }],
-  ['tron', 'TRON', 5, 2],
+  ['tron', 'TRON', 5, 2, { registryKey: 'tron' }],
   // Orbit 6: test networks
   ['base-sepolia', 'Base Sepolia', 6, 0, { registryKey: 'base-sepolia' }],
   ['ethereum-sepolia', 'Ethereum Sepolia', 6, 1, { registryKey: 'ethereum-sepolia' }],

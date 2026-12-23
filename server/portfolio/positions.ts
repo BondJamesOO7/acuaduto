@@ -1,9 +1,11 @@
 import { EngineError } from '../engine/errors.js'
 import { Caller, bad, integer, isRecord, rawAmount, str, type ReaderDeps } from '../networks/common.js'
 import { GAP_MS, TONAPI_HOST } from '../networks/ton.js'
+import { TRONGRID_HOST, TRON_GAP_MS, accountRow, sun, tronHeaders } from '../networks/tron.js'
+import { parseTronAddress } from '../../src/shared/tron.js'
 import { parseTonAddress } from '../../src/shared/ton.js'
 import type { NSection } from '../../src/shared/networkData.js'
-import type { Position, PositionKind, PositionsData, PositionsResponse } from '../../src/shared/portfolioData.js'
+import type { Position, PositionKind, PositionResource, PositionsData, PositionsResponse } from '../../src/shared/portfolioData.js'
 import { isCardanoStake, type NetworkDef } from '../../src/shared/networks.js'
 
 const HL = new URL('https://api.hyperliquid.xyz/info')
@@ -39,6 +41,7 @@ export function createPositionsService(options: PositionsServiceOptions = {}) {
   const hl = new Caller([HL.hostname], deps, { concurrency: 2 })
   const sui = new Caller([SUI.hostname], deps, { concurrency: 1 })
   const koios = new Caller(['api.koios.rest'], deps, { concurrency: 2 })
+  const trongrid = new Caller([TRONGRID_HOST], deps, { concurrency: 1, minGapMs: deps.paceMs ?? TRON_GAP_MS, headers: tronHeaders() })
   const tonapi = new Caller([TONAPI_HOST], deps, { concurrency: 1, minGapMs: deps.paceMs ?? GAP_MS })
   const cache = new Map<string, { at: number; value: NSection<PositionsData> }>()
   const inflight = new Map<string, Promise<NSection<PositionsData>>>()
@@ -152,12 +155,55 @@ export function createPositionsService(options: PositionsServiceOptions = {}) {
     return { positions, notes: [] }
   }
 
+  /**
+   * TRON Stake 2.0 from the account itself: TRX staked for bandwidth or energy, TRX delegated to other accounts, TRX being unstaked
+   * (with the time it can be withdrawn), voting rewards not yet withdrawn, and the bandwidth and energy the account has. The TRON_POWER
+   * entry is the voting weight of the same stake, so it is not added. Resources delegated TO the account are not the account's funds.
+   */
+  async function tronStaking(net: NetworkDef, address: string): Promise<PositionsData> {
+    const a = parseTronAddress(address)
+    if (!a) throw new EngineError('invalid_address')
+    const acct = accountRow(await trongrid.call(new URL(`https://${TRONGRID_HOST}/v1/accounts/${a}`)))
+    if (!acct) return { positions: [], resources: [], notes: [] }
+    const positions: Position[] = []
+    const common = { networkKey: net.key, layer: 'native-chain' as const, assetId: 'native', symbol: 'TRX', decimals: 6, protocol: 'tron-staking' as const, counted: true }
+    if (Array.isArray(acct.frozenV2)) {
+      for (const f of acct.frozenV2) {
+        if (!isRecord(f) || f.type === 'TRON_POWER') continue
+        const raw = sun(f.amount)
+        if (raw && raw !== '0') positions.push({ ...common, id: `trx:staked:${f.type === 'ENERGY' ? 'energy' : 'bandwidth'}`, kind: 'delegated', raw, details: {} })
+      }
+    }
+    const res = isRecord(acct.account_resource) ? acct.account_resource : {}
+    const out = [sun(acct.delegated_frozenV2_balance_for_bandwidth), sun(res.delegated_frozenV2_balance_for_energy)].reduce((s, v) => s + BigInt(v ?? '0'), 0n)
+    if (out > 0n) positions.push({ ...common, id: 'trx:delegated-out', kind: 'delegated', raw: out.toString(), details: {} })
+    if (Array.isArray(acct.unfrozenV2)) {
+      for (const u of acct.unfrozenV2) {
+        if (!isRecord(u)) continue
+        const raw = sun(u.unfreeze_amount)
+        const at = integer(u.unfreeze_expire_time)
+        if (raw && raw !== '0') positions.push({ ...common, id: `trx:unstaking:${at ?? 'unknown'}`, kind: 'pending-withdrawal', raw, details: { lockedUntil: at ? new Date(at).toISOString() : null } })
+      }
+    }
+    const reward = await trongrid.call(new URL(`https://${TRONGRID_HOST}/wallet/getReward`), { address: a, visible: true })
+    const rewardRaw = isRecord(reward) ? sun(reward.reward) : null
+    if (rewardRaw && rewardRaw !== '0') positions.push({ ...common, id: 'trx:voting-rewards', kind: 'rewards', raw: rewardRaw, details: {} })
+    const r = await trongrid.call(new URL(`https://${TRONGRID_HOST}/wallet/getaccountresource`), { address: a, visible: true })
+    const resources: PositionResource[] = []
+    if (isRecord(r)) {
+      const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0)
+      resources.push({ id: 'bandwidth', used: n(r.freeNetUsed) + n(r.NetUsed), limit: n(r.freeNetLimit) + n(r.NetLimit) }, { id: 'energy', used: n(r.EnergyUsed), limit: n(r.EnergyLimit) })
+    }
+    return { positions, resources, notes: [] }
+  }
+
   async function compute(net: NetworkDef, address: string): Promise<NSection<PositionsData>> {
     try {
       if (net.key === 'hyperevm') return { status: 'ok', data: await hyperliquid(net, address) }
       if (net.key === 'sui') return { status: 'ok', data: await suiStaking(net, address) }
       if (net.key === 'cardano') return { status: 'ok', data: await cardano(net, address) }
       if (net.key === 'ton') return { status: 'ok', data: await tonStaking(net, address) }
+      if (net.key === 'tron') return { status: 'ok', data: await tronStaking(net, address) }
       return { status: 'unsupported', reason: 'No source of staking or other positions was adopted for this network.' }
     } catch (e) {
       return { status: 'error', error: { code: e instanceof EngineError ? e.code : 'provider_unavailable' } }

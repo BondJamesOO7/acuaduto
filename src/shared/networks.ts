@@ -1,5 +1,6 @@
 import { parseAddress } from './address.js'
 import { parseTonAddress } from './ton.js'
+import { parseTronAddress } from './tron.js'
 
 /**
  * The networks Meridian can READ, in one list, by family. A family is a way of identifying accounts and activity: EVM has chain ids,
@@ -43,6 +44,7 @@ export const SOURCES: Record<string, NetworkSource> = {
   'sui-graphql': { id: 'sui-graphql', label: 'Sui GraphQL (public)', terms: 'graphql.mainnet.sui.io: public, rate limited, no availability promise. The older public JSON-RPC was verified to be deprecated and is not used.' },
   defillama: { id: 'defillama', label: 'DefiLlama public API', terms: 'api.llama.fi: public, no key. Its figures are measurements and labels published by DefiLlama from adapters kept by its community; Meridian does not verify them. Its terms and rate limits were not checked beyond the fact that it answers without a key.' },
   tonapi: { id: 'tonapi', label: 'TonAPI (public)', terms: 'tonapi.io: keyless access answers (checked 2026-12-23) with a low request rate, so calls are spaced about one per second; a key lifts the limit. Verified jetton flags and prices are the service\'s own.' },
+  trongrid: { id: 'trongrid', label: 'TronGrid (public)', terms: 'api.trongrid.io: keyless access answers (checked 2026-12-23) at a low rate, so calls are spaced; an API key from the TRON developer portal lifts the limit. Amounts are the network\'s own.' },
   koios: { id: 'koios', label: 'Koios public API', terms: 'api.koios.rest public tier: no key, 5,000 requests per day, 100 per 10 seconds; its terms permit commercial and automated use within those limits.' },
 }
 
@@ -183,6 +185,13 @@ export const NETWORKS: readonly NetworkDef[] = [
     capabilities: { balance: { state: 'available', source: 'rpc-public' }, tokens: { state: 'available', source: 'blockscout' }, activity: { state: 'available', source: 'blockscout' }, analysis: NO_ANALYSIS },
   },
   {
+    key: 'tron', name: 'TRON', family: 'tron', environment: 'mainnet', nativeId: '0x2b6653dc', scope: 'tron:0x2b6653dc', symbol: 'TRX', decimals: 6,
+    explorer: { name: 'Tronscan', base: 'https://tronscan.org', addressPath: '/#/address/', txPath: '/#/transaction/' },
+    color: '#C4342B', state: 'limited', sources: ['trongrid'], verifiedAt: '2026-12-23',
+    blocker: 'TronGrid answers without a key at a low rate, so a reading takes a few seconds. Token lists are long and full of spam: they are read twenty at a time, with their own decimals and names. TRC-20 transfers received are not listed in the history.',
+    capabilities: { balance: { state: 'available', source: 'trongrid' }, tokens: { state: 'limited', source: 'trongrid', note: 'TRC-20 and TRC-10 assets, twenty per page, with the decimals and names the network publishes.' }, activity: { state: 'limited', source: 'trongrid', note: 'Transactions started by or sent to the account. TRC-20 transfers received are not listed.' }, analysis: NO_ANALYSIS },
+  },
+  {
     key: 'ton', name: 'TON', family: 'ton', environment: 'mainnet', nativeId: '-239', scope: 'ton:-239', symbol: 'TON', decimals: 9,
     explorer: { name: 'Tonviewer', base: 'https://tonviewer.com', addressPath: '/', txPath: '/transaction/' },
     color: '#0098EA', state: 'limited', sources: ['tonapi'], verifiedAt: '2026-12-23',
@@ -297,6 +306,7 @@ export function parseNetworkAddress(n: NetworkDef, input: unknown): string | nul
     case 'ton':
       return parseTonAddress(input)
     case 'tron':
+      return parseTronAddress(input)
     case 'near':
       return null
   }
@@ -309,6 +319,7 @@ export function familyOfAddress(input: string): NetworkFamily | null {
   if (/^0x[0-9a-fA-F]{64}$/.test(v)) return 'sui'
   if (v.startsWith('addr1') || v.startsWith('stake1')) return 'cardano'
   if (parseTonAddress(v)) return 'ton'
+  if (parseTronAddress(v)) return 'tron'
   if (parseSolanaAddress(v)) return 'solana'
   return null
 }
