@@ -27,7 +27,7 @@ The older `PlanetSystem` (planets sized by share of value) is untouched. It stil
 | 2 EVM ecosystem | Base, BNB Chain, Avalanche |
 | 3 Independent ecosystems | Solana, Sui, Cardano |
 | 4 Emerging ecosystems | HyperEVM, Arc, Robinhood Chain |
-| 5 Other networks | NEAR Protocol, THORChain, TRON |
+| 5 Other networks | NEAR Protocol, TON, TRON |
 | 6 Test networks | Base Sepolia, Ethereum Sepolia, Arc Testnet |
 
 15 main networks, 3 test networks, which sit only on orbit 6. The grouping is a way to organise the picture. It says nothing about
@@ -35,7 +35,7 @@ size, volume or importance.
 
 Ids are stable. When the product reads a network, the id is its registry key (`ethereum`, `base`, `hyperevm`, `base-sepolia`...), so a
 planet can open its page without a lookup table. The other eight have ids of their own (`arbitrum`, `polygon`, `arc`, `arc-testnet`,
-`robinhood-chain`, `near`, `thorchain`, `tron`) and no registry entry: they are `planned`. `integrationOf()` reads the registry, so a
+`robinhood-chain`, `near`, `tron`) and no registry entry: they are `planned`. `integrationOf()` reads the registry, so a
 planet can never claim more than the product does. Today: 10 planets are `active` or `limited` and open their network page, 8 are
 `planned`, are drawn like the others and open nothing (their spoken label says "not available yet").
 
@@ -70,8 +70,7 @@ scrolls. No horizontal scroll.
 ## Logos
 
 All come from the open web3icons set (MIT), branded versions: Arbitrum One, Polygon, Arc, Robinhood, NEAR Protocol and TRON from the
-networks folder, THORChain from the RUNE token mark (RUNE is THORChain's native asset and its brand mark; the set has no separate network
-file). The eight that already existed are unchanged. A test network uses the mark of its chain (Base Sepolia the Base mark, Ethereum
+networks folder, and TON (which replaced THORChain in the fifth orbit). The eight that already existed are unchanged. A test network uses the mark of its chain (Base Sepolia the Base mark, Ethereum
 Sepolia the Ethereum mark, Arc Testnet the Arc mark), so those marks appear twice in the picture by design. No logo was drawn or altered.
 To replace any mark by an official brand-kit file, drop an SVG with the same name in `src/assets/networks/`.
 

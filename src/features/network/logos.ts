@@ -16,7 +16,7 @@ import tron from '@/assets/networks/tron.svg'
 
 /**
  * The identity mark of each network: its own logo, from the open web3icons set (MIT). A testnet uses the mark of its chain and
- * says "testnet" beside it. THORChain uses the RUNE mark (its native asset and brand). Arc Testnet uses the Arc mark. There is no generic "EVM" logo: EVM is shown as a technical family tag, not as an identity.
+ * says "testnet" beside it. Arc Testnet uses the Arc mark. There is no generic "EVM" logo: EVM is shown as a technical family tag, not as an identity.
  */
 export const NETWORK_LOGOS: Record<string, string> = {
   'base-sepolia': base,
