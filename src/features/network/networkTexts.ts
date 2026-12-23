@@ -5,6 +5,20 @@ import { T } from '@/lib/i18n'
  * proves none was forgotten. The registry stays plain data shared with the server; the screens translate these by lookup.
  */
 export const NETWORK_TEXTS: readonly string[] = [
+  T('Bandwidth'),
+  T('Energy'),
+  T('Network resources'),
+  T('These are allowances the network gives the account to make transactions. They are not funds and are not in the total.'),
+  T('{used} used of {limit}'),
+  T('NEAR public RPC'),
+  T('rpc.mainnet.fastnear.com first and rpc.mainnet.near.org as the fallback: public, rate limited (the second throttles bursts with HTTP 429), no availability promise. Used for balances and for what token contracts publish about themselves.'),
+  T('FastNEAR account index (public)'),
+  T('api.fastnear.com: keyless access answers (checked 2026-12-23); it lists the tokens and staking pools an account touches. Its limits and terms were not published in the response.'),
+  T('NearBlocks API (public)'),
+  T('api.nearblocks.io: keyless access answers (checked 2026-12-23) with a low rate, so calls are spaced about one per second; a key lifts the limit.'),
+  T('Three public services answer without a key. The balance is the whole account balance in NEAR, including the part reserved for storage. Staking pools are found through FastNEAR and read from each pool contract; rewards are inside the staked balance and are not listed on their own.'),
+  T('Fungible tokens fifteen per page, with the decimals and symbols their contracts publish.'),
+  T('Transactions signed by or sent to the account. Spaced calls, about one per second.'),
   T('TronGrid (public)'),
   T('api.trongrid.io: keyless access answers (checked 2026-12-23) at a low rate, so calls are spaced; an API key from the TRON developer portal lifts the limit. Amounts are the network\'s own.'),
   T('TronGrid answers without a key at a low rate, so a reading takes a few seconds. Token lists are long and full of spam: they are read twenty at a time, with their own decimals and names. TRC-20 transfers received are not listed in the history.'),

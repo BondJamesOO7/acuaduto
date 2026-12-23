@@ -3,6 +3,8 @@ import { Caller, bad, integer, isRecord, rawAmount, str, type ReaderDeps } from 
 import { GAP_MS, TONAPI_HOST } from '../networks/ton.js'
 import { TRONGRID_HOST, TRON_GAP_MS, accountRow, sun, tronHeaders } from '../networks/tron.js'
 import { parseTronAddress } from '../../src/shared/tron.js'
+import { parseNearAccount } from '../../src/shared/near.js'
+import { FASTNEAR_HOST, nearCallers, nearView } from '../networks/near.js'
 import { parseTonAddress } from '../../src/shared/ton.js'
 import type { NSection } from '../../src/shared/networkData.js'
 import type { Position, PositionKind, PositionResource, PositionsData, PositionsResponse } from '../../src/shared/portfolioData.js'
@@ -197,6 +199,30 @@ export function createPositionsService(options: PositionsServiceOptions = {}) {
     return { positions, resources, notes: [] }
   }
 
+  /**
+   * NEAR staking: FastNEAR lists the pools an account has touched, and each pool contract says what the account has staked and what is
+   * waiting. The staked balance already includes the rewards, which accrue into it, so none is listed on its own.
+   */
+  async function nearStaking(net: NetworkDef, address: string): Promise<PositionsData> {
+    const a = parseNearAccount(address)
+    if (!a) throw new EngineError('invalid_address')
+    const { rpc, fast } = nearCallers(deps)
+    const out = await fast.call(new URL(`https://${FASTNEAR_HOST}/v1/account/${a}/staking`))
+    if (!isRecord(out) || !Array.isArray(out.pools)) throw bad()
+    const pools = out.pools.flatMap((p: unknown) => (isRecord(p) && typeof p.pool_id === 'string' && parseNearAccount(p.pool_id) ? [p.pool_id] : [])).slice(0, 8)
+    const positions: Position[] = []
+    const common = { networkKey: net.key, layer: 'native-chain' as const, assetId: 'native', symbol: 'NEAR', decimals: 24, protocol: 'near-staking' as const, counted: true }
+    for (const pool of pools) {
+      const acct = await nearView(rpc, pool, 'get_account', { account_id: a })
+      if (!isRecord(acct)) throw bad()
+      const staked = rawAmount(acct.staked_balance)
+      const unstaked = rawAmount(acct.unstaked_balance)
+      if (staked && staked !== '0') positions.push({ ...common, id: `near:staked:${pool}`, kind: 'delegated', raw: staked, details: { pool } })
+      if (unstaked && unstaked !== '0') positions.push({ ...common, id: `near:unstaked:${pool}`, kind: acct.can_withdraw === true ? 'undelegated' : 'pending-withdrawal', raw: unstaked, details: { pool } })
+    }
+    return { positions, notes: ['rewards-not-read'] }
+  }
+
   async function compute(net: NetworkDef, address: string): Promise<NSection<PositionsData>> {
     try {
       if (net.key === 'hyperevm') return { status: 'ok', data: await hyperliquid(net, address) }
@@ -204,6 +230,7 @@ export function createPositionsService(options: PositionsServiceOptions = {}) {
       if (net.key === 'cardano') return { status: 'ok', data: await cardano(net, address) }
       if (net.key === 'ton') return { status: 'ok', data: await tonStaking(net, address) }
       if (net.key === 'tron') return { status: 'ok', data: await tronStaking(net, address) }
+      if (net.key === 'near') return { status: 'ok', data: await nearStaking(net, address) }
       return { status: 'unsupported', reason: 'No source of staking or other positions was adopted for this network.' }
     } catch (e) {
       return { status: 'error', error: { code: e instanceof EngineError ? e.code : 'provider_unavailable' } }

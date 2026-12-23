@@ -1,5 +1,6 @@
 import { parseAddress } from './address.js'
 import { parseTonAddress } from './ton.js'
+import { looksLikeNear, parseNearAccount } from './near.js'
 import { parseTronAddress } from './tron.js'
 
 /**
@@ -45,6 +46,9 @@ export const SOURCES: Record<string, NetworkSource> = {
   defillama: { id: 'defillama', label: 'DefiLlama public API', terms: 'api.llama.fi: public, no key. Its figures are measurements and labels published by DefiLlama from adapters kept by its community; Meridian does not verify them. Its terms and rate limits were not checked beyond the fact that it answers without a key.' },
   tonapi: { id: 'tonapi', label: 'TonAPI (public)', terms: 'tonapi.io: keyless access answers (checked 2026-12-23) with a low request rate, so calls are spaced about one per second; a key lifts the limit. Verified jetton flags and prices are the service\'s own.' },
   trongrid: { id: 'trongrid', label: 'TronGrid (public)', terms: 'api.trongrid.io: keyless access answers (checked 2026-12-23) at a low rate, so calls are spaced; an API key from the TRON developer portal lifts the limit. Amounts are the network\'s own.' },
+  'near-rpc': { id: 'near-rpc', label: 'NEAR public RPC', terms: 'rpc.mainnet.fastnear.com first and rpc.mainnet.near.org as the fallback: public, rate limited (the second throttles bursts with HTTP 429), no availability promise. Used for balances and for what token contracts publish about themselves.' },
+  fastnear: { id: 'fastnear', label: 'FastNEAR account index (public)', terms: 'api.fastnear.com: keyless access answers (checked 2026-12-23); it lists the tokens and staking pools an account touches. Its limits and terms were not published in the response.' },
+  nearblocks: { id: 'nearblocks', label: 'NearBlocks API (public)', terms: 'api.nearblocks.io: keyless access answers (checked 2026-12-23) with a low rate, so calls are spaced about one per second; a key lifts the limit.' },
   koios: { id: 'koios', label: 'Koios public API', terms: 'api.koios.rest public tier: no key, 5,000 requests per day, 100 per 10 seconds; its terms permit commercial and automated use within those limits.' },
 }
 
@@ -185,6 +189,13 @@ export const NETWORKS: readonly NetworkDef[] = [
     capabilities: { balance: { state: 'available', source: 'rpc-public' }, tokens: { state: 'available', source: 'blockscout' }, activity: { state: 'available', source: 'blockscout' }, analysis: NO_ANALYSIS },
   },
   {
+    key: 'near', name: 'NEAR Protocol', family: 'near', environment: 'mainnet', nativeId: 'mainnet', scope: 'near:mainnet', symbol: 'NEAR', decimals: 24,
+    explorer: { name: 'NearBlocks', base: 'https://nearblocks.io', addressPath: '/address/', txPath: '/txns/' },
+    color: '#00A86B', state: 'limited', sources: ['near-rpc', 'fastnear', 'nearblocks'], verifiedAt: '2026-12-23',
+    blocker: 'Three public services answer without a key. The balance is the whole account balance in NEAR, including the part reserved for storage. Staking pools are found through FastNEAR and read from each pool contract; rewards are inside the staked balance and are not listed on their own.',
+    capabilities: { balance: { state: 'available', source: 'near-rpc' }, tokens: { state: 'limited', source: 'fastnear', note: 'Fungible tokens fifteen per page, with the decimals and symbols their contracts publish.' }, activity: { state: 'limited', source: 'nearblocks', note: 'Transactions signed by or sent to the account. Spaced calls, about one per second.' }, analysis: NO_ANALYSIS },
+  },
+  {
     key: 'tron', name: 'TRON', family: 'tron', environment: 'mainnet', nativeId: '0x2b6653dc', scope: 'tron:0x2b6653dc', symbol: 'TRX', decimals: 6,
     explorer: { name: 'Tronscan', base: 'https://tronscan.org', addressPath: '/#/address/', txPath: '/#/transaction/' },
     color: '#C4342B', state: 'limited', sources: ['trongrid'], verifiedAt: '2026-12-23',
@@ -308,7 +319,7 @@ export function parseNetworkAddress(n: NetworkDef, input: unknown): string | nul
     case 'tron':
       return parseTronAddress(input)
     case 'near':
-      return null
+      return parseNearAccount(input)
   }
 }
 
@@ -320,6 +331,7 @@ export function familyOfAddress(input: string): NetworkFamily | null {
   if (v.startsWith('addr1') || v.startsWith('stake1')) return 'cardano'
   if (parseTonAddress(v)) return 'ton'
   if (parseTronAddress(v)) return 'tron'
+  if (looksLikeNear(v)) return 'near'
   if (parseSolanaAddress(v)) return 'solana'
   return null
 }

@@ -112,6 +112,7 @@ export const NETWORK_METRICS: Record<string, { network: MetricId[]; apps: Metric
   cardano: { network: ['epoch-tx'], apps: ['tvl', 'dex-volume-24h'] },
   ton: { network: [], apps: ['tvl', 'dex-volume-24h'] },
   tron: { network: [], apps: ['tvl', 'dex-volume-24h'] },
+  near: { network: [], apps: ['tvl', 'dex-volume-24h'] },
   arbitrum: { network: [], apps: ['tvl', 'dex-volume-24h'] },
   polygon: { network: [], apps: ['tvl', 'dex-volume-24h'] },
   arc: { network: [], apps: [] },

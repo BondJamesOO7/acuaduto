@@ -9,6 +9,7 @@ import { forWallet } from './engine'
 import { useMoney } from './format'
 import type { Portfolio, SavedWallet } from './model'
 import { Positions } from './Positions'
+import { Resources } from './Resources'
 import { Coverage } from './Coverage'
 import { CopyButton, ORIGIN_TEXT, originOf } from './WalletsPanel'
 import { getReads, pairKey, useReads } from './reads'
@@ -85,6 +86,7 @@ export function WalletPage({ wallet, portfolio, networkKey, busy, onRefresh, con
           </Card>
           <Assets holdings={view.holdings} wallets={[wallet]} total={total} />
           <Positions portfolio={view} />
+          <Resources reads={reads} walletId={wallet.id} networks={net ? [net.key] : wallet.networks} />
           <Coverage portfolio={view} wallets={[wallet]} onRetry={(k) => onRefresh(k)} />
         </>
       ) : loading ? (

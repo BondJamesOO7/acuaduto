@@ -29,7 +29,7 @@ export interface PricesResponse {
 }
 
 export type PositionKind = 'delegated' | 'undelegated' | 'pending-withdrawal' | 'rewards' | 'spot'
-export type PositionProtocol = 'hyperliquid-staking' | 'hyperliquid-spot' | 'sui-staking' | 'cardano-delegation' | 'ton-staking' | 'tron-staking'
+export type PositionProtocol = 'hyperliquid-staking' | 'hyperliquid-spot' | 'sui-staking' | 'cardano-delegation' | 'ton-staking' | 'tron-staking' | 'near-staking'
 
 export interface Position {
   id: string

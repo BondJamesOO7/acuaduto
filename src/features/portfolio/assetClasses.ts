@@ -15,6 +15,7 @@ const STABLE: Record<string, string[]> = {
   sui: ['0xdba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7::usdc::usdc'],
   ton: ['0:b113a994b5024a16719f69139328eb759596c38a25f59028b146fecdc3621dfe'],
   tron: ['tr7nhqjekqxgtci8q8zy4pl8otszgjlj6t'],
+  near: ['17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1', 'usdt.tether-token.near'],
   arbitrum: ['0xaf88d065e77c8cc2239327c5edb3a432268e5831', '0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9', '0xff970a61a04b1ca14834a43f5de4533ebddb5cc8', '0xda10009cbd5d07dd0cecc66161fc93d7c9000da1'],
   polygon: ['0x3c499c542cef5e3811e1192ce70d8cc03d5c3359', '0xc2132d05d31c914a87c6611c10748aeb04b58e8f', '0x2791bca1f2de4661ed88a30c99a7a9449aa84174', '0x8f3cf7ad23cd3cadbd9735aff958023239c6a063'],
 }
@@ -55,6 +56,7 @@ export function familyOf(networkKey: string, assetId: string, symbol: string | n
     if (networkKey === 'cardano') return 'ADA'
     if (networkKey === 'ton') return 'TON'
     if (networkKey === 'tron') return 'TRX'
+    if (networkKey === 'near') return 'NEAR'
     if (networkKey === 'polygon') return 'POL'
     if (networkKey === 'arc' || networkKey === 'arc-testnet') return 'USD stablecoins'
     if (networkKey === 'arbitrum' || networkKey === 'robinhood-chain') return 'ETH'

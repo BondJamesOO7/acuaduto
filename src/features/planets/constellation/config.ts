@@ -51,7 +51,7 @@ const ROWS: Row[] = [
   ['arc', 'Arc', 4, 1, { registryKey: 'arc' }],
   ['robinhood-chain', 'Robinhood Chain', 4, 2, { badge: 'dark', registryKey: 'robinhood-chain' }],
   // Orbit 5: other networks
-  ['near', 'NEAR Protocol', 5, 0, { badge: 'dark' }],
+  ['near', 'NEAR Protocol', 5, 0, { badge: 'dark', registryKey: 'near' }],
   ['ton', 'TON', 5, 1, { registryKey: 'ton' }],
   ['tron', 'TRON', 5, 2, { registryKey: 'tron' }],
   // Orbit 6: test networks

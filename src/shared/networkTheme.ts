@@ -21,6 +21,7 @@ export const NETWORK_THEMES: Record<string, NetworkTheme> = {
   cardano: { brand: '#2F6FE4', secondary: '#0033AD' },
   ton: { brand: '#0098EA', secondary: '#4FC3F7' },
   tron: { brand: '#E8423A', secondary: '#FF8A80' },
+  near: { brand: '#00EC97', secondary: '#7FFFD4' },
   arbitrum: { brand: '#28A0F0', secondary: '#9DCCED' },
   polygon: { brand: '#8247E5', secondary: '#B18CF2' },
   arc: { brand: '#7C5CFF', secondary: '#B7A6FF' },
