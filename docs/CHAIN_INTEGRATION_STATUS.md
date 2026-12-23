@@ -72,13 +72,13 @@ second, independent RPC where one exists.
 - Staking (P-Chain) is a different chain and is not read. not built.
 
 ### HyperEVM and HyperCore
-- HyperEVM balance: public RPC. The "second RPC" in the audit is the same host, so this one is **not** independently cross-checked.
+- HyperEVM balance: public RPC. The audit script's "second RPC" for this network is the same host, so it proves nothing; a separate check on a funded contract (WHYPE) against `hyperliquid.drpc.org` returned the same balance from both RPCs (0x27660412b4798557c27de).
 - Tokens: curated list (WHYPE, USD₮0, others verified against the contracts). partial. History: none.
 - **HyperCore is read separately** through Hyperliquid's public info API (`api.hyperliquid.xyz/info`, keyless): delegations with validator and lock, undelegated staking balance, pending withdrawals (total and count; the API gives no release dates), rewards credited in the last 30 days (shown, not added to the total because the staking balance already includes them) and spot balances. Verified on a real staker address (10,021.89 HYPE delegated, 1 undelegated, 135 pending withdrawal, 489.58 HYPE rewards in 30 days). ok.
 - Why the HYPE in staking did not appear before: it lives on HyperCore, not on HyperEVM, so an EVM address balance never contains it.
 
 ### Solana
-- Balance: public RPC. Not cross-checked in this audit. ok.
+- Balance: public RPC, compared with a second RPC (publicnode): both returned 1,218,890,704,414 lamports, which is the 1,218.8907 SOL the reader shows. ok.
 - Tokens: both token programs are queried (SPL Token and Token-2022). The audit address returned 50 token accounts with exact decimals but **no symbols** (names are not read); only 4 of 40 mints were priced. partial.
 - History: signatures with time and result, 25 per page with paging; not decoded. partial.
 - Stake accounts and DeFi: not built. Needs a keyed indexer (Helius, Zerion) for metadata, decoded history, NFTs.
