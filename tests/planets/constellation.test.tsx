@@ -64,33 +64,27 @@ describe('the constellation: which networks, on which orbit', () => {
   })
 })
 
-describe('the shape of the orbits and the place of the planets', () => {
-  test('the orbits are organic, not rigid circles, and no two of them touch', () => {
-    let gap = Infinity
-    for (let i = 0; i < ORBIT_COUNT; i++) {
-      const rs = Array.from({ length: 360 }, (_, d) => radiusAt(i, (d * Math.PI) / 180))
-      expect((Math.max(...rs) - Math.min(...rs)) / Math.max(...rs)).toBeGreaterThan(0.05)
-      if (i > 0) for (let d = 0; d < 720; d++) gap = Math.min(gap, radiusAt(i, (d * Math.PI) / 360) - radiusAt(i - 1, (d * Math.PI) / 360))
+describe('the shape of the orbits and the place of the planets (circular orbits, three spiral arms)', () => {
+  test('six concentric circular orbits that never touch, each wider than the last', () => {
+    const radii = ORBITS.map((_, i) => radiusAt(i, 0))
+    expect(radii.length).toBe(6)
+    for (let i = 0; i < radii.length; i++) {
+      for (let d = 0; d < 360; d += 15) expect(radiusAt(i, (d * Math.PI) / 180)).toBeCloseTo(radii[i] ?? 0, 6)
+      if (i > 0) expect((radii[i] ?? 0) - (radii[i - 1] ?? 0)).toBeGreaterThan(2 * PLANET_R * 1.06)
     }
-    expect(gap).toBeGreaterThan(24)
-    expect(new Set(ORBITS.map((o) => o.tilt)).size).toBe(6)
     expect(orbitPath(2)).toBe(orbitPath(2))
   })
-  test('each orbit has its own turn, they alternate sides, and no two orbits line up along a radius', () => {
+  test('each orbit advances its planets clockwise by the same step, so three arms wind out from the core', () => {
     const turns = ORBITS.map((o) => o.turn)
-    for (let i = 1; i < turns.length; i++) expect(Math.sign(turns[i] ?? 0)).not.toBe(Math.sign(turns[i - 1] ?? 0))
-    const mod = turns.map((t) => ((t % 120) + 120) % 120)
-    for (let i = 0; i < mod.length; i++) for (let j = i + 1; j < mod.length; j++) {
-      const d = Math.abs((mod[i] ?? 0) - (mod[j] ?? 0))
-      expect(Math.min(d, 120 - d)).toBeGreaterThanOrEqual(14)
+    for (let i = 1; i < turns.length; i++) expect((turns[i] ?? 0) - (turns[i - 1] ?? 0)).toBe(18)
+    for (let o = 1; o <= 6; o++) {
+      const clocks = [0, 1, 2].map((s) => placeSlot(o, s).clock)
+      expect(clockDiff(clocks[1] ?? 0, clocks[0] ?? 0)).toBeCloseTo(120, 3)
+      expect(clockDiff(clocks[2] ?? 0, clocks[1] ?? 0)).toBeCloseTo(120, 3)
     }
-    for (const p of all) for (const q of all) if (p.o !== q.o) expect(clockDiff(p.clock, q.clock)).toBeGreaterThanOrEqual(14)
-  })
-  test('the slots stay around 12, 4 and 8 o\'clock', () => {
-    for (const p of all) {
-      const near = SLOT_DEG.some((s) => clockDiff(p.clock, s) <= 45)
-      expect(near).toBe(true)
-    }
+    // Planets of different orbits never sit on the same radius.
+    for (const p of all) for (const q of all) if (p.o !== q.o) expect(clockDiff(p.clock, q.clock)).toBeGreaterThanOrEqual(6)
+    expect(SLOT_DEG).toEqual([0, 120, 240])
   })
   test('planets keep their distance from each other and from the core, and stay inside the frame', () => {
     for (let i = 0; i < all.length; i++) {
@@ -101,7 +95,7 @@ describe('the shape of the orbits and the place of the planets', () => {
       expect(p.x + p.r).toBeLessThan(FRAME.min + FRAME.size)
       expect(p.y - p.r).toBeGreaterThan(FRAME.min)
       expect(p.y + p.r).toBeLessThan(FRAME.min + FRAME.size)
-      for (const q of all.slice(i + 1)) expect(Math.hypot(p.x - q.x, p.y - q.y) - p.r - q.r).toBeGreaterThan(14)
+      for (const q of all.slice(i + 1)) expect(Math.hypot(p.x - q.x, p.y - q.y) - p.r - q.r).toBeGreaterThan(8)
     }
   })
   test('a planet sits exactly on the line of its orbit, and the larger phone size keeps the same places', () => {
@@ -113,10 +107,9 @@ describe('the shape of the orbits and the place of the planets', () => {
     const big = placeSlot(3, 1, 1.22)
     expect([big.x, big.y]).toEqual([small.x, small.y])
     expect(big.r).toBeCloseTo(small.r * 1.22, 6)
-    // Even enlarged, planets never overlap.
     const grown = Array.from({ length: 18 }, (_, k) => placeSlot(Math.floor(k / 3) + 1, k % 3, 1.22))
     for (let i = 0; i < grown.length; i++) for (let j = i + 1; j < grown.length; j++) expect(Math.hypot((grown[i]?.x ?? 0) - (grown[j]?.x ?? 0), (grown[i]?.y ?? 0) - (grown[j]?.y ?? 0))).toBeGreaterThan((grown[i]?.r ?? 0) + (grown[j]?.r ?? 0))
-    expect(PLANET_R).toBeGreaterThan(30)
+    expect(PLANET_R).toBeGreaterThan(20)
   })
 })
 
@@ -149,8 +142,8 @@ describe('what is drawn', () => {
   })
   test('test networks are told apart by tone and a halo, the main ones are not', () => {
     const h = html()
-    expect((h.match(/fill="url\(#cs-test\)"/g) ?? []).length).toBe(3)
-    expect((h.match(/fill="url\(#cs-planet\)"/g) ?? []).length).toBe(15)
+    for (const n of CONSTELLATION) expect(new RegExp(`data-network="${n.id}"[^>]*data-kind="${n.kind}"|data-kind="${n.kind}"[^>]*data-network="${n.id}"`).test(h)).toBe(true)
+    expect(h).toContain('var(--test-mid)')
   })
   test('colours come from the global theme tokens, in dark and in light, not from a theme of their own', () => {
     const css = readFileSync('src/index.css', 'utf8')

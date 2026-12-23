@@ -43,7 +43,7 @@ The registry was not changed. Adding a network to the registry is a separate ste
 
 ## Geometry
 
-Each orbit is written as a radius for every angle: a flattened ellipse (flattening 0.89 to 0.94), tilted by its own angle (-13 to +16
+Note: the owner later changed the picture to six concentric circular orbits with three spiral arms (commits "Update Planet.tsx" etc.); the numbers below describe the first version.
 degrees), with two soft ripples of about 1% each. So the lines are organic and all different, no two cross (the closest they come is
 about 40 units in a 1000-unit picture; a test keeps this above 24), and a planet placed at an angle sits exactly on its line.
 
