@@ -21,7 +21,7 @@ export function Positions({ portfolio }: { portfolio: Portfolio }) {
   return (
     <Card title={t('Staking and DeFi positions')} description={t('Staked money lives where the network keeps it, not in the balance of the address. Each amount is told apart: delegated, not delegated, waiting to be withdrawn and rewards.')}>
       {lines.length === 0 ? (
-        <p className="text-sm" style={{ color: 'var(--muted)' }}>{t('No staking or delegation was found for the addresses and networks read. Only HYPE (HyperCore), Sui and Cardano have a source for it.')}</p>
+        <p className="text-sm" style={{ color: 'var(--muted)' }}>{t('No staking or delegation was found for the addresses and networks read. Only HYPE (HyperCore), Sui, Cardano, TON, TRON and NEAR have a source for it.')}</p>
       ) : (
         <div className="space-y-3">
           {groups.map((g) => {

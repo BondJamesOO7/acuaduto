@@ -117,7 +117,7 @@ export function answerFor(intent: Intent, p: Portfolio, exposure: Exposure, repo
     const delegated = sum('delegated')
     const undelegated = sum('undelegated')
     const pending = sum('pending-withdrawal')
-    if (delegated + undelegated + pending === 0 && !p.holdings.some((h) => h.category === 'staking')) lines.push(tr('No staking or delegation was found for the addresses and networks read. Only HYPE (HyperCore), Sui and Cardano have a source for it.'))
+    if (delegated + undelegated + pending === 0 && !p.holdings.some((h) => h.category === 'staking')) lines.push(tr('No staking or delegation was found for the addresses and networks read. Only HYPE (HyperCore), Sui, Cardano, TON, TRON and NEAR have a source for it.'))
     else {
       lines.push(tr('Delegated: {a}. Staking balance not delegated: {b}. Waiting to be withdrawn: {c}.', { a: m.usd(delegated), b: m.usd(undelegated), c: m.usd(pending) }))
       lines.push(tr('Together that is {value}, {share} of the estimated total.', { value: m.usd(delegated + undelegated + pending), share: m.pct((delegated + undelegated + pending) / Math.max(p.totalUsd, 1e-9)) }))

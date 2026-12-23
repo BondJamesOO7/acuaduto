@@ -155,7 +155,7 @@ export function AccessModes({ compact = false }: { compact?: boolean }) {
               {family === 'evm' && <button type="button" onClick={() => setNetworks(DEFAULT_NETWORKS.evm)} className="min-h-9 text-xs font-semibold underline-offset-2 hover:underline" style={{ color: 'var(--accent)' }}>{t('Choose all the main EVM networks')}</button>}
             </>
           ) : address.trim() !== '' ? (
-            <p className="text-xs" style={{ color: 'var(--danger)' }}>{t('That is not a valid address.')} {t('Supported: EVM, Solana, Sui and Cardano.')}</p>
+            <p className="text-xs" style={{ color: 'var(--danger)' }}>{t('That is not a valid address.')} {t('Supported: EVM, Solana, Sui, Cardano, TON, TRON and NEAR.')}</p>
           ) : null}
           <button type="submit" disabled={address.trim() === '' || lookup.state.status === 'reading'} className="btn-primary min-h-11 rounded-full px-5 text-sm font-semibold disabled:opacity-50">{lookup.state.status === 'reading' ? t('Reading...') : t('Look up')}</button>
           {error && <p role="alert" className="text-sm" style={{ color: 'var(--danger)' }}>{error}</p>}
