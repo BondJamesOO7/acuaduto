@@ -62,14 +62,14 @@ describe('[fixture] EVM history from the indexers keeps native identities', () =
   const tx = { hash: H, timestamp: '2026-12-01T10:00:00.000000Z', from: { hash: EVM }, to: { hash: '0x' + '22'.repeat(20) }, value: '1000000000000000000', status: 'ok', method: 'transfer', block_number: 123 }
   test('Blockscout: transactions with hash, status, method and block; a cursor for the next page', async () => {
     const { f, deps: d } = deps([{ match: (u) => u.pathname.endsWith('/transactions'), reply: { items: [tx, { ...tx, hash: 'junk' }, { ...tx, hash: '0x' + 'cd'.repeat(32), status: 'error', to: null }], next_page_params: { block_number: 5, index: 2 } } }])
-    const page = await createEvmReader(net('ethereum'), d).activity?.(EVM, null)
+    const page = await createEvmReader(net('ethereum-sepolia'), d).activity?.(EVM, null)
     expect(page?.items).toHaveLength(2) // the record without a real hash is dropped, not invented
-    expect(page?.items[0]).toMatchObject({ family: 'evm', id: H, status: 'success', method: 'transfer', position: { label: 'block', value: 123 }, explorerUrl: `https://etherscan.io/tx/${H}`, value: { raw: '1000000000000000000', decimals: 18, symbol: 'ETH' } })
+    expect(page?.items[0]).toMatchObject({ family: 'evm', id: H, status: 'success', method: 'transfer', position: { label: 'block', value: 123 }, explorerUrl: `https://sepolia.etherscan.io/tx/${H}`, value: { raw: '1000000000000000000', decimals: 18, symbol: 'ETH' } })
     expect(page?.items[1]).toMatchObject({ status: 'failed', to: null })
     expect(page?.nextCursor).toBeTruthy()
-    expect(f.calls[0].url.hostname).toBe('eth.blockscout.com')
+    expect(f.calls[0].url.hostname).toBe('eth-sepolia.blockscout.com')
     // The cursor goes back to the source as the parameters it came from, and only those.
-    await createEvmReader(net('ethereum'), d).activity?.(EVM, page?.nextCursor ?? null)
+    await createEvmReader(net('ethereum-sepolia'), d).activity?.(EVM, page?.nextCursor ?? null)
     expect(f.calls[1].url.searchParams.get('block_number')).toBe('5')
     expect(f.calls[1].url.searchParams.get('index')).toBe('2')
   })
@@ -82,8 +82,8 @@ describe('[fixture] EVM history from the indexers keeps native identities', () =
   })
   test('Blockscout tokens: contract, symbol, exact amount; items without an address or amount are dropped', async () => {
     const { deps: d } = deps([{ match: () => true, reply: { items: [{ token: { address_hash: '0x' + '33'.repeat(20), symbol: 'USDC', name: 'USD Coin', decimals: '6' }, value: '123456789012345678901234567890' }, { token: { symbol: 'X' }, value: '1' }, { token: { address_hash: '0x' + '44'.repeat(20) }, value: 'not a number' }], next_page_params: null } }])
-    const page = await createEvmReader(net('ethereum'), d).tokens?.(EVM, null)
-    expect(page?.items).toEqual([{ id: '0x' + '33'.repeat(20), symbol: 'USDC', name: 'USD Coin', raw: '123456789012345678901234567890', decimals: 6, explorerUrl: 'https://etherscan.io/address/0x' + '33'.repeat(20) }])
+    const page = await createEvmReader(net('ethereum-sepolia'), d).tokens?.(EVM, null)
+    expect(page?.items).toEqual([{ id: '0x' + '33'.repeat(20), symbol: 'USDC', name: 'USD Coin', raw: '123456789012345678901234567890', decimals: 6, explorerUrl: 'https://sepolia.etherscan.io/address/0x' + '33'.repeat(20) }])
   })
   test('Avalanche (Routescan): paged by number, an empty history is a real empty list, a bad answer is a failure', async () => {
     const row = { hash: H, timeStamp: '1797585167', from: EVM, to: '0x' + '55'.repeat(20), value: '5', isError: '0', blockNumber: '99', functionName: 'swap(uint256 a)' }
@@ -118,24 +118,24 @@ describe('[fixture] EVM history from the indexers keeps native identities', () =
 describe('[fixture] the sources fail in ways that are named, never as an empty answer', () => {
   const failing = (status: number, headers: Record<string, string> = {}): Route[] => [{ match: () => true, reply: {}, status, headers }]
   test('rate limit, blocked, timeout and bad responses map to their own codes', async () => {
-    expect(await code(createEvmReader(net('ethereum'), deps(failing(429, { 'retry-after': '120' })).deps).activity?.(EVM, null) as Promise<unknown>)).toBe('provider_rate_limited')
-    expect(await code(createEvmReader(net('ethereum'), deps(failing(403)).deps).activity?.(EVM, null) as Promise<unknown>)).toBe('provider_blocked')
-    expect(await code(createEvmReader(net('ethereum'), deps(failing(504)).deps).activity?.(EVM, null) as Promise<unknown>)).toBe('provider_timeout')
-    expect(await code(createEvmReader(net('ethereum'), deps(failing(500)).deps).activity?.(EVM, null) as Promise<unknown>)).toBe('provider_unavailable')
-    expect(await code(createEvmReader(net('ethereum'), deps([{ match: () => true, reply: { unexpected: true } }]).deps).activity?.(EVM, null) as Promise<unknown>)).toBe('provider_bad_response')
+    expect(await code(createEvmReader(net('ethereum-sepolia'), deps(failing(429, { 'retry-after': '120' })).deps).activity?.(EVM, null) as Promise<unknown>)).toBe('provider_rate_limited')
+    expect(await code(createEvmReader(net('ethereum-sepolia'), deps(failing(403)).deps).activity?.(EVM, null) as Promise<unknown>)).toBe('provider_blocked')
+    expect(await code(createEvmReader(net('ethereum-sepolia'), deps(failing(504)).deps).activity?.(EVM, null) as Promise<unknown>)).toBe('provider_timeout')
+    expect(await code(createEvmReader(net('ethereum-sepolia'), deps(failing(500)).deps).activity?.(EVM, null) as Promise<unknown>)).toBe('provider_unavailable')
+    expect(await code(createEvmReader(net('ethereum-sepolia'), deps([{ match: () => true, reply: { unexpected: true } }]).deps).activity?.(EVM, null) as Promise<unknown>)).toBe('provider_bad_response')
   })
   test('a hostile cursor is refused before any call is made', async () => {
     const { f, deps: d } = deps([{ match: () => true, reply: { items: [] } }])
     for (const bad of ['!!!', 'a'.repeat(700), Buffer.from('{"__proto__":1}').toString('base64url'), Buffer.from('{"url":"https://evil.example"}').toString('base64url'), Buffer.from('["x"]').toString('base64url')]) {
-      expect([bad.slice(0, 12), await code(createEvmReader(net('ethereum'), d).activity?.(EVM, bad) as Promise<unknown>)]).toEqual([bad.slice(0, 12), 'invalid_parameter'])
+      expect([bad.slice(0, 12), await code(createEvmReader(net('ethereum-sepolia'), d).activity?.(EVM, bad) as Promise<unknown>)]).toEqual([bad.slice(0, 12), 'invalid_parameter'])
     }
     expect(f.calls).toHaveLength(0)
   })
   test('the server only ever calls the fixed hosts of the network, whatever the address or cursor says', async () => {
     const { f, deps: d } = deps([{ match: () => true, reply: { items: [], next_page_params: { a: 1 } } }])
-    await createEvmReader(net('ethereum'), d).activity?.(EVM, null)
-    await createEvmReader(net('ethereum'), d).tokens?.(EVM, null)
-    for (const c of f.calls) expect(['eth.blockscout.com']).toContain(c.url.hostname)
+    await createEvmReader(net('ethereum-sepolia'), d).activity?.(EVM, null)
+    await createEvmReader(net('ethereum-sepolia'), d).tokens?.(EVM, null)
+    for (const c of f.calls) expect(['eth-sepolia.blockscout.com']).toContain(c.url.hostname)
   })
 })
 

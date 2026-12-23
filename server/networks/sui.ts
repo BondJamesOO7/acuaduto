@@ -37,13 +37,21 @@ export function createSuiReader(net: NetworkDef, deps: ReaderDeps): NetworkReade
       const a = await query(`{ address(address: "${safe(address)}") { balances(first: 50) { nodes { coinType { repr } totalBalance } } } }`)
       const nodes = isRecord(a.balances) && Array.isArray(a.balances.nodes) ? a.balances.nodes : null
       if (!nodes) throw bad()
-      const items: NativeToken[] = []
+      const found: Array<{ type: string; raw: string }> = []
       for (const n of nodes) {
         const type = isRecord(n) && isRecord(n.coinType) ? str(n.coinType.repr) : null
         const raw = isRecord(n) ? rawAmount(n.totalBalance) : null
         if (!type || raw === null || raw === '0' || !/^0x[0-9a-fA-F]+::[\w]+::[\w]+$/.test(type)) continue
-        items.push({ id: type, symbol: type.split('::')[2] ?? null, name: null, raw, decimals: type.endsWith('::sui::SUI') ? net.decimals : null, explorerUrl: null })
+        found.push({ type, raw })
       }
+      // Every coin carries its own decimals in its metadata. SUI has 9; the others are read, never assumed. Without metadata the
+      // amount stays raw and says its units are unknown.
+      const meta = await tokenMeta(found.map((f) => f.type).filter((c) => !isSuiCoin(c)))
+      const items: NativeToken[] = found.map(({ type, raw }) => {
+        const isSui = isSuiCoin(type)
+        const m = meta[type]
+        return { id: type, symbol: isSui ? net.symbol : (m?.symbol ?? type.split('::')[2] ?? null), name: isSui ? 'Sui' : (m?.name ?? null), raw, decimals: isSui ? net.decimals : (m?.decimals ?? null), explorerUrl: null }
+      })
       return { items, nextCursor: null }
     },
 
@@ -84,6 +92,36 @@ export function createSuiReader(net: NetworkDef, deps: ReaderDeps): NetworkReade
     },
   }
 
+  /** Decimals, symbol and name of coins, from their on-chain metadata, in batches. A failed lookup leaves a coin out. */
+  async function tokenMeta(types: string[]): Promise<Record<string, { decimals: number | null; symbol: string | null; name: string | null }>> {
+    const wanted = [...new Set(types)].filter((c) => COIN_TYPE.test(c)).slice(0, 50)
+    const out: Record<string, { decimals: number | null; symbol: string | null; name: string | null }> = {}
+    const todo = wanted.filter((c) => {
+      const known = metaCache.get(c)
+      if (known) out[c] = known
+      return !known
+    })
+    for (let i = 0; i < todo.length; i += 15) {
+      const batch = todo.slice(i, i + 15)
+      try {
+        const body = `{ ${batch.map((c, k) => `c${k}: coinMetadata(coinType: "${c}") { decimals symbol name }`).join(' ')} }`
+        const res = await caller.call(new URL(`https://${HOST}/graphql`), { query: body })
+        if (!isRecord(res) || !isRecord(res.data)) continue
+        batch.forEach((c, k) => {
+          const m = (res.data as Record<string, unknown>)[`c${k}`]
+          if (!isRecord(m)) return
+          const d = integer(m.decimals)
+          const info = { decimals: d !== null && d >= 0 && d <= 36 ? d : null, symbol: str(m.symbol)?.slice(0, 24) ?? null, name: str(m.name)?.slice(0, 48) ?? null }
+          metaCache.set(c, info)
+          out[c] = info
+        })
+      } catch {
+        // The metadata only adds decimals and names.
+      }
+    }
+    return out
+  }
+
   /** Coin symbols and decimals are claims made by the coin's creator. A failed lookup leaves them out; nothing else depends on it. */
   async function coinInfo(types: string[]): Promise<Record<string, SuiCoinInfo>> {
     const wanted = [...new Set(types)].filter((c) => !isSuiCoin(c) && COIN_TYPE.test(c)).slice(0, 8)
@@ -117,6 +155,7 @@ const COMMANDS = 12
 const CHANGES = 20
 const COIN_TYPE = /^0x[0-9a-fA-F]{1,64}::[A-Za-z_][A-Za-z0-9_]{0,63}::[A-Za-z_][A-Za-z0-9_]{0,63}$/
 const coinCache = new Map<string, SuiCoinInfo>()
+const metaCache = new Map<string, { decimals: number | null; symbol: string | null; name: string | null }>()
 
 function parseTx(n: unknown): { raw: SuiRawTx; timestamp: string | null; seq: number | null } | null {
   if (!isRecord(n)) return null

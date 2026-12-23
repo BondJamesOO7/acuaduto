@@ -14,7 +14,8 @@ const RPC: Record<string, string> = {
   bnb: 'https://bsc-dataseed.binance.org',
   hyperevm: 'https://rpc.hyperliquid.xyz/evm',
 }
-const BLOCKSCOUT: Record<string, string> = { ethereum: 'eth.blockscout.com', 'ethereum-sepolia': 'eth-sepolia.blockscout.com' }
+/** Ethereum mainnet moved to Routescan: eth.blockscout.com began answering server requests with a bot challenge (verified 2026-12-23). */
+const BLOCKSCOUT: Record<string, string> = { 'ethereum-sepolia': 'eth-sepolia.blockscout.com' }
 const ROUTESCAN_HOST = 'api.routescan.io'
 export const PAGE = 25
 

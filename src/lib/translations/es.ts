@@ -1008,4 +1008,8 @@ export const es: Record<string, string> = {
   "{name}: {value}.": "{name}: {value}.",
   "{name}: not available yet": "{name}: todavía no disponible",
   "{name} (test network)": "{name} (red de prueba)",
+  "Tokens and history come from the keyless Routescan tier (2 requests per second, 10,000 per day), because the Blockscout instance now answers server requests with a bot challenge. The analysis is not built for this network yet.": "Los tokens y el historial vienen del nivel gratuito de Routescan (2 solicitudes por segundo, 10.000 por día), porque la instancia de Blockscout ahora responde a las solicitudes de servidor con un desafío de bots. El análisis aún no está construido para esta red.",
+  "The balance is read from a public RPC. The Blockscout instance for Sepolia now answers server requests with a bot challenge, so tokens and history are often blocked.": "El saldo se lee de un RPC público. La instancia de Blockscout de Sepolia ahora responde a las solicitudes de servidor con un desafío de bots, por lo que los tokens y el historial suelen bloquearse.",
+  "Often blocked by a bot challenge on the public indexer.": "A menudo bloqueado por un desafío de bots en el indexador público.",
+  "Coins show their type, amount and the decimals, symbol and name that their creators published.": "Las monedas muestran el tipo, la cantidad y los decimales, el símbolo y el nombre que publicaron sus creadores.",
 }

@@ -5,6 +5,10 @@ import { T } from '@/lib/i18n'
  * proves none was forgotten. The registry stays plain data shared with the server; the screens translate these by lookup.
  */
 export const NETWORK_TEXTS: readonly string[] = [
+  T('Tokens and history come from the keyless Routescan tier (2 requests per second, 10,000 per day), because the Blockscout instance now answers server requests with a bot challenge. The analysis is not built for this network yet.'),
+  T('The balance is read from a public RPC. The Blockscout instance for Sepolia now answers server requests with a bot challenge, so tokens and history are often blocked.'),
+  T('Often blocked by a bot challenge on the public indexer.'),
+  T('Coins show their type, amount and the decimals, symbol and name that their creators published.'),
   T('Reading works, but the public indexer can be slow for very active addresses. The analysis is not built for this network yet.'),
   T('Balance and a short list of well-known tokens can be read. The public indexer for Base answers server requests with a bot challenge, and no other keyless source with history was found.'),
   T('The keyless history source allows 2 requests per second and 10,000 per day, and asks for a visible attribution.'),

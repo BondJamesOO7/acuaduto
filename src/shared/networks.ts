@@ -85,15 +85,16 @@ export const NETWORKS: readonly NetworkDef[] = [
   {
     key: 'ethereum-sepolia', name: 'Ethereum Sepolia', family: 'evm', environment: 'testnet', nativeId: '11155111', scope: 'eip155:11155111', chainId: 11155111, symbol: 'ETH', decimals: 18,
     explorer: { name: 'Etherscan', base: 'https://sepolia.etherscan.io', addressPath: '/address/', txPath: '/tx/' },
-    color: '#627EEA', state: 'active', sources: ['rpc-public', 'blockscout'], verifiedAt: '2026-12-18',
-    capabilities: { balance: { state: 'available', source: 'rpc-public' }, tokens: { state: 'available', source: 'blockscout' }, activity: { state: 'available', source: 'blockscout' }, analysis: NO_ANALYSIS },
+    color: '#627EEA', state: 'limited', sources: ['rpc-public', 'blockscout'], verifiedAt: '2026-12-23',
+    blocker: 'The balance is read from a public RPC. The Blockscout instance for Sepolia now answers server requests with a bot challenge, so tokens and history are often blocked.',
+    capabilities: { balance: { state: 'available', source: 'rpc-public' }, tokens: { state: 'limited', source: 'blockscout', note: 'Often blocked by a bot challenge on the public indexer.' }, activity: { state: 'limited', source: 'blockscout', note: 'Often blocked by a bot challenge on the public indexer.' }, analysis: NO_ANALYSIS },
   },
   {
     key: 'ethereum', name: 'Ethereum', family: 'evm', environment: 'mainnet', nativeId: '1', scope: 'eip155:1', chainId: 1, symbol: 'ETH', decimals: 18,
     explorer: { name: 'Etherscan', base: 'https://etherscan.io', addressPath: '/address/', txPath: '/tx/' },
-    color: '#627EEA', state: 'limited', sources: ['rpc-public', 'blockscout'], verifiedAt: '2026-12-18',
-    blocker: 'Reading works, but the public indexer can be slow for very active addresses. The analysis is not built for this network yet.',
-    capabilities: { balance: { state: 'available', source: 'rpc-public' }, tokens: { state: 'limited', source: 'blockscout', note: 'The token list can time out for very active addresses.' }, activity: { state: 'limited', source: 'blockscout', note: 'Slow for very active addresses.' }, analysis: NO_ANALYSIS },
+    color: '#627EEA', state: 'limited', sources: ['rpc-public', 'routescan'], verifiedAt: '2026-12-23',
+    blocker: 'Tokens and history come from the keyless Routescan tier (2 requests per second, 10,000 per day), because the Blockscout instance now answers server requests with a bot challenge. The analysis is not built for this network yet.',
+    capabilities: { balance: { state: 'available', source: 'rpc-public' }, tokens: { state: 'limited', source: 'routescan', note: '2 requests per second, 10,000 per day.' }, activity: { state: 'limited', source: 'routescan', note: '2 requests per second, 10,000 per day.' }, analysis: NO_ANALYSIS },
   },
   {
     key: 'base', name: 'Base', family: 'evm', environment: 'mainnet', nativeId: '8453', scope: 'eip155:8453', chainId: 8453, symbol: 'ETH', decimals: 18,
@@ -135,7 +136,7 @@ export const NETWORKS: readonly NetworkDef[] = [
     explorer: { name: 'Suiscan', base: 'https://suiscan.xyz/mainnet', addressPath: '/account/', txPath: '/tx/' },
     color: '#4DA2FF', state: 'limited', sources: ['sui-graphql'], verifiedAt: '2026-12-18',
     blocker: 'The public GraphQL service has rate limits and no availability promise. Transactions are listed by digest without decoding.',
-    capabilities: { balance: { state: 'available', source: 'sui-graphql' }, tokens: { state: 'limited', source: 'sui-graphql', note: 'Coins show their type and amount; names are not read.' }, activity: { state: 'limited', source: 'sui-graphql', note: 'Digest, time, result, the calls made, the balance changes of this address and the gas, read by rules.' }, analysis: NO_ANALYSIS },
+    capabilities: { balance: { state: 'available', source: 'sui-graphql' }, tokens: { state: 'limited', source: 'sui-graphql', note: 'Coins show their type, amount and the decimals, symbol and name that their creators published.' }, activity: { state: 'limited', source: 'sui-graphql', note: 'Digest, time, result, the calls made, the balance changes of this address and the gas, read by rules.' }, analysis: NO_ANALYSIS },
   },
   {
     key: 'cardano', name: 'Cardano', family: 'cardano', environment: 'mainnet', nativeId: '764824073', scope: 'cardano:764824073', symbol: 'ADA', decimals: 6,
