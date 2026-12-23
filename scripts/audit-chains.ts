@@ -20,6 +20,12 @@ const SAMPLE: Record<string, string[]> = {
   sui: ['0x399045933662eaf26bc6266cfc33d81dab4e262790ab00207c3b5eea05d5811d'],
   cardano: ['addr1q8crg6xcn6d6ec5fqhe2az6w3wmjeakzhvry3g4ngw3cfhzf79qsdmm5dsknt9ecr5w468r9ey0fxwkdrwh08ly3tu9snevt6z', 'stake1u8mt5gqclkq0swmvzx9lvq4jgwsnx9yh030yrxwqwllu0mq2m0l4n'],
   'ethereum-sepolia': ['0x7b79995e5f793A07Bc00c21412e50Ecae098E7f9'],
+  ton: ['UQAmdkI6NheiTIhGZX1c7sLJt9o2dXKxkpCMNsBaprmcIvTy'],
+  arbitrum: ['0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045', '0x489ee077994B6658eAfA855C308275EAd8097C4A'],
+  polygon: ['0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045', '0x0d0707963952f2fba59dd06f2b425ace40b492fe'],
+  arc: ['0xfb2EB53061b56cC8A335AD97A0c8A2A819dD6ADE'],
+  'arc-testnet': ['0xfb2EB53061b56cC8A335AD97A0c8A2A819dD6ADE'],
+  'robinhood-chain': ['0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045'],
 }
 const SECOND_RPC: Record<string, string> = {
   ethereum: 'https://eth.drpc.org',
@@ -27,6 +33,8 @@ const SECOND_RPC: Record<string, string> = {
   avalanche: 'https://avalanche-c-chain-rpc.publicnode.com',
   bnb: 'https://bsc-rpc.publicnode.com',
   hyperevm: 'https://rpc.hyperliquid.xyz/evm',
+  arbitrum: 'https://arbitrum.drpc.org',
+  polygon: 'https://polygon-rpc.com',
 }
 const only = process.argv[2]
 const svc = createNetworkService({ ttlMs: 0 })

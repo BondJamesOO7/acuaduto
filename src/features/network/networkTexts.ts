@@ -5,6 +5,11 @@ import { T } from '@/lib/i18n'
  * proves none was forgotten. The registry stays plain data shared with the server; the screens translate these by lookup.
  */
 export const NETWORK_TEXTS: readonly string[] = [
+  T('Balance and a short list of well-known tokens are read from the public RPC. History comes from a public indexer that often answers server requests with a bot challenge, and no keyless token list was found.'),
+  T('Balance and a short list of well-known tokens are read from the public RPC. History comes from a public indexer that often answers server requests with a bot challenge, and no keyless token list was found. Staking on Polygon is done on Ethereum and is not read.'),
+  T('USDC is the native asset: its balance is read once, with 18 decimals, and the ERC-20 view of the same funds (6 decimals) is never added again. Tokens and history come from the public explorer, which may answer server requests with a bot challenge.'),
+  T('The public RPC is rate limited by Robinhood and not meant for production. Tokens and history come from the public explorer, which may answer server requests with a bot challenge. Tokenized stocks are only listed when the explorer returns them as tokens.'),
+  T('Test funds have no market value and are never counted in a portfolio. USDC is the native asset: read once with 18 decimals, never added again as the 6-decimal ERC-20.'),
   T('TON'),
   T('TRON'),
   T('NEAR'),

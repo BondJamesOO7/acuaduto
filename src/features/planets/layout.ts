@@ -16,13 +16,13 @@ export interface PlacedPlanet extends PlanetInput {
   ring: number
 }
 
-export const VIEW = 700
+export const VIEW = 940
 export const CENTER = VIEW / 2
 export const SUN_R = 46
 export const R_MIN = 27
 export const R_MAX = 48
-const RINGS = [138, 218, 292]
-const CAPACITY = [3, 5, 8]
+const RINGS = [138, 218, 292, 366]
+const CAPACITY = [3, 5, 8, 11]
 
 export function radiusOf(share: number | null, testnet: boolean): number {
   if (share === null || testnet) return testnet ? R_MIN : 36
@@ -43,13 +43,13 @@ export function layoutPlanets(items: PlanetInput[]): PlacedPlanet[] {
     })
   }
   while (at < main.length) {
-    const cap = CAPACITY[ring] ?? 8
-    const radius = RINGS[ring] ?? 292
+    const cap = CAPACITY[ring] ?? 11
+    const radius = RINGS[ring] ?? 366
     put(main.slice(at, at + cap), radius, ring)
     at += cap
     ring++
   }
   // Test networks on their own, outermost orbit.
-  if (tests.length) put(tests, RINGS[Math.min(ring, RINGS.length - 1)] ?? 292, ring + 1)
+  if (tests.length) put(tests, RINGS[Math.min(ring, RINGS.length - 1)] ?? 366, ring + 1)
   return placed
 }

@@ -14,12 +14,15 @@ const STABLE: Record<string, string[]> = {
   solana: ['epjfwdd5aufqssqem2qn1xzybapc8g4weggkzwytdt1v', 'es9vmfrzacermjfrf4h2fyd4kconky11mcce8benwnyb'],
   sui: ['0xdba34672e30cb065b1f93e3ab55318768fd6fef66c15942c9f7cb846e2f900e7::usdc::usdc'],
   ton: ['0:b113a994b5024a16719f69139328eb759596c38a25f59028b146fecdc3621dfe'],
+  arbitrum: ['0xaf88d065e77c8cc2239327c5edb3a432268e5831', '0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9', '0xff970a61a04b1ca14834a43f5de4533ebddb5cc8', '0xda10009cbd5d07dd0cecc66161fc93d7c9000da1'],
+  polygon: ['0x3c499c542cef5e3811e1192ce70d8cc03d5c3359', '0xc2132d05d31c914a87c6611c10748aeb04b58e8f', '0x2791bca1f2de4661ed88a30c99a7a9449aa84174', '0x8f3cf7ad23cd3cadbd9735aff958023239c6a063'],
 }
 const WRAPPED: Record<string, string[]> = {
   ethereum: ['0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2'],
   base: ['0x4200000000000000000000000000000000000006'],
   bnb: ['0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c'],
   hyperevm: ['0x5555555555555555555555555555555555555555'],
+  arbitrum: ['0x82af49447d8a07e3bd95bd0d56f35241523fbab1'],
 }
 
 /** Both lists above are lower case; Solana mints are base58 and case matters in theory, so those are compared lower case only against these known values. */
@@ -50,6 +53,9 @@ export function familyOf(networkKey: string, assetId: string, symbol: string | n
     if (networkKey === 'sui') return 'SUI'
     if (networkKey === 'cardano') return 'ADA'
     if (networkKey === 'ton') return 'TON'
+    if (networkKey === 'polygon') return 'POL'
+    if (networkKey === 'arc' || networkKey === 'arc-testnet') return 'USD stablecoins'
+    if (networkKey === 'arbitrum' || networkKey === 'robinhood-chain') return 'ETH'
     return nativeSymbol || networkKey
   }
   return `${networkKey}:${assetId}`

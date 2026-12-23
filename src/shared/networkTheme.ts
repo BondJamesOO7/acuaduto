@@ -20,6 +20,11 @@ export const NETWORK_THEMES: Record<string, NetworkTheme> = {
   sui: { brand: '#4DA2FF', secondary: '#6FBCF0' },
   cardano: { brand: '#2F6FE4', secondary: '#0033AD' },
   ton: { brand: '#0098EA', secondary: '#4FC3F7' },
+  arbitrum: { brand: '#28A0F0', secondary: '#9DCCED' },
+  polygon: { brand: '#8247E5', secondary: '#B18CF2' },
+  arc: { brand: '#7C5CFF', secondary: '#B7A6FF' },
+  'arc-testnet': { brand: '#9A86FF', secondary: '#7C5CFF' },
+  'robinhood-chain': { brand: '#CCFF00', secondary: '#9FD400' },
   'ethereum-sepolia': { brand: '#8C9BE8', secondary: '#627EEA' },
   'base-sepolia': { brand: '#3C8AFF', secondary: '#0052FF' },
 }

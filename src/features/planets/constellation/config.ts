@@ -36,8 +36,8 @@ type Row = [id: string, name: string, orbit: ConstellationNetwork['orbit'], slot
 const ROWS: Row[] = [
   // Orbit 1: Ethereum and its scaling networks
   ['ethereum', 'Ethereum', 1, 0, { registryKey: 'ethereum' }],
-  ['arbitrum', 'Arbitrum', 1, 1],
-  ['polygon', 'Polygon', 1, 2],
+  ['arbitrum', 'Arbitrum', 1, 1, { registryKey: 'arbitrum' }],
+  ['polygon', 'Polygon', 1, 2, { registryKey: 'polygon' }],
   // Orbit 2: the EVM ecosystem
   ['base', 'Base', 2, 0, { registryKey: 'base' }],
   ['bnb', 'BNB Chain', 2, 1, { registryKey: 'bnb' }],
@@ -48,8 +48,8 @@ const ROWS: Row[] = [
   ['cardano', 'Cardano', 3, 2, { registryKey: 'cardano' }],
   // Orbit 4: emerging ecosystems
   ['hyperevm', 'HyperEVM', 4, 0, { registryKey: 'hyperevm' }],
-  ['arc', 'Arc', 4, 1],
-  ['robinhood-chain', 'Robinhood Chain', 4, 2, { badge: 'dark' }],
+  ['arc', 'Arc', 4, 1, { registryKey: 'arc' }],
+  ['robinhood-chain', 'Robinhood Chain', 4, 2, { badge: 'dark', registryKey: 'robinhood-chain' }],
   // Orbit 5: other networks
   ['near', 'NEAR Protocol', 5, 0, { badge: 'dark' }],
   ['ton', 'TON', 5, 1, { registryKey: 'ton' }],
@@ -57,7 +57,7 @@ const ROWS: Row[] = [
   // Orbit 6: test networks
   ['base-sepolia', 'Base Sepolia', 6, 0, { registryKey: 'base-sepolia' }],
   ['ethereum-sepolia', 'Ethereum Sepolia', 6, 1, { registryKey: 'ethereum-sepolia' }],
-  ['arc-testnet', 'Arc Testnet', 6, 2],
+  ['arc-testnet', 'Arc Testnet', 6, 2, { registryKey: 'arc-testnet' }],
 ]
 
 export const CONSTELLATION: readonly ConstellationNetwork[] = ROWS.map(([id, name, orbit, slot, opts]) => ({

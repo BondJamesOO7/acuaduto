@@ -17,9 +17,13 @@ const NATIVE: Record<string, string> = {
   sui: 'sui',
   cardano: 'cardano',
   ton: 'the-open-network',
+  arbitrum: 'ethereum',
+  polygon: 'polygon-ecosystem-token',
+  arc: 'usd-coin',
+  'robinhood-chain': 'ethereum',
 }
 /** Token prefixes the price service uses, by network. */
-const PREFIX: Record<string, string> = { ethereum: 'ethereum', base: 'base', avalanche: 'avax', bnb: 'bsc', hyperevm: 'hyperliquid', solana: 'solana', sui: 'sui' }
+const PREFIX: Record<string, string> = { ethereum: 'ethereum', base: 'base', avalanche: 'avax', bnb: 'bsc', hyperevm: 'hyperliquid', solana: 'solana', sui: 'sui', arbitrum: 'arbitrum', polygon: 'polygon' }
 /** The few HyperCore assets that have a market price elsewhere. The rest of its spot tokens are not priced. */
 const HYPERCORE: Record<string, string> = { 'hypercore:HYPE': 'coingecko:hyperliquid', 'hypercore:USDC': 'coingecko:usd-coin' }
 

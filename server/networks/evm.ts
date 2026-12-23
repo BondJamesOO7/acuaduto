@@ -13,9 +13,25 @@ const RPC: Record<string, string> = {
   avalanche: 'https://api.avax.network/ext/bc/C/rpc',
   bnb: 'https://bsc-dataseed.binance.org',
   hyperevm: 'https://rpc.hyperliquid.xyz/evm',
+  arbitrum: 'https://arb1.arbitrum.io/rpc',
+  polygon: 'https://polygon-bor-rpc.publicnode.com',
+  arc: 'https://rpc.mainnet.arc.io',
+  'arc-testnet': 'https://rpc.testnet.arc.io',
+  'robinhood-chain': 'https://rpc.mainnet.chain.robinhood.com',
 }
 /** Ethereum mainnet moved to Routescan: eth.blockscout.com began answering server requests with a bot challenge (verified 2026-12-23). */
-const BLOCKSCOUT: Record<string, string> = { 'ethereum-sepolia': 'eth-sepolia.blockscout.com' }
+const BLOCKSCOUT: Record<string, string> = {
+  'ethereum-sepolia': 'eth-sepolia.blockscout.com',
+  arbitrum: 'arbitrum.blockscout.com',
+  polygon: 'polygon.blockscout.com',
+  arc: 'explorer.arc.io',
+  'arc-testnet': 'explorer.testnet.arc.io',
+  'robinhood-chain': 'robinhoodchain.blockscout.com',
+}
+/** Networks whose token list comes from the curated contracts, with only the history taken from the indexer. */
+const HISTORY_ONLY = new Set(['arbitrum', 'polygon'])
+/** On Arc the ERC-20 at this address is the SAME funds as the native balance (6 decimals against 18). It is never listed as a token. */
+const NATIVE_ALIAS: Record<string, string> = { arc: '0x3600000000000000000000000000000000000000', 'arc-testnet': '0x3600000000000000000000000000000000000000' }
 const ROUTESCAN_HOST = 'api.routescan.io'
 export const PAGE = 25
 
@@ -65,7 +81,7 @@ export function createEvmReader(net: NetworkDef, deps: ReaderDeps): NetworkReade
       if (!isRecord(row) || !isRecord(row.token)) continue
       const id = str(row.token.address_hash) ?? str(row.token.address)
       const raw = rawAmount(row.value)
-      if (!id || raw === null) continue
+      if (!id || raw === null || id.toLowerCase() === NATIVE_ALIAS[net.key]) continue
       items.push({ id, symbol: str(row.token.symbol), name: str(row.token.name), raw, decimals: integer(row.token.decimals), explorerUrl: link(id, 'address') })
     }
     return { items, nextCursor: isRecord(out.next_page_params) ? encodeCursor(out.next_page_params as Record<string, string | number | null>) : null }
@@ -177,7 +193,7 @@ export function createEvmReader(net: NetworkDef, deps: ReaderDeps): NetworkReade
 
   return {
     balance,
-    tokens: blockscout ? blockscoutTokens : routescan ? routescanTokens : CURATED_TOKENS[net.key] ? curatedTokens : undefined,
+    tokens: blockscout && !HISTORY_ONLY.has(net.key) ? blockscoutTokens : routescan ? routescanTokens : CURATED_TOKENS[net.key] ? curatedTokens : undefined,
     activity: blockscout ? blockscoutActivity : routescan ? routescanActivity : undefined,
   }
 }
