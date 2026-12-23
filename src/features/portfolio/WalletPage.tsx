@@ -1,6 +1,6 @@
 import { ArrowLeft, ExternalLink, RefreshCw } from 'lucide-react'
 import { Link, setSearchParam } from '@/app/router'
-import { ActivitySection } from '@/features/network/NativeAccount'
+import { ActivitySection, NftsSection } from '@/features/network/NativeAccount'
 import { NETWORK_LOGOS } from '@/features/network/logos'
 import { explorerLink, hasCapability, networkByKey } from '@/shared/networks'
 import { Card } from '@/ui/Card'
@@ -99,6 +99,7 @@ export function WalletPage({ wallet, portfolio, networkKey, busy, onRefresh, con
         <div key={n.key} className="space-y-2">
           <h2 className="text-sm font-semibold" style={{ color: 'var(--ink)' }}>{t('Transactions on {network}', { network: n.name })}</h2>
           {hasCapability(n, 'activity') ? <ActivitySection net={n} address={wallet.address} /> : <p className="glass-inner rounded-2xl p-4 text-sm" style={{ color: 'var(--ink-2)' }}>{t('This network has no free source of transactions, so none are listed. That does not mean there were none.')}</p>}
+          <NftsSection net={n} address={wallet.address} />
           {explorerLink(n, 'address', wallet.address) && (
             <p><a href={explorerLink(n, 'address', wallet.address) ?? undefined} target="_blank" rel="noreferrer noopener" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold underline-offset-2 hover:underline" style={{ color: 'var(--accent)' }}>{t('Open on {explorer}', { explorer: n.explorer.name })} <ExternalLink className="size-3.5" aria-hidden="true" /></a></p>
           )}

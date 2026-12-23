@@ -1,6 +1,6 @@
 import { EngineError } from '../engine/errors.js'
 import { hasCapability, type NetworkDef } from '../../src/shared/networks.js'
-import type { NativeAmount, NetworkSectionName, NetworkSectionResponse, NSection } from '../../src/shared/networkData.js'
+import type { NativeAmount, NetworkSectionResponse, NSection, ReaderSection } from '../../src/shared/networkData.js'
 import type { ReaderDeps } from './common.js'
 import { createCardanoReader } from './cardano.js'
 import { createEvmReader } from './evm.js'
@@ -65,7 +65,7 @@ export function createNetworkService(options: NetworkServiceOptions = {}) {
     return r
   }
 
-  async function run(net: NetworkDef, address: string, section: NetworkSectionName, cursor: string | null): Promise<NSection<unknown>> {
+  async function run(net: NetworkDef, address: string, section: ReaderSection, cursor: string | null): Promise<NSection<unknown>> {
     const cap = net.capabilities[section]
     if (!hasCapability(net, section)) return { status: 'unsupported', reason: cap.note ?? 'This network does not offer it.' }
     const reader = readerOf(net)
@@ -80,7 +80,7 @@ export function createNetworkService(options: NetworkServiceOptions = {}) {
   }
 
   return {
-    async read(net: NetworkDef, address: string, section: NetworkSectionName, cursor: string | null, refresh = false): Promise<NetworkSectionResponse<unknown>> {
+    async read(net: NetworkDef, address: string, section: ReaderSection, cursor: string | null, refresh = false): Promise<NetworkSectionResponse<unknown>> {
       const key = `${net.scope}|${net.family === 'evm' ? address.toLowerCase() : address}|${section}|${cursor ?? ''}`
       const hit = cache.get(key)
       const fresh = hit && now() - hit.at < ttl

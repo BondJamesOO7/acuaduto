@@ -32,8 +32,8 @@ Legend. **ok**: validated with a real read. **partial**: works with a stated lim
 | HyperEVM (+ HyperCore) | ok | partial (known tokens) | ok | none | not built | ok (HyperCore) | partial | none |
 | Arc | ok (never seen with a non-zero value) | blocked in production | ok (USDC) | blocked in production | not built | n/a | n/a | none |
 | Robinhood Chain | ok | blocked in production | partial (native only) | blocked in production | not built | n/a | n/a | none |
-| NEAR | ok | ok (15 per page) | partial | ok | not built | ok | n/a (inside the staked balance) | none |
-| TON | ok | ok | ok | partial | not built | partial (shape unverified) | none | none |
+| NEAR | ok | ok (15 per page) | partial | ok | partial (not valued) | ok | n/a (inside the staked balance) | none |
+| TON | ok | ok | ok | partial | partial (not valued) | partial (shape unverified) | none | none |
 | TRON | ok | ok (20 per page) | partial | partial | not built | ok | ok | none |
 | Base Sepolia | ok | ok | n/a (test) | ok | not built | n/a | n/a | n/a |
 | Ethereum Sepolia | ok | blocked often | n/a (test) | blocked often | not built | n/a | n/a | n/a |
@@ -41,7 +41,7 @@ Legend. **ok**: validated with a real read. **partial**: works with a stated lim
 
 "blocked in production" means the public explorer answered the server with a Cloudflare bot challenge (HTTP 403) when checked from the
 deployed app on 2026-12-23. The product says `provider_blocked` for that section and never shows an empty list.
-NFTs are not read for any network: no section for them exists in the product. DeFi positions (pools, lending, borrowing, vaults) have
+NFTs are read for TON and NEAR only (a section of the wallet page, read only, never priced, never in a total, no picture loaded); every other network says that no free source was adopted. DeFi positions (pools, lending, borrowing, vaults) have
 no free keyless source that identifies them reliably on any network; the only candidates need a key (see "What a key would add").
 THORChain was replaced by TON in the constellation, as asked.
 
@@ -105,7 +105,7 @@ second, independent RPC where one exists.
 - Staking: nominator pools through `/v2/staking/nominator/{account}/pools`. The test wallet has none and no real staker was found, so the **shape is unverified with real data**. Liquid staking tokens (such as tsTON) appear as jettons, not as staking.
 - Swap.coffee Portfolio API: answered without a key (HTTP 200) for the test wallet, but its total was **$5.1 billion** (scam jettons valued at face price), so it is **not used**. Its free-tier terms were not confirmed; the announced 7,200 requests/hour limit is for the Aggregator and Tokens APIs.
 - PnL is not shown: transfers and rewards can enter with a cost of zero, which is not economic profit.
-- NFTs: TonAPI has `/accounts/{id}/nfts` (answered); no NFT section exists in the product yet. DeFi: none.
+- NFTs: see "NFTs on TON and NEAR" below. DeFi: none.
 
 ### Arbitrum and Polygon PoS (done, with limits)
 - Sources: official/public RPCs (`arb1.arbitrum.io/rpc`, `polygon-bor-rpc.publicnode.com`), chain ids checked (0xa4b1, 0x89) before every first read. Balance ok; Arbitrum cross-checked with a second RPC (same value). Polygon's second RPC did not answer in the audit.
@@ -135,7 +135,7 @@ second, independent RPC where one exists.
 - Staking: nominator pools through `/v2/staking/nominator/{account}/pools`. The test wallet has none and no real staker was found, so the **shape is unverified with real data**. Liquid staking tokens (such as tsTON) appear as jettons, not as staking.
 - Swap.coffee Portfolio API: answered without a key (HTTP 200) for the test wallet, but its total was **$5.1 billion** (scam jettons valued at face price), so it is **not used**. Its free-tier terms were not confirmed; the announced 7,200 requests/hour limit is for the Aggregator and Tokens APIs.
 - PnL is not shown: transfers and rewards can enter with a cost of zero, which is not economic profit.
-- NFTs: TonAPI has `/accounts/{id}/nfts` (answered); no NFT section exists in the product yet. DeFi: none.
+- NFTs: see "NFTs on TON and NEAR" below. DeFi: none.
 
 ### TRON (done)
 - Source: TronGrid (`api.trongrid.io`), keyless. It limits requests quickly (HTTP 429 after a few calls from one IP), so calls are spaced 1.1 s and a reading takes several seconds. An optional free key from the TRON developer portal can be put in `TRONGRID_API_KEY` (server environment only); none is set.
@@ -155,7 +155,16 @@ second, independent RPC where one exists.
 - History: NearBlocks `txns-only`, newest first, page cursor; deposits only when the source gives an exact string. Token transfers made by contracts are not listed separately.
 - Staking, verified on a real account (`astrostakers.near`): 358,387.417428893176199769074 NEAR staked in `astro-stakers.poolv1.near`, read from the pool contract. Rewards accrue into the staked balance, so none is listed on its own.
 - Prices: DefiLlama (`coingecko:near`, `near:` prefix). 8 of 15 tokens priced for the audit account.
-- NFTs: FastNEAR lists NFT contracts for the account; no NFT section exists in the product yet.
+- NFTs: see "NFTs on TON and NEAR" below.
+
+## NFTs on TON and NEAR (read only)
+
+A new section of the wallet page (and of the single-address view), served by `section=nfts` of the existing network endpoint (no new serverless function). It lists what an address holds, says what it could not read, and gives **no price**: no free source of reliable NFT values was found, so NFTs are never added to a total and the screen says so. No picture, animation or media link is carried to the screen (a token's media is a link chosen by whoever minted it, and on NEAR it can be megabytes of inline data). Text from token metadata is cleaned and shown as plain text.
+
+- **TON.** Source: TonAPI `GET /v2/accounts/{account}/nfts?limit=25&offset=n&indirect_ownership=false`, keyless, spaced one call per second. Each item keeps its NFT address as identity (the `index` field of a TON NFT can exceed 2^53 and is not exact in JSON, so it is not used), its collection and name, and the source's own flag: `whitelist` is shown as "flagged as verified by the source", `graylist` and `none` as "not flagged as verified" (this is the absence of a flag, not a warning), and `blacklist` items are left out and counted ("items the source flags as scam and leaves out"). Real read of the test wallet: four pages of 25 asked, 88 listed, 12 flagged and left out, 62 different collections; the full list the API returned on a single 1,000-item call was 254 (95 whitelist, 47 graylist, 43 none, 69 blacklist).
+- **NEAR.** Sources: FastNEAR `GET /v1/account/{account}/nft` lists the NFT contracts the account has touched (it does not say what is held now); each contract is then asked, through the public RPC, `nft_supply_for_owner` (what the account holds now), `nft_metadata` (its name) and `nft_tokens_for_owner` (the first 5 tokens). Four collections per page, with a cursor. A contract that is not a standard NFT contract (the audit account has `comic.paras.near`, `x.paras.near` and `engineart.near` in that state) or whose answer is too large is listed as **unreadable, which is unknown and not zero**. Real read of the account `near`: three pages of four collections; counts such as 3, 1, 4, 1, 1 and 16 (5 listed) were returned by the contracts themselves.
+- **Not covered.** Every other network: Blockscout's NFT endpoints exist for Arc Testnet and Base Sepolia but were outside this step; Solana, Sui, Cardano, TRON and the EVM mainnets need a keyed indexer or a reachable explorer. Collections of more than 5 tokens on NEAR list only 5. Marketplace data (floor prices, listings) needs keys and is not used.
+- Code: `server/networks/nfts.ts`, `src/shared/nfts.ts` (which networks have a source), `NftsSection` in `src/features/network/NativeAccount.tsx`. Tests: `tests/chains/nfts.test.tsx` (the response shapes are those the real services answered; they prove how answers are read, and the real reads above prove the sources).
 
 ## Common findings
 
@@ -177,7 +186,7 @@ Adding any of them is a decision for the owner of the project (an account and a 
 
 ## Still open
 
-1. NFTs: a section for them in the product (TonAPI and FastNEAR already answer; Blockscout does where it is reachable).
+1. NFTs for the other networks (Blockscout answers for Arc Testnet and Base Sepolia; the rest needs a key or a reachable explorer), a count of NFTs in the portfolio summary, and paging past 5 tokens per NEAR collection.
 2. DeFi positions: needs a key (Zerion or similar) or a protocol-by-protocol reader; not started.
 3. A funded Arc mainnet address and a real TON staker to verify those two shapes.
 4. History for Base, BNB, HyperEVM, Arbitrum, Polygon, Arc and Robinhood Chain: needs a keyed indexer, or a reachable explorer.

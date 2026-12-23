@@ -4,9 +4,10 @@ import { ApiFailure } from '../intelligence-api/errors.js'
 import { createIntelligenceHandler } from '../intelligence-api/handler.js'
 import { checkNames, type RawQuery } from '../intelligence-api/parse.js'
 import { NETWORKS, networkByKey, parseNetworkAddress, type NetworkDef } from '../../src/shared/networks.js'
-import type { NetworkSectionName } from '../../src/shared/networkData.js'
+import type { ReaderSection } from '../../src/shared/networkData.js'
 import { createPositionsService, type PositionsService } from '../portfolio/positions.js'
 import { createPriceService, type PriceService } from '../portfolio/prices.js'
+import { createNftService, type NftService } from './nfts.js'
 import { createNetworkStatsService, type NetworkStatsService } from '../networkStats/service.js'
 import type { StatsSection } from '../../src/shared/networkStats.js'
 import { createNetworkService, type NetworkService } from './service.js'
@@ -16,21 +17,22 @@ export interface NetworkRuntime {
   stats: NetworkStatsService
   prices: PriceService
   positions: PositionsService
+  nfts: NftService
   limiters: { read: RateLimiter; ask: RateLimiter }
 }
 
-export function createNetworkRuntime(env: Record<string, string | undefined> = process.env, service: NetworkService = createNetworkService(), stats: NetworkStatsService = createNetworkStatsService(), prices: PriceService = createPriceService(), positions: PositionsService = createPositionsService()): NetworkRuntime {
+export function createNetworkRuntime(env: Record<string, string | undefined> = process.env, service: NetworkService = createNetworkService(), stats: NetworkStatsService = createNetworkStatsService(), prices: PriceService = createPriceService(), positions: PositionsService = createPositionsService(), nfts: NftService = createNftService()): NetworkRuntime {
   const config = loadApiConfig(env)
   // A portfolio of several addresses reads many sections at once, so this endpoint allows more than the wallet one. The sources are protected by the caches and the limits per source, not by this number.
   const set = Number.parseInt(env.NETWORK_RATE_LIMIT_PER_MINUTE ?? '', 10)
   const perMinute = Number.isInteger(set) && set > 0 ? Math.min(1200, set) : Math.max(config.readPerMinute, 240)
-  return { service, stats, prices, positions, limiters: { read: new RateLimiter(perMinute), ask: new RateLimiter(config.askPerMinute) } }
+  return { service, stats, prices, positions, nfts, limiters: { read: new RateLimiter(perMinute), ask: new RateLimiter(config.askPerMinute) } }
 }
 
 let shared: NetworkRuntime | null = null
 export const sharedNetworkRuntime = (): NetworkRuntime => (shared ??= createNetworkRuntime())
 
-const SECTIONS: readonly NetworkSectionName[] = ['balance', 'tokens', 'activity']
+const SECTIONS: readonly ReaderSection[] = ['balance', 'tokens', 'activity']
 const POSITIONS = 'positions'
 
 function one(query: RawQuery, name: string): string | undefined {
@@ -42,7 +44,7 @@ function one(query: RawQuery, name: string): string | undefined {
 export interface ParsedRead {
   net: NetworkDef
   address: string
-  section: NetworkSectionName
+  section: ReaderSection
   cursor: string | null
   refresh: boolean
 }
@@ -81,7 +83,7 @@ export function parseRead(query: RawQuery): ParsedRead {
   if (!net || net.key === 'base-sepolia' || (net.state !== 'active' && net.state !== 'limited')) throw new ApiFailure('unsupported_chain')
   const address = parseNetworkAddress(net, one(query, 'address'))
   if (!address) throw new ApiFailure('invalid_address')
-  const section = one(query, 'section') as NetworkSectionName | undefined
+  const section = one(query, 'section') as ReaderSection | undefined
   if (!section || !SECTIONS.includes(section)) throw new ApiFailure('invalid_parameter')
   const cursor = one(query, 'cursor') ?? null
   if (cursor !== null && (section === 'balance' || !/^[A-Za-z0-9_-]{1,600}$/.test(cursor))) throw new ApiFailure('invalid_parameter')
@@ -113,6 +115,16 @@ export function networkEndpoint(get: () => NetworkRuntime = sharedNetworkRuntime
           const address = parseNetworkAddress(net, one(query, 'address'))
           if (!address) throw new ApiFailure('invalid_address')
           return get().positions.read(net, address)
+        }
+        if (kind === 'nfts') {
+          checkNames(query, ['network', 'address', 'section', 'cursor'])
+          const net = networkByKey(one(query, 'network'))
+          if (!net || (net.state !== 'active' && net.state !== 'limited')) throw new ApiFailure('unsupported_chain')
+          const address = parseNetworkAddress(net, one(query, 'address'))
+          if (!address) throw new ApiFailure('invalid_address')
+          const cursor = one(query, 'cursor') ?? null
+          if (cursor !== null && !/^[A-Za-z0-9_-]{1,600}$/.test(cursor)) throw new ApiFailure('invalid_parameter')
+          return get().nfts.read(net, address, cursor)
         }
         const p = parseRead(query)
         return get().service.read(p.net, p.address, p.section, p.cursor, p.refresh)

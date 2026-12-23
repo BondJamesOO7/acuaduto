@@ -5,6 +5,23 @@ import { T } from '@/lib/i18n'
  * proves none was forgotten. The registry stays plain data shared with the server; the screens translate these by lookup.
  */
 export const NETWORK_TEXTS: readonly string[] = [
+  T('Flagged as verified by the source'),
+  T('Not flagged as verified'),
+  T('Not checked by any source'),
+  T('NFTs'),
+  T('Collectibles the address holds. They have no price here and are not in the total.'),
+  T('Collections'),
+  T('holds {count}, {shown} listed'),
+  T('holds {count}'),
+  T('The source lists no NFTs for this address.'),
+  T('Open the NFT in {explorer}'),
+  T('Collections that could not be read (not a standard NFT contract, or an answer too large): {list}. What they hold is unknown, not zero.'),
+  T('Items the source flags as scam and leaves out: {n}.'),
+  T('more NFTs'),
+  T('the NFTs'),
+  T('NFTs the account owns, 25 per page, as TonAPI lists them. Items TonAPI flags as scam are left out. No pictures are loaded and no value is given.'),
+  T('Collections found by FastNEAR and read from each collection contract: how many tokens the account holds and up to 5 of them. Contracts that do not follow the standard cannot be read. No pictures are loaded and no value is given.'),
+  T('No free source of NFTs was adopted for this network yet.'),
   T('Bandwidth'),
   T('Energy'),
   T('Network resources'),

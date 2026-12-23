@@ -56,7 +56,9 @@ export interface ActivityPage {
   coverage: string
 }
 
-export type NetworkSectionName = 'balance' | 'tokens' | 'activity'
+export type NetworkSectionName = 'balance' | 'tokens' | 'activity' | 'nfts'
+/** The sections the generic network reader serves. NFTs have their own reader. */
+export type ReaderSection = Exclude<NetworkSectionName, 'nfts'>
 
 export interface NetworkSectionResponse<T> {
   network: { key: string; scope: string; family: NetworkFamily }
@@ -68,3 +70,40 @@ export interface NetworkSectionResponse<T> {
 }
 
 export type TokensPage = { items: NativeToken[]; nextCursor: string | null }
+
+/**
+ * A non-fungible token an address holds, in the network's own terms. It carries no price and no image: no free source gives a
+ * reliable value for NFTs, so they are listed and counted but never added to a total, and remote pictures are not loaded.
+ */
+export interface NativeNft {
+  /** The token's own identity: the NFT address on TON, contract and token id on NEAR. */
+  id: string
+  collectionId: string | null
+  collectionName: string | null
+  tokenId: string
+  name: string | null
+  /** What the source says about the token: "verified" is the source's own flag, "unverified" is not a warning of fraud, only the lack of a flag. */
+  trust: 'verified' | 'unverified' | 'unknown'
+  explorerUrl: string | null
+}
+
+/** One collection of an address (a contract), with how many tokens the address holds in it and how many of them are listed. */
+export interface NftCollectionInfo {
+  id: string
+  name: string | null
+  /** Tokens the address holds in this collection, when the source can say. */
+  count: number | null
+  shown: number
+  /** False when the collection's contract could not be read: its tokens are unknown, which is not the same as none. */
+  readable: boolean
+}
+
+export interface NftsPage {
+  items: NativeNft[]
+  nextCursor: string | null
+  /** What these items are and are not, in English. */
+  coverage: string
+  collections?: NftCollectionInfo[]
+  /** Tokens the source itself flags as scam and that are left out of the list. */
+  hidden?: number
+}

@@ -5,7 +5,8 @@ import { Notice } from '@/features/wallets/parts'
 import { T, useI18n } from '@/lib/i18n'
 import { fetchNetworkSection } from '@/services/network'
 import { shortAddress } from '@/shared/address'
-import type { ActivityPage, NativeActivity, NativeToken, NetworkSectionName, NetworkSectionResponse, TokensPage } from '@/shared/networkData'
+import type { ActivityPage, NativeActivity, NativeNft, NativeToken, NetworkSectionName, NetworkSectionResponse, NftsPage, TokensPage } from '@/shared/networkData'
+import { hasNfts, nftSupport } from '@/shared/nfts'
 import { SOURCES, explorerLink, type NetworkDef } from '@/shared/networks'
 import { Card } from '@/ui/Card'
 import { SuiReading } from './SuiReading'
@@ -174,6 +175,63 @@ export function ActivitySection({ net, address }: { net: NetworkDef; address: st
   )
 }
 
+const TRUST_TEXT = { verified: T('Flagged as verified by the source'), unverified: T('Not flagged as verified'), unknown: T('Not checked by any source') } as const
+
+/**
+ * The NFTs of an address, for the networks that have a source. They have no price and are not in any total, and no picture is loaded:
+ * a token's picture is a link chosen by whoever made it. Collections that could not be read are listed as unreadable, not as empty.
+ */
+export function NftsSection({ net, address }: { net: NetworkDef; address: string }) {
+  const { t } = useI18n()
+  const support = nftSupport(net)
+  const query = useNativeSection(net, address, 'nfts')
+  if (!hasNfts(net)) return null
+  const pages = query.data?.pages ?? []
+  const first = pages[0]?.result
+  const ok = pages.flatMap((p) => (p.result.status === 'ok' ? [p.result.data as NftsPage] : []))
+  const items: NativeNft[] = ok.flatMap((p) => p.items)
+  const collections = ok.flatMap((p) => p.collections ?? [])
+  const hidden = ok.reduce((s, p) => s + (p.hidden ?? 0), 0)
+  const unreadable = collections.filter((c) => !c.readable)
+  return (
+    <Card title={t('NFTs')} description={t('Collectibles the address holds. They have no price here and are not in the total.')}>
+      {query.isPending ? <Loading /> : first?.status === 'unsupported' ? <Unsupported reason={first.reason} /> : first?.status === 'ok' ? (
+        <div className="space-y-3">
+          {collections.length > 0 && (
+            <ul className="space-y-1 text-xs" style={{ color: 'var(--ink-2)' }} aria-label={t('Collections')}>
+              {collections.filter((c) => c.readable && (c.count ?? 0) > 0).map((c) => (
+                <li key={c.id}>{`${c.name ?? c.id}: ${c.count !== null && c.count > c.shown ? t('holds {count}, {shown} listed', { count: c.count, shown: c.shown }) : t('holds {count}', { count: c.count ?? 0 })}`}</li>
+              ))}
+            </ul>
+          )}
+          {items.length === 0 && unreadable.length === 0 ? <p className="text-sm" style={{ color: 'var(--muted)' }}>{t('The source lists no NFTs for this address.')}</p> : (
+            <ul className="space-y-2">
+              {items.map((n) => (
+                <li key={n.id} className="glass-inner flex items-center gap-3 rounded-2xl px-3 py-2.5">
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold" style={{ color: 'var(--ink)' }}>{n.name ?? n.tokenId}</span>
+                    <span className="block truncate text-xs" style={{ color: 'var(--subtle)' }}>{n.collectionName ?? n.collectionId ?? ''}{n.collectionName || n.collectionId ? ' · ' : ''}{t(TRUST_TEXT[n.trust])}</span>
+                  </span>
+                  {n.explorerUrl && <a href={n.explorerUrl} target="_blank" rel="noopener noreferrer" aria-label={t('Open the NFT in {explorer}', { explorer: net.explorer.name })} className="inline-flex size-9 shrink-0 items-center justify-center rounded-full" style={{ color: 'var(--accent)' }}><ExternalLink className="size-4" aria-hidden="true" /></a>}
+                </li>
+              ))}
+            </ul>
+          )}
+          {unreadable.length > 0 && (
+            <p className="text-xs" style={{ color: 'var(--ink-2)' }}>
+              {t('Collections that could not be read (not a standard NFT contract, or an answer too large): {list}. What they hold is unknown, not zero.', { list: unreadable.map((c) => c.id).join(', ') })}
+            </p>
+          )}
+          {hidden > 0 && <p className="text-xs" style={{ color: 'var(--subtle)' }}>{t('Items the source flags as scam and leaves out: {n}.', { n: hidden })}</p>}
+          <p className="text-xs" style={{ color: 'var(--subtle)' }}>{t(support.note)}</p>
+          <Problem query={query} what={t('more NFTs')} />
+          <LoadMore query={query} />
+        </div>
+      ) : <Problem query={query} what={t('the NFTs')} />}
+    </Card>
+  )
+}
+
 /** The Wallets page for a network that is not Base Sepolia: balance, tokens and activity, each loaded and failing on its own. */
 export function NativeAccount({ net, address }: { net: NetworkDef; address: string }) {
   const { t } = useI18n()
@@ -197,6 +255,7 @@ export function NativeAccount({ net, address }: { net: NetworkDef; address: stri
       <BalanceSection net={net} address={address} />
       <TokensSection net={net} address={address} />
       <ActivitySection net={net} address={address} />
+      <NftsSection net={net} address={address} />
       <Notice>{t('Only what the sources return is shown. A section that could not be read says so; it is never shown as zero or as empty.')}</Notice>
     </div>
   )
