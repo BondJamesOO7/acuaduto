@@ -105,7 +105,7 @@ export function parseTronAddress(input: unknown): string | null {
 /** "41" + 40 hex characters (as transactions write an account) to the T... form. Null when it is not that shape. */
 export function tronFromHex(hex: unknown): string | null {
   if (typeof hex !== 'string' || !/^41[0-9a-fA-F]{40}$/.test(hex)) return null
-  const body = Uint8Array.from(Buffer.from(hex, 'hex'))
+  const body = Uint8Array.from({ length: 21 }, (_, i) => parseInt(hex.slice(i * 2, i * 2 + 2), 16))
   const all = new Uint8Array(25)
   all.set(body)
   all.set(checksum(body), 21)
@@ -116,5 +116,5 @@ export function tronFromHex(hex: unknown): string | null {
 export function tronToHex(address: string): string | null {
   if (!parseTronAddress(address)) return null
   const bytes = b58decode(address)
-  return bytes ? Buffer.from(bytes.subarray(0, 21)).toString('hex') : null
+  return bytes ? [...bytes.subarray(0, 21)].map((b) => b.toString(16).padStart(2, '0')).join('') : null
 }
