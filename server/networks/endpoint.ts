@@ -1,3 +1,4 @@
+
 import { RateLimiter } from '../engine/limits.js'
 import { loadApiConfig } from '../intelligence-api/config.js'
 import { ApiFailure } from '../intelligence-api/errors.js'
@@ -21,12 +22,26 @@ export interface NetworkRuntime {
   limiters: { read: RateLimiter; ask: RateLimiter }
 }
 
-export function createNetworkRuntime(env: Record<string, string | undefined> = process.env, service: NetworkService = createNetworkService(), stats: NetworkStatsService = createNetworkStatsService(), prices: PriceService = createPriceService(), positions: PositionsService = createPositionsService(), nfts: NftService = createNftService()): NetworkRuntime {
+export function createNetworkRuntime(env: Record<string, string | undefined> = process.env, service?: NetworkService, stats: NetworkStatsService = createNetworkStatsService(), prices: PriceService = createPriceService(), positions: PositionsService = createPositionsService(), nfts: NftService = createNftService()): NetworkRuntime {
   const config = loadApiConfig(env)
+
+  const baseAlchemyKey = env.BASE_ALCHEMY_API_KEY?.trim()
+  const ethereumAlchemyKey = env.ETHEREUM_ALCHEMY_API_KEY?.trim()
+
+  const runtimeService = service ?? createNetworkService({
+    deps: {
+      timeoutMs: 9000,
+      alchemyApiKeys: {
+        ...(baseAlchemyKey ? { base: baseAlchemyKey } : {}),
+        ...(ethereumAlchemyKey ? { ethereum: ethereumAlchemyKey } : {}),
+      },
+    },
+  })
+
   // A portfolio of several addresses reads many sections at once, so this endpoint allows more than the wallet one. The sources are protected by the caches and the limits per source, not by this number.
   const set = Number.parseInt(env.NETWORK_RATE_LIMIT_PER_MINUTE ?? '', 10)
   const perMinute = Number.isInteger(set) && set > 0 ? Math.min(1200, set) : Math.max(config.readPerMinute, 240)
-  return { service, stats, prices, positions, nfts, limiters: { read: new RateLimiter(perMinute), ask: new RateLimiter(config.askPerMinute) } }
+  return { service: runtimeService, stats, prices, positions, nfts, limiters: { read: new RateLimiter(perMinute), ask: new RateLimiter(config.askPerMinute) } }
 }
 
 let shared: NetworkRuntime | null = null
