@@ -1,3 +1,4 @@
+
 import { describe, expect, test } from 'bun:test'
 import { EngineError } from '../../server/engine/errors'
 import { createEvmReader } from '../../server/networks/evm'
@@ -110,5 +111,159 @@ describe('Arbitrum and Polygon: known tokens from the contracts, history from th
     expect(priceKey(net('polygon'), '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359')).toBe('polygon:0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359')
     expect(priceKey(net('arbitrum'), 'not-an-address')).toBeNull()
     expect(priceKey(net('robinhood-chain'), '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359')).toBeNull() // no price source for its tokens: unpriced, not guessed
+  })
+})
+
+describe('Alchemy: Base and Ethereum ERC-20 discovery', () => {
+  const TOKEN_A = '0x' + '11'.repeat(20)
+  const TOKEN_B = '0x' + '22'.repeat(20)
+
+  test('Base uses its own Alchemy key, reads token metadata and follows pagination cursors', async () => {
+    let balancePage = 0
+    const requestedOptions: unknown[] = []
+
+    const { f, deps: baseDeps } = deps([
+      {
+        match: method('alchemy_getTokenBalances'),
+        reply: (_u: URL, body: unknown) => {
+          const request = body as { params?: unknown[] }
+          requestedOptions.push(request.params?.[2])
+          balancePage += 1
+
+          return rpcResult(balancePage === 1
+            ? {
+                tokenBalances: [{ contractAddress: TOKEN_A, tokenBalance: '0x64' }],
+                pageKey: 'base-next-page',
+              }
+            : {
+                tokenBalances: [{ contractAddress: TOKEN_B, tokenBalance: '0xc8' }],
+              })
+        },
+      },
+      {
+        match: method('alchemy_getTokenMetadata'),
+        reply: (_u: URL, body: unknown) => {
+          const request = body as { params?: unknown[] }
+          const address = request.params?.[0]
+          return rpcResult(address === TOKEN_A
+            ? { name: 'Base Token A', symbol: 'BTA', decimals: 6, logo: null }
+            : { name: 'Base Token B', symbol: 'BTB', decimals: 8, logo: null })
+        },
+      },
+    ])
+
+    const reader = createEvmReader(net('base'), {
+      ...baseDeps,
+      alchemyApiKeys: { base: 'base-test-key' },
+    })
+
+    const first = await reader.tokens?.(A, null)
+
+    expect(first?.items).toHaveLength(1)
+    expect(first?.items[0]).toMatchObject({
+      address: TOKEN_A,
+      name: 'Base Token A',
+      symbol: 'BTA',
+      decimals: 6,
+      raw: '100',
+    })
+    expect(first?.nextCursor).toBeTruthy()
+
+    const second = await reader.tokens?.(A, first?.nextCursor ?? null)
+
+    expect(second?.items).toHaveLength(1)
+    expect(second?.items[0]).toMatchObject({
+      address: TOKEN_B,
+      name: 'Base Token B',
+      symbol: 'BTB',
+      decimals: 8,
+      raw: '200',
+    })
+
+    expect(balancePage).toBe(2)
+    expect(requestedOptions[0]).toMatchObject({ maxCount: 25 })
+    expect(requestedOptions[1]).toMatchObject({
+      maxCount: 25,
+      pageKey: 'base-next-page',
+    })
+
+    expect(f.calls.every((call) => call.url.hostname === 'base-mainnet.g.alchemy.com')).toBe(true)
+    expect(f.calls.every((call) => call.url.pathname.includes('/v2/base-test-key'))).toBe(true)
+  })
+
+  test('Ethereum uses its separate Alchemy key and endpoint', async () => {
+    const { f, deps: ethereumDeps } = deps([
+      {
+        match: method('alchemy_getTokenBalances'),
+        reply: rpcResult({
+          tokenBalances: [{ contractAddress: TOKEN_A, tokenBalance: '0x3e8' }],
+        }),
+      },
+      {
+        match: method('alchemy_getTokenMetadata'),
+        reply: rpcResult({
+          name: 'Ethereum Token',
+          symbol: 'ETHX',
+          decimals: 18,
+        }),
+      },
+    ])
+
+    const reader = createEvmReader(net('ethereum'), {
+      ...ethereumDeps,
+      alchemyApiKeys: { ethereum: 'ethereum-test-key' },
+    })
+
+    const page = await reader.tokens?.(A, null)
+
+    expect(page?.items).toHaveLength(1)
+    expect(page?.items[0]).toMatchObject({
+      address: TOKEN_A,
+      name: 'Ethereum Token',
+      symbol: 'ETHX',
+      decimals: 18,
+      raw: '1000',
+    })
+
+    expect(f.calls.every((call) => call.url.hostname === 'eth-mainnet.g.alchemy.com')).toBe(true)
+    expect(f.calls.every((call) => call.url.pathname.includes('/v2/ethereum-test-key'))).toBe(true)
+  })
+
+  test('a metadata failure does not discard a token balance returned by Alchemy', async () => {
+    const { f, deps: baseDeps } = deps([
+      {
+        match: method('alchemy_getTokenBalances'),
+        reply: rpcResult({
+          tokenBalances: [{ contractAddress: TOKEN_A, tokenBalance: '0x5' }],
+        }),
+      },
+      {
+        match: method('alchemy_getTokenMetadata'),
+        reply: { error: { code: -32000, message: 'Metadata unavailable' } },
+      },
+    ])
+
+    const reader = createEvmReader(net('base'), {
+      ...baseDeps,
+      alchemyApiKeys: { base: 'base-test-key' },
+    })
+
+    const page = await reader.tokens?.(A, null)
+
+    expect(page?.items).toHaveLength(1)
+    expect(page?.items[0]).toMatchObject({
+      address: TOKEN_A,
+      raw: '5',
+    })
+    expect(f.calls).toHaveLength(2)
+  })
+
+  test('without an Alchemy key, Ethereum does not attempt Alchemy discovery', () => {
+    const { f, deps: ethereumDeps } = deps([])
+
+    const reader = createEvmReader(net('ethereum'), ethereumDeps)
+
+    expect(reader.tokens).toBeUndefined()
+    expect(f.calls).toHaveLength(0)
   })
 })
