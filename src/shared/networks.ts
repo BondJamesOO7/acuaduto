@@ -1,3 +1,4 @@
+
 import { parseAddress } from './address.js'
 import { parseTonAddress } from './ton.js'
 import { looksLikeNear, parseNearAccount } from './near.js'
@@ -41,6 +42,11 @@ export const SOURCES: Record<string, NetworkSource> = {
   'rpc-public': { id: 'rpc-public', label: 'Public JSON-RPC endpoint', terms: 'Public endpoints of the network or a public node provider; no key; rate limits are set by the operator and not guaranteed.' },
   blockscout: { id: 'blockscout', label: 'Blockscout public API', terms: 'Public instance of the open-source explorer; keyless access is rate limited (the response reports the limit); no formal terms page was found.' },
   routescan: { id: 'routescan', label: 'Routescan API (keyless)', terms: 'Keyless tier: 2 requests per second and 10,000 per day. The free plans ask for a visible "Powered by Routescan.io APIs" mention, which the screens show.' },
+  alchemy: {
+    id: 'alchemy',
+    label: 'Alchemy Token API',
+    terms: 'Server-side ERC-20 token discovery using a separately configured Alchemy API key. Availability and request limits depend on the account plan.',
+  },
   'solana-rpc': { id: 'solana-rpc', label: 'Solana public RPC', terms: 'api.mainnet-beta.solana.com: free, rate limited per IP and per method (the response reports them); meant for light use, no availability promise.' },
   'sui-graphql': { id: 'sui-graphql', label: 'Sui GraphQL (public)', terms: 'graphql.mainnet.sui.io: public, rate limited, no availability promise. The older public JSON-RPC was verified to be deprecated and is not used.' },
   defillama: { id: 'defillama', label: 'DefiLlama public API', terms: 'api.llama.fi: public, no key. Its figures are measurements and labels published by DefiLlama from adapters kept by its community; Meridian does not verify them. Its terms and rate limits were not checked beyond the fact that it answers without a key.' },
@@ -100,9 +106,14 @@ export const NETWORKS: readonly NetworkDef[] = [
   {
     key: 'ethereum', name: 'Ethereum', family: 'evm', environment: 'mainnet', nativeId: '1', scope: 'eip155:1', chainId: 1, symbol: 'ETH', decimals: 18,
     explorer: { name: 'Etherscan', base: 'https://etherscan.io', addressPath: '/address/', txPath: '/tx/' },
-    color: '#627EEA', state: 'limited', sources: ['rpc-public', 'routescan'], verifiedAt: '2026-12-23',
-    blocker: 'Tokens and history come from the keyless Routescan tier (2 requests per second, 10,000 per day), because the Blockscout instance now answers server requests with a bot challenge. The analysis is not built for this network yet.',
-    capabilities: { balance: { state: 'available', source: 'rpc-public' }, tokens: { state: 'limited', source: 'routescan', note: '2 requests per second, 10,000 per day.' }, activity: { state: 'limited', source: 'routescan', note: '2 requests per second, 10,000 per day.' }, analysis: NO_ANALYSIS },
+    color: '#627EEA', state: 'limited', sources: ['rpc-public', 'alchemy', 'routescan'], verifiedAt: '2026-12-23',
+    blocker: 'ERC-20 token discovery uses Alchemy when the server-side API key is configured, with Routescan as a fallback. Transaction history continues to use Routescan (2 requests per second, 10,000 per day). The analysis is not built for this network yet.',
+    capabilities: {
+      balance: { state: 'available', source: 'rpc-public' },
+      tokens: { state: 'limited', source: 'alchemy', note: 'Alchemy is preferred when configured; Routescan is used as a fallback. Provider and plan limits apply.' },
+      activity: { state: 'limited', source: 'routescan', note: '2 requests per second, 10,000 per day.' },
+      analysis: NO_ANALYSIS,
+    },
   },
   {
     key: 'base', name: 'Base', family: 'evm', environment: 'mainnet', nativeId: '8453', scope: 'eip155:8453', chainId: 8453, symbol: 'ETH', decimals: 18,
