@@ -1,4 +1,3 @@
-
 import { describe, expect, test } from 'bun:test'
 import { EngineError } from '../../server/engine/errors'
 import { createEvmReader } from '../../server/networks/evm'
@@ -6,7 +5,6 @@ import { CURATED_TOKENS } from '../../server/networks/curated'
 import { createPriceService, priceKey } from '../../server/portfolio/prices'
 import { networkByKey, parseNetworkAddress, type NetworkDef } from '../../src/shared/networks'
 import { NO_WAIT, fakeFetch, method, rpcResult, type Route } from '../networks/fakes'
-
 const net = (k: string) => networkByKey(k) as NetworkDef
 const A = '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045'
 const ALIAS = '0x3600000000000000000000000000000000000000'
@@ -26,7 +24,6 @@ const rpc = (chainId: string, balance: string): Route[] => [
   { match: method('eth_chainId'), reply: rpcResult(chainId) },
   { match: method('eth_getBalance'), reply: rpcResult(balance) },
 ]
-
 describe('the five EVM networks added: identity', () => {
   test('chain ids, native assets and environments are the ones the networks publish', () => {
     expect([net('arbitrum').chainId, net('arbitrum').symbol, net('arbitrum').environment]).toEqual([42161, 'ETH', 'mainnet'])
@@ -51,7 +48,6 @@ describe('the five EVM networks added: identity', () => {
     expect(rh.f.calls[0]?.url.hostname).toBe('rpc.mainnet.chain.robinhood.com')
   })
 })
-
 describe('Arc: USDC is the native asset, counted once', () => {
   test('the native balance has 18 decimals and says USDC', async () => {
     const { deps: d } = deps(rpc('0x13b2', '0x1dcd6500000000000000000')) // 10 USDC... in 18 decimals
@@ -78,7 +74,6 @@ describe('Arc: USDC is the native asset, counted once', () => {
     expect(r).toMatchObject({ reason: 'test-network', quotes: {}, missing: ['native'] })
   })
 })
-
 describe('Arbitrum and Polygon: known tokens from the contracts, history from the indexer, and failures named', () => {
   test('curated lists are well formed and each contract appears once', () => {
     for (const k of ['arbitrum', 'polygon']) {
@@ -113,7 +108,6 @@ describe('Arbitrum and Polygon: known tokens from the contracts, history from th
     expect(priceKey(net('robinhood-chain'), '0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359')).toBeNull() // no price source for its tokens: unpriced, not guessed
   })
 })
-
 describe('Alchemy: Base and Ethereum ERC-20 discovery', () => {
   const TOKEN_A = '0x' + '11'.repeat(20)
   const TOKEN_B = '0x' + '22'.repeat(20)
@@ -121,7 +115,6 @@ describe('Alchemy: Base and Ethereum ERC-20 discovery', () => {
   test('Base uses its own Alchemy key, reads token metadata and follows pagination cursors', async () => {
     let balancePage = 0
     const requestedOptions: unknown[] = []
-
     const { f, deps: baseDeps } = deps([
       {
         match: method('alchemy_getTokenBalances'),
@@ -129,7 +122,6 @@ describe('Alchemy: Base and Ethereum ERC-20 discovery', () => {
           const request = body as { params?: unknown[] }
           requestedOptions.push(request.params?.[2])
           balancePage += 1
-
           return rpcResult(balancePage === 1
             ? {
                 tokenBalances: [{ contractAddress: TOKEN_A, tokenBalance: '0x64' }],
@@ -151,7 +143,6 @@ describe('Alchemy: Base and Ethereum ERC-20 discovery', () => {
         },
       },
     ])
-
     const reader = createEvmReader(net('base'), {
       ...baseDeps,
       alchemyApiKeys: { base: 'base-test-key' },
@@ -161,7 +152,7 @@ describe('Alchemy: Base and Ethereum ERC-20 discovery', () => {
 
     expect(first?.items).toHaveLength(1)
     expect(first?.items[0]).toMatchObject({
-      address: TOKEN_A,
+      id: TOKEN_A,
       name: 'Base Token A',
       symbol: 'BTA',
       decimals: 6,
@@ -170,10 +161,9 @@ describe('Alchemy: Base and Ethereum ERC-20 discovery', () => {
     expect(first?.nextCursor).toBeTruthy()
 
     const second = await reader.tokens?.(A, first?.nextCursor ?? null)
-
     expect(second?.items).toHaveLength(1)
     expect(second?.items[0]).toMatchObject({
-      address: TOKEN_B,
+      id: TOKEN_B,
       name: 'Base Token B',
       symbol: 'BTB',
       decimals: 8,
@@ -186,11 +176,9 @@ describe('Alchemy: Base and Ethereum ERC-20 discovery', () => {
       maxCount: 25,
       pageKey: 'base-next-page',
     })
-
     expect(f.calls.every((call) => call.url.hostname === 'base-mainnet.g.alchemy.com')).toBe(true)
     expect(f.calls.every((call) => call.url.pathname.includes('/v2/base-test-key'))).toBe(true)
   })
-
   test('Ethereum uses its separate Alchemy key and endpoint', async () => {
     const { f, deps: ethereumDeps } = deps([
       {
@@ -208,7 +196,6 @@ describe('Alchemy: Base and Ethereum ERC-20 discovery', () => {
         }),
       },
     ])
-
     const reader = createEvmReader(net('ethereum'), {
       ...ethereumDeps,
       alchemyApiKeys: { ethereum: 'ethereum-test-key' },
@@ -218,17 +205,15 @@ describe('Alchemy: Base and Ethereum ERC-20 discovery', () => {
 
     expect(page?.items).toHaveLength(1)
     expect(page?.items[0]).toMatchObject({
-      address: TOKEN_A,
+      id: TOKEN_A,
       name: 'Ethereum Token',
       symbol: 'ETHX',
       decimals: 18,
       raw: '1000',
     })
-
     expect(f.calls.every((call) => call.url.hostname === 'eth-mainnet.g.alchemy.com')).toBe(true)
     expect(f.calls.every((call) => call.url.pathname.includes('/v2/ethereum-test-key'))).toBe(true)
   })
-
   test('a metadata failure does not discard a token balance returned by Alchemy', async () => {
     const { f, deps: baseDeps } = deps([
       {
@@ -242,7 +227,6 @@ describe('Alchemy: Base and Ethereum ERC-20 discovery', () => {
         reply: { error: { code: -32000, message: 'Metadata unavailable' } },
       },
     ])
-
     const reader = createEvmReader(net('base'), {
       ...baseDeps,
       alchemyApiKeys: { base: 'base-test-key' },
@@ -252,18 +236,19 @@ describe('Alchemy: Base and Ethereum ERC-20 discovery', () => {
 
     expect(page?.items).toHaveLength(1)
     expect(page?.items[0]).toMatchObject({
-      address: TOKEN_A,
+      id: TOKEN_A,
       raw: '5',
     })
     expect(f.calls).toHaveLength(2)
   })
 
-  test('without an Alchemy key, Ethereum does not attempt Alchemy discovery', () => {
+  test('without an Alchemy key, Ethereum keeps its Routescan token fallback and does not call Alchemy', () => {
     const { f, deps: ethereumDeps } = deps([])
-
     const reader = createEvmReader(net('ethereum'), ethereumDeps)
 
-    expect(reader.tokens).toBeUndefined()
+    // Ethereum still has a Routescan token reader when no Alchemy key is configured.
+    // The provider is not called until the returned reader function is invoked.
+    expect(typeof reader.tokens).toBe('function')
     expect(f.calls).toHaveLength(0)
   })
 })
