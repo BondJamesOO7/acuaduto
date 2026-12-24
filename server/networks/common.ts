@@ -8,12 +8,11 @@ export interface ReaderDeps {
   timeoutMs: number
   fetchImpl?: typeof fetch
   retry?: Partial<RetryPolicy>
-  /** Optional server-side Alchemy keys, scoped to the corresponding EVM mainnet. */
-  alchemyApiKeys?: Partial<Record<'base' | 'ethereum', string>>
   /** Spacing between calls to a source with a low keyless rate (tests set 0). */
   paceMs?: number
+  /** Optional server-side Alchemy keys, scoped to the corresponding EVM mainnet. */
+  alchemyApiKeys?: Partial<Record<'base' | 'ethereum', string>>
 }
-
 /** Calls a fixed host with the shared safe fetch (https only, fixed hosts, no redirects, size and time caps, safe errors). */
 export class Caller {
   private readonly gate: Semaphore
@@ -25,7 +24,6 @@ export class Caller {
   ) {
     this.gate = new Semaphore(options.concurrency ?? 2)
   }
-
   async call(url: URL, body?: unknown): Promise<unknown> {
     return withRetry(
       () =>
@@ -42,10 +40,8 @@ export class Caller {
     )
   }
 }
-
 export const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 export const bad = (): EngineError => new EngineError('provider_bad_response')
-
 export function str(v: unknown): string | null {
   return typeof v === 'string' ? v : null
 }
@@ -61,10 +57,8 @@ export function rawAmount(v: unknown): string | null {
 }
 export const iso = (seconds: number | null): string | null => (seconds !== null && seconds > 0 ? new Date(seconds * 1000).toISOString() : null)
 export const amount = (raw: string, decimals: number, symbol: string): NativeAmount => ({ raw, decimals, symbol })
-
 /** The only parameter names a cursor may carry: the ones the sources themselves use to continue a list. */
 const CURSOR_KEYS = new Set(['block_number', 'index', 'items_count', 'hash', 'value', 'fee', 'inserted_at', 'page', 'next', 'before', 'offset', 'transaction_index', 'block_hash', 'token_contract_address_hash', 'token_type', 'id', 'token_id', 'fiat_value', 'holders_count', 'market_cap', 'batch_log_index', 'batch_block_hash', 'batch_transaction_hash', 'index_in_batch'])
-
 /** An opaque cursor: base64url of a small JSON object of plain values. Decoded and checked, never trusted. */
 export function encodeCursor(value: Record<string, string | number | null>): string {
   return Buffer.from(JSON.stringify(value)).toString('base64url')
