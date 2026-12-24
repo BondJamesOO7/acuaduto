@@ -1,5 +1,5 @@
-import { T } from '@/lib/i18n'
 
+import { T } from '@/lib/i18n'
 /**
  * The sentences of the network registry (src/shared/networks.ts), listed with T() so the translation check sees them and a test
  * proves none was forgotten. The registry stays plain data shared with the server; the screens translate these by lookup.
@@ -61,6 +61,8 @@ export const NETWORK_TEXTS: readonly string[] = [
   T('Jettons with their own decimals, symbol and name. Scam-flagged jettons are left out.'),
   T('Events of the account, newest first, as the service describes them.'),
   T('Tokens and history come from the keyless Routescan tier (2 requests per second, 10,000 per day), because the Blockscout instance now answers server requests with a bot challenge. The analysis is not built for this network yet.'),
+  T('ERC-20 token discovery uses Alchemy when the server-side API key is configured, with Routescan as a fallback. Transaction history continues to use Routescan (2 requests per second, 10,000 per day). The analysis is not built for this network yet.'),
+  T('Alchemy is preferred when configured; Routescan is used as a fallback. Provider and plan limits apply.'),
   T('The balance is read from a public RPC. The Blockscout instance for Sepolia now answers server requests with a bot challenge, so tokens and history are often blocked.'),
   T('Often blocked by a bot challenge on the public indexer.'),
   T('Coins show their type, amount and the decimals, symbol and name that their creators published.'),
@@ -90,6 +92,8 @@ export const NETWORK_TEXTS: readonly string[] = [
   T('Public instance of the open-source explorer; keyless access is rate limited (the response reports the limit); no formal terms page was found.'),
   T('Routescan API (keyless)'),
   T('Keyless tier: 2 requests per second and 10,000 per day. The free plans ask for a visible "Powered by Routescan.io APIs" mention, which the screens show.'),
+  T('Alchemy Token API'),
+  T('Server-side ERC-20 token discovery using a separately configured Alchemy API key. Availability and request limits depend on the account plan.'),
   T('Solana public RPC'),
   T('api.mainnet-beta.solana.com: free, rate limited per IP and per method (the response reports them); meant for light use, no availability promise.'),
   T('Sui GraphQL (public)'),
