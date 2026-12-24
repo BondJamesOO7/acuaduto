@@ -555,6 +555,12 @@ export const pt: Record<string, string> = {
   "Blockscout public API": "API pública do Blockscout",
   "Public instance of the open-source explorer; keyless access is rate limited (the response reports the limit); no formal terms page was found.": "Instância pública do explorador de código aberto; o acesso sem chave tem limite de taxa (a resposta informa o limite); nenhuma página formal de termos foi encontrada.",
   "Routescan API (keyless)": "API da Routescan (sem chave)",
+  
+  "Alchemy Token API": "API de tokens da Alchemy",
+  "Server-side ERC-20 token discovery using a separately configured Alchemy API key. Availability and request limits depend on the account plan.": "Descoberta de tokens ERC-20 no servidor usando uma chave de API da Alchemy configurada separadamente. A disponibilidade e os limites de requisições dependem do plano da conta.",
+  "ERC-20 token discovery uses Alchemy when the server-side API key is configured, with Routescan as a fallback. Transaction history continues to use Routescan (2 requests per second, 10,000 per day). The analysis is not built for this network yet.": "A descoberta de tokens ERC-20 usa a Alchemy quando a chave de API do servidor está configurada, com a Routescan como alternativa. O histórico de transações continua usando a Routescan (2 requisições por segundo, 10.000 por dia). A análise ainda não foi desenvolvida para esta rede.",
+  "Alchemy is preferred when configured; Routescan is used as a fallback. Provider and plan limits apply.": "A Alchemy é priorizada quando está configurada; a Routescan é usada como alternativa. Aplicam-se os limites do provedor e do plano.",
+
   "Keyless tier: 2 requests per second and 10,000 per day. The free plans ask for a visible \"Powered by Routescan.io APIs\" mention, which the screens show.": "Nível sem chave: 2 requisições por segundo e 10.000 por dia. Os planos gratuitos pedem uma menção visível \"Powered by Routescan.io APIs\", que as telas mostram.",
   "Solana public RPC": "RPC público da Solana",
   "api.mainnet-beta.solana.com: free, rate limited per IP and per method (the response reports them); meant for light use, no availability promise.": "api.mainnet-beta.solana.com: gratuito, com limite por IP e por método (a resposta informa); pensado para uso leve, sem promessa de disponibilidade.",
