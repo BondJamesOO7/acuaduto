@@ -1,3 +1,4 @@
+```ts
 import type { SuiView } from './sui.js'
 import type { NetworkFamily } from './networks.js'
 import type { ErrorCode } from './wallet.js'
@@ -19,6 +20,32 @@ export interface NativeAmount {
   symbol: string
 }
 
+/**
+ * A finding produced by Acuaduto's own token inspection engine.
+ * Findings describe observable evidence, not a guarantee that a token is safe or fraudulent.
+ */
+export interface TokenSecurityFinding {
+  /** Stable identifier used by the application to interpret and translate this finding. */
+  code: string
+  severity: 'info' | 'warning' | 'critical'
+  /** Short explanation suitable for display in the interface. */
+  title: string
+  /** Additional context explaining the evidence and its limitations. */
+  detail: string
+}
+
+/**
+ * Summary of the checks performed on a token.
+ * "recognized" means the engine could identify the token; it does not mean the token is safe or audited.
+ * An absent security field means that no assessment is available.
+ */
+export interface TokenSecuritySummary {
+  status: 'recognized' | 'unrecognized' | 'suspicious' | 'inconclusive'
+  /** ISO 8601 timestamp of the assessment. */
+  checkedAt: string
+  findings: TokenSecurityFinding[]
+}
+
 export interface NativeToken {
   /** The native identity of the asset: a token contract, a mint, a coin type, a policy and asset name. */
   id: string
@@ -27,6 +54,8 @@ export interface NativeToken {
   raw: string
   decimals: number | null
   explorerUrl: string | null
+  /** Optional assessment from Acuaduto's own inspection engine. Not a guarantee of safety. */
+  security?: TokenSecuritySummary
 }
 
 export interface NativeActivity {
@@ -107,3 +136,4 @@ export interface NftsPage {
   /** Tokens the source itself flags as scam and that are left out of the list. */
   hidden?: number
 }
+```
