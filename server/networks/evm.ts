@@ -1,3 +1,4 @@
+
 import { EngineError } from '../engine/errors.js'
 import { explorerLink, type NetworkDef } from '../../src/shared/networks.js'
 import type { ActivityPage, NativeActivity, NativeAmount, NativeToken, TokensPage } from '../../src/shared/networkData.js'
@@ -19,6 +20,13 @@ const RPC: Record<string, string> = {
   'arc-testnet': 'https://rpc.testnet.arc.io',
   'robinhood-chain': 'https://rpc.mainnet.chain.robinhood.com',
 }
+
+/** Fixed Alchemy hosts. API keys are supplied by the server environment, never by a request. */
+const ALCHEMY_HOSTS: Record<string, string> = {
+  base: 'base-mainnet.g.alchemy.com',
+  ethereum: 'eth-mainnet.g.alchemy.com',
+}
+
 /** Ethereum mainnet moved to Routescan: eth.blockscout.com began answering server requests with a bot challenge (verified 2026-12-23). */
 const BLOCKSCOUT: Record<string, string> = {
   'ethereum-sepolia': 'eth-sepolia.blockscout.com',
@@ -45,6 +53,12 @@ export function createEvmReader(net: NetworkDef, deps: ReaderDeps): NetworkReade
   const blockscoutHost = BLOCKSCOUT[net.key]
   const blockscout = blockscoutHost ? new Caller([blockscoutHost], deps, { concurrency: 2 }) : null
   const routescan = net.sources.includes('routescan') ? new Caller([ROUTESCAN_HOST], deps, { concurrency: 1, minGapMs: 550 }) : null
+
+  const alchemyHost = ALCHEMY_HOSTS[net.key]
+  const alchemyKey = deps.alchemyApiKeys?.[net.key as 'base' | 'ethereum']
+  const alchemy = alchemyHost && alchemyKey ? new Caller([alchemyHost], deps, { concurrency: 3 }) : null
+  const alchemyUrl = alchemy && alchemyKey ? new URL(`https://${alchemyHost}/v2/${encodeURIComponent(alchemyKey)}`) : null
+
   let chainChecked = false
 
   async function call(method: string, params: unknown[]): Promise<unknown> {
@@ -85,6 +99,78 @@ export function createEvmReader(net: NetworkDef, deps: ReaderDeps): NetworkReade
       items.push({ id, symbol: str(row.token.symbol), name: str(row.token.name), raw, decimals: integer(row.token.decimals), explorerUrl: link(id, 'address') })
     }
     return { items, nextCursor: isRecord(out.next_page_params) ? encodeCursor(out.next_page_params as Record<string, string | number | null>) : null }
+  }
+
+  /** Reads ERC-20 balances from Alchemy and enriches them with contract metadata. */
+  async function alchemyTokens(address: string, cursor: string | null): Promise<TokensPage> {
+    if (!alchemy || !alchemyUrl) throw new EngineError('provider_disabled')
+
+    const pageKey = cursor ? str(decodeCursor(cursor).next) : null
+    if (cursor && !pageKey) throw new EngineError('invalid_parameter')
+
+    const out = await alchemy.call(alchemyUrl, {
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'alchemy_getTokenBalances',
+      params: [address, 'erc20', { maxCount: PAGE, ...(pageKey ? { pageKey } : {}) }],
+    })
+
+    if (!isRecord(out) || out.error !== undefined || !isRecord(out.result) || !Array.isArray(out.result.tokenBalances)) throw bad()
+
+    const candidates: { id: string; raw: string }[] = []
+
+    for (const row of out.result.tokenBalances) {
+      if (!isRecord(row)) continue
+
+      const id = str(row.contractAddress)
+      const hex = str(row.tokenBalance)
+
+      if (!id || !/^0x[0-9a-fA-F]{40}$/.test(id) || !hex || !/^0x[0-9a-fA-F]{1,64}$/.test(hex)) continue
+      if (id.toLowerCase() === NATIVE_ALIAS[net.key]) continue
+
+      const raw = BigInt(hex).toString()
+      if (raw === '0') continue
+
+      candidates.push({ id, raw })
+    }
+
+    const items = await Promise.all(candidates.map(async (token): Promise<NativeToken> => {
+      let symbol: string | null = null
+      let name: string | null = null
+      let decimals: number | null = null
+
+      try {
+        const metadata = await alchemy.call(alchemyUrl, {
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'alchemy_getTokenMetadata',
+          params: [token.id],
+        })
+
+        if (isRecord(metadata) && metadata.error === undefined && isRecord(metadata.result)) {
+          symbol = str(metadata.result.symbol)
+          name = str(metadata.result.name)
+          decimals = integer(metadata.result.decimals)
+        }
+      } catch {
+        // A metadata failure must not discard a valid token balance.
+      }
+
+      return {
+        id: token.id,
+        symbol,
+        name,
+        raw: token.raw,
+        decimals,
+        explorerUrl: link(token.id, 'address'),
+      }
+    }))
+
+    const nextPageKey = str(out.result.pageKey)
+    return {
+      items,
+      nextCursor: nextPageKey ? encodeCursor({ next: nextPageKey }) : null,
+    }
   }
 
   async function blockscoutActivity(address: string, cursor: string | null): Promise<ActivityPage> {
@@ -193,7 +279,7 @@ export function createEvmReader(net: NetworkDef, deps: ReaderDeps): NetworkReade
 
   return {
     balance,
-    tokens: blockscout && !HISTORY_ONLY.has(net.key) ? blockscoutTokens : routescan ? routescanTokens : CURATED_TOKENS[net.key] ? curatedTokens : undefined,
+    tokens: alchemy ? alchemyTokens : blockscout && !HISTORY_ONLY.has(net.key) ? blockscoutTokens : routescan ? routescanTokens : CURATED_TOKENS[net.key] ? curatedTokens : undefined,
     activity: blockscout ? blockscoutActivity : routescan ? routescanActivity : undefined,
   }
 }
