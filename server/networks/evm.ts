@@ -4,6 +4,7 @@ import { explorerLink, type NetworkDef } from '../../src/shared/networks.js'
 import type { ActivityPage, NativeActivity, NativeAmount, NativeToken, TokensPage } from '../../src/shared/networkData.js'
 import { Caller, amount, bad, decodeCursor, encodeCursor, integer, iso, isRecord, rawAmount, str, type ReaderDeps } from './common.js'
 import type { NetworkReader } from './types.js'
+import type { TokenSecurityNetwork, TokenSecurityRpc } from '../token-security/types.js'
 import { CURATED_TOKENS, balanceOfCall } from './curated.js'
 
 /** Fixed endpoints of the public JSON-RPC services (no key). Chosen by the code, never by a request. */
@@ -44,6 +45,37 @@ const ROUTESCAN_HOST = 'api.routescan.io'
 export const PAGE = 25
 
 export const rpcHosts = (): string[] => [...new Set(Object.values(RPC).map((u) => new URL(u).hostname))]
+
+/**
+ * Creates a read-only RPC adapter for the independent token inspection engine.
+ * It reuses the same fixed public endpoints and Caller infrastructure as the EVM reader.
+ * Only Base and Ethereum mainnet are permitted.
+ */
+export function createTokenSecurityRpc(
+  network: TokenSecurityNetwork,
+  deps: ReaderDeps,
+): TokenSecurityRpc {
+  const rpcUrl = RPC[network]
+
+  if (!rpcUrl) throw new Error(`No EVM RPC source is defined for ${network}`)
+
+  const rpc = new Caller(rpcHosts(), deps, { concurrency: 3 })
+
+  return {
+    async request(method: string, params: unknown[]): Promise<unknown> {
+      const out = await rpc.call(new URL(rpcUrl), {
+        jsonrpc: '2.0',
+        id: 1,
+        method,
+        params,
+      })
+
+      if (!isRecord(out) || out.error !== undefined) throw bad()
+
+      return out.result
+    },
+  }
+}
 
 /** The EVM reader of a network that is not Base Sepolia (that one has its own, richer engine). */
 export function createEvmReader(net: NetworkDef, deps: ReaderDeps): NetworkReader {
