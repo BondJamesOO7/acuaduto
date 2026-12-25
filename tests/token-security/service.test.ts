@@ -1,4 +1,4 @@
-```ts
+
 import { describe, expect, it } from 'bun:test'
 import { createTokenSecurityService } from '../../server/token-security/service.js'
 import type {
@@ -25,7 +25,7 @@ function createRpc(
     async request(method: string): Promise<unknown> {
       options.onRequest?.()
 
-      try {
+      const request = async (): Promise<unknown> => {
         if (options.delayMs) {
           await new Promise((resolve) => setTimeout(resolve, options.delayMs))
         }
@@ -47,11 +47,11 @@ function createRpc(
         }
 
         throw new Error(`Unexpected RPC method: ${method}`)
-      } finally {
-        if (options.onRequestComplete) {
-          options.onRequestComplete()
-        }
       }
+
+      return request().finally(() => {
+        options.onRequestComplete?.()
+      })
     },
   }
 }
@@ -298,4 +298,3 @@ describe('createTokenSecurityService', () => {
     expect(activeRequests).toBe(0)
   })
 })
-```
