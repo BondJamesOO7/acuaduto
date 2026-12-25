@@ -1,3 +1,4 @@
+
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
@@ -6,7 +7,16 @@
   "functions": {
     "api/**/*.ts": { "maxDuration": 30 }
   },
-  "rewrites": [{ "source": "/((?!api/|assets/).*)", "destination": "/index.html" }],
+  "rewrites": [
+    {
+      "source": "/api/network/token-security",
+      "destination": "/api/network/account?__route=token-security"
+    },
+    {
+      "source": "/((?!api/|assets/).*)",
+      "destination": "/index.html"
+    }
+  ],
   "headers": [
     {
       "source": "/(.*)",
