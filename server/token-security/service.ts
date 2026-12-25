@@ -21,6 +21,7 @@ const ADDRESS_PATTERN = /^0x[0-9a-fA-F]{40}$/
 const DEFAULT_TTL_MS = 10 * 60 * 1000
 const DEFAULT_MAX_CACHE_ENTRIES = 2000
 const DEFAULT_MAX_CONTRACTS = 10
+const DEFAULT_MAX_CONCURRENT_INSPECTIONS = 3
 
 export interface TokenSecurityServiceOptions {
   /** Supplies a read-only RPC client for the requested network. */
@@ -29,6 +30,7 @@ export interface TokenSecurityServiceOptions {
   ttlMs?: number
   maxCacheEntries?: number
   maxContracts?: number
+  maxConcurrentInspections?: number
 }
 
 export interface TokenSecurityService {
@@ -99,9 +101,50 @@ export function createTokenSecurityService(
     1,
     options.maxContracts ?? DEFAULT_MAX_CONTRACTS,
   )
+  const maxConcurrentInspections = Math.max(
+    1,
+    options.maxConcurrentInspections ?? DEFAULT_MAX_CONCURRENT_INSPECTIONS,
+  )
 
   const cache = new Map<string, CacheEntry>()
   const inFlight = new Map<string, Promise<TokenSecurityResult>>()
+
+  let activeInspections = 0
+  const waitingInspections: Array<() => void> = []
+
+  async function acquireSlot(): Promise<void> {
+    if (activeInspections < maxConcurrentInspections) {
+      activeInspections += 1
+      return
+    }
+
+    await new Promise<void>((resolve) => {
+      waitingInspections.push(resolve)
+    })
+  }
+
+  function releaseSlot(): void {
+    const next = waitingInspections.shift()
+
+    if (next) {
+      next()
+      return
+    }
+
+    activeInspections -= 1
+  }
+
+  async function withInspectionSlot<T>(
+    operation: () => Promise<T>,
+  ): Promise<T> {
+    await acquireSlot()
+
+    try {
+      return await operation()
+    } finally {
+      releaseSlot()
+    }
+  }
 
   function cacheKey(network: TokenSecurityNetwork, contract: string): string {
     return `${CHAIN_IDS[network]}:${contract.toLowerCase()}`
@@ -116,7 +159,6 @@ export function createTokenSecurityService(
       return null
     }
 
-    // Refresh insertion order so the oldest entry is evicted first.
     cache.delete(key)
     cache.set(key, entry)
 
@@ -168,13 +210,16 @@ export function createTokenSecurityService(
 
     const inspection = (async (): Promise<TokenSecurityResult> => {
       try {
-        const rpc = options.rpcFor(network)
-        const security = await inspectEvmToken(
-          rpc,
-          network,
-          normalizedContract,
-          now,
-        )
+        const security = await withInspectionSlot(async () => {
+          const rpc = options.rpcFor(network)
+
+          return inspectEvmToken(
+            rpc,
+            network,
+            normalizedContract,
+            now,
+          )
+        })
 
         return {
           contract: normalizedContract,
@@ -212,8 +257,9 @@ export function createTokenSecurityService(
     async inspect(request): Promise<TokenSecurityResponse> {
       validateRequest(request, maxContracts)
 
-      // Preserve request order while avoiding repeated work for duplicate addresses.
-      const uniqueContracts = [...new Set(request.contracts)]
+      const uniqueContracts = [
+        ...new Set(request.contracts.map((contract) => contract.toLowerCase())),
+      ]
 
       const results = await Promise.all(
         uniqueContracts.map((contract) =>
