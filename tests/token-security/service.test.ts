@@ -1,0 +1,290 @@
+
+import { describe, expect, it } from 'bun:test'
+import { createTokenSecurityService } from '../../server/token-security/service.js'
+import type {
+  TokenSecurityNetwork,
+  TokenSecurityRpc,
+} from '../../server/token-security/types.js'
+
+const BASE_CHAIN_ID = '0x2105'
+const ETHEREUM_CHAIN_ID = '0x1'
+
+const CONTRACT_A = '0x1234567890abcdef1234567890abcdef12345678'
+const CONTRACT_B = '0xabcdefabcdefabcdefabcdefabcdefabcdefabcd'
+
+function createRpc(
+  network: TokenSecurityNetwork,
+  options: {
+    delayMs?: number
+    onRequest?: () => void
+    fail?: boolean
+  } = {},
+): TokenSecurityRpc {
+  return {
+    async request(method: string): Promise<unknown> {
+      options.onRequest?.()
+
+      if (options.delayMs) {
+        await new Promise((resolve) => setTimeout(resolve, options.delayMs))
+      }
+
+      if (options.fail) {
+        throw new Error('RPC unavailable')
+      }
+
+      if (method === 'eth_chainId') {
+        return network === 'base' ? BASE_CHAIN_ID : ETHEREUM_CHAIN_ID
+      }
+
+      if (method === 'eth_getCode') {
+        return '0x60006000'
+      }
+
+      if (method === 'eth_call') {
+        return '0x'
+      }
+
+      throw new Error(`Unexpected RPC method: ${method}`)
+    },
+  }
+}
+
+describe('createTokenSecurityService', () => {
+  it('deduplicates repeated addresses regardless of letter case', async () => {
+    let rpcRequests = 0
+
+    const service = createTokenSecurityService({
+      rpcFor: () =>
+        createRpc('base', {
+          onRequest: () => {
+            rpcRequests += 1
+          },
+        }),
+    })
+
+    const result = await service.inspect({
+      network: 'base',
+      contracts: [
+        CONTRACT_A,
+        CONTRACT_A.toUpperCase().replace('0X', '0x'),
+      ],
+    })
+
+    expect(result.results).toHaveLength(1)
+    expect(result.results[0].contract).toBe(CONTRACT_A.toLowerCase())
+    expect(rpcRequests).toBeGreaterThan(0)
+  })
+
+  it('reuses completed results from cache', async () => {
+    let rpcRequests = 0
+
+    const service = createTokenSecurityService({
+      rpcFor: () =>
+        createRpc('base', {
+          onRequest: () => {
+            rpcRequests += 1
+          },
+        }),
+    })
+
+    const first = await service.inspect({
+      network: 'base',
+      contracts: [CONTRACT_A],
+    })
+
+    const requestsAfterFirst = rpcRequests
+
+    const second = await service.inspect({
+      network: 'base',
+      contracts: [CONTRACT_A],
+    })
+
+    expect(rpcRequests).toBe(requestsAfterFirst)
+    expect(second.results[0].security).toEqual(first.results[0].security)
+  })
+
+  it('deduplicates concurrent inspections of the same contract', async () => {
+    let rpcRequests = 0
+
+    const service = createTokenSecurityService({
+      rpcFor: () =>
+        createRpc('base', {
+          delayMs: 10,
+          onRequest: () => {
+            rpcRequests += 1
+          },
+        }),
+    })
+
+    const [first, second] = await Promise.all([
+      service.inspect({ network: 'base', contracts: [CONTRACT_A] }),
+      service.inspect({ network: 'base', contracts: [CONTRACT_A] }),
+    ])
+
+    expect(first.results[0].security).toEqual(second.results[0].security)
+    expect(rpcRequests).toBe(5)
+  })
+
+  it('keeps cache entries isolated between Base and Ethereum', async () => {
+    const networks: TokenSecurityNetwork[] = []
+
+    const service = createTokenSecurityService({
+      rpcFor: (network) => {
+        networks.push(network)
+        return createRpc(network)
+      },
+    })
+
+    await service.inspect({
+      network: 'base',
+      contracts: [CONTRACT_A],
+    })
+
+    await service.inspect({
+      network: 'ethereum',
+      contracts: [CONTRACT_A],
+    })
+
+    expect(networks).toEqual(['base', 'ethereum'])
+  })
+
+  it('expires cached results after the configured TTL', async () => {
+    let currentTime = new Date('2026-12-24T12:00:00.000Z')
+    let rpcCreations = 0
+
+    const service = createTokenSecurityService({
+      now: () => currentTime,
+      ttlMs: 1000,
+      rpcFor: () => {
+        rpcCreations += 1
+        return createRpc('base')
+      },
+    })
+
+    await service.inspect({
+      network: 'base',
+      contracts: [CONTRACT_A],
+    })
+
+    currentTime = new Date('2026-12-24T12:00:00.500Z')
+
+    await service.inspect({
+      network: 'base',
+      contracts: [CONTRACT_A],
+    })
+
+    expect(rpcCreations).toBe(1)
+
+    currentTime = new Date('2026-12-24T12:00:01.500Z')
+
+    await service.inspect({
+      network: 'base',
+      contracts: [CONTRACT_A],
+    })
+
+    expect(rpcCreations).toBe(2)
+  })
+
+  it('does not cache transient RPC failures', async () => {
+    let rpcCreations = 0
+
+    const service = createTokenSecurityService({
+      rpcFor: () => {
+        rpcCreations += 1
+        return createRpc('base', { fail: true })
+      },
+    })
+
+    const first = await service.inspect({
+      network: 'base',
+      contracts: [CONTRACT_A],
+    })
+
+    const second = await service.inspect({
+      network: 'base',
+      contracts: [CONTRACT_A],
+    })
+
+    expect(first.results[0].security.status).toBe('inconclusive')
+    expect(second.results[0].security.status).toBe('inconclusive')
+    expect(rpcCreations).toBe(2)
+  })
+
+  it('rejects batches exceeding the configured contract limit', async () => {
+    const service = createTokenSecurityService({
+      rpcFor: () => createRpc('base'),
+      maxContracts: 1,
+    })
+
+    await expect(
+      service.inspect({
+        network: 'base',
+        contracts: [CONTRACT_A, CONTRACT_B],
+      }),
+    ).rejects.toThrow('A maximum of 1 contracts is allowed')
+  })
+
+  it('rejects empty batches', async () => {
+    const service = createTokenSecurityService({
+      rpcFor: () => createRpc('base'),
+    })
+
+    await expect(
+      service.inspect({
+        network: 'base',
+        contracts: [],
+      }),
+    ).rejects.toThrow('At least one contract is required')
+  })
+
+  it('does not create an RPC client for invalid addresses', async () => {
+    let rpcCreations = 0
+
+    const service = createTokenSecurityService({
+      rpcFor: () => {
+        rpcCreations += 1
+        return createRpc('base')
+      },
+    })
+
+    const result = await service.inspect({
+      network: 'base',
+      contracts: ['invalid-address'],
+    })
+
+    expect(rpcCreations).toBe(0)
+    expect(result.results[0].security.status).toBe('inconclusive')
+  })
+
+  it('limits the number of simultaneous inspections', async () => {
+    let active = 0
+    let maximumActive = 0
+
+    const service = createTokenSecurityService({
+      maxConcurrentInspections: 2,
+      rpcFor: (network) =>
+        createRpc(network, {
+          delayMs: 10,
+          onRequest: () => {
+            active += 1
+            maximumActive = Math.max(maximumActive, active)
+
+            setTimeout(() => {
+              active -= 1
+            }, 10)
+          },
+        }),
+    })
+
+    await service.inspect({
+      network: 'base',
+      contracts: [
+        CONTRACT_A,
+        CONTRACT_B,
+        '0x1111111111111111111111111111111111111111',
+      ],
+    })
+
+    expect(maximumActive).toBeLessThanOrEqual(2)
+  })
+})
