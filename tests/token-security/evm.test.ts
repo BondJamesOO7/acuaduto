@@ -1,4 +1,3 @@
-
 import { describe, expect, it } from 'bun:test'
 import { inspectEvmToken } from '../../server/token-security/evm.js'
 import type { TokenSecurityRpc } from '../../server/token-security/types.js'
@@ -31,40 +30,48 @@ function encodeString(value: string): string {
   return `0x${word(32n)}${word(BigInt(bytes.length))}${padded}`
 }
 
+function throwRpcError(error: unknown): never {
+  throw error instanceof Error ? error : new Error(String(error))
+}
+
 function createRpc(
   responses: Record<string, unknown> = {},
 ): TokenSecurityRpc {
   return {
-    async request(method: string, params: unknown[]): Promise<unknown> {
-      if (method === 'eth_chainId') {
-        return responses.chainId ?? BASE_CHAIN_ID
-      }
-
-      if (method === 'eth_getCode') {
-        return responses.code ?? '0x60006000'
-      }
-
-      if (method === 'eth_call') {
-        const call = params[0] as { data?: string }
-        const selector = call?.data
-
-        if (selector === SELECTORS.name) {
-          if (responses.nameError) throw responses.nameError
-          return responses.name ?? encodeString('Example Token')
+    request(method: string, params: unknown[]): Promise<unknown> {
+      return Promise.resolve().then(() => {
+        if (method === 'eth_chainId') {
+          return responses.chainId ?? BASE_CHAIN_ID
         }
 
-        if (selector === SELECTORS.symbol) {
-          if (responses.symbolError) throw responses.symbolError
-          return responses.symbol ?? encodeString('EXM')
+        if (method === 'eth_getCode') {
+          return responses.code ?? '0x60006000'
         }
 
-        if (selector === SELECTORS.decimals) {
-          if (responses.decimalsError) throw responses.decimalsError
-          return responses.decimals ?? encodeUint(18n)
-        }
-      }
+        if (method === 'eth_call') {
+          const call = params[0] as { data?: string }
+          const selector = call?.data
 
-      throw new Error(`Unexpected RPC request: ${method}`)
+          if (selector === SELECTORS.name) {
+            if (responses.nameError) throwRpcError(responses.nameError)
+            return responses.name ?? encodeString('Example Token')
+          }
+
+          if (selector === SELECTORS.symbol) {
+            if (responses.symbolError) throwRpcError(responses.symbolError)
+            return responses.symbol ?? encodeString('EXM')
+          }
+
+          if (selector === SELECTORS.decimals) {
+            if (responses.decimalsError) {
+              throwRpcError(responses.decimalsError)
+            }
+            return responses.decimals ?? encodeUint(18n)
+          }
+        }
+
+        throw new Error(`Unexpected RPC request: ${method}`)
+      })
     },
   }
 }
@@ -219,9 +226,11 @@ describe('inspectEvmToken', () => {
 
   it('returns inconclusive when a required RPC request fails', async () => {
     const rpc: TokenSecurityRpc = {
-      async request(method: string): Promise<unknown> {
-        if (method === 'eth_chainId') return BASE_CHAIN_ID
-        throw new Error('RPC connection unavailable')
+      request(method: string): Promise<unknown> {
+        return Promise.resolve().then(() => {
+          if (method === 'eth_chainId') return BASE_CHAIN_ID
+          throw new Error('RPC connection unavailable')
+        })
       },
     }
 
