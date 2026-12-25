@@ -3,7 +3,6 @@ import { RateLimiter } from '../../server/engine/limits.js'
 import { networkEndpoint } from '../../server/networks/endpoint.js'
 import { createTokenSecurityRuntime } from '../../server/token-security/runtime.js'
 import type {
-  TokenSecurityNetwork,
   TokenSecurityRequest,
 } from '../../server/token-security/types.js'
 
@@ -129,7 +128,7 @@ function parseTokenSecurityRequest(body: unknown): TokenSecurityRequest {
   }
 
   return {
-    network: network as TokenSecurityNetwork,
+    network: network,
     contracts: contracts as string[],
   }
 }
