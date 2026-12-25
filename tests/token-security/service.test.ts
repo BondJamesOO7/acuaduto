@@ -48,7 +48,9 @@ function createRpc(
 
         throw new Error(`Unexpected RPC method: ${method}`)
       } finally {
-        options.onRequestComplete?.()
+        if (options.onRequestComplete) {
+          options.onRequestComplete()
+        }
       }
     },
   }
