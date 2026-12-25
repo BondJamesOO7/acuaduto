@@ -1,4 +1,4 @@
-
+```ts
 import { describe, expect, it } from 'bun:test'
 import { createTokenSecurityService } from '../../server/token-security/service.js'
 import type {
@@ -17,6 +17,7 @@ function createRpc(
   options: {
     delayMs?: number
     onRequest?: () => void
+    onRequestComplete?: () => void
     fail?: boolean
   } = {},
 ): TokenSecurityRpc {
@@ -24,27 +25,31 @@ function createRpc(
     async request(method: string): Promise<unknown> {
       options.onRequest?.()
 
-      if (options.delayMs) {
-        await new Promise((resolve) => setTimeout(resolve, options.delayMs))
-      }
+      try {
+        if (options.delayMs) {
+          await new Promise((resolve) => setTimeout(resolve, options.delayMs))
+        }
 
-      if (options.fail) {
-        throw new Error('RPC unavailable')
-      }
+        if (options.fail) {
+          throw new Error('RPC unavailable')
+        }
 
-      if (method === 'eth_chainId') {
-        return network === 'base' ? BASE_CHAIN_ID : ETHEREUM_CHAIN_ID
-      }
+        if (method === 'eth_chainId') {
+          return network === 'base' ? BASE_CHAIN_ID : ETHEREUM_CHAIN_ID
+        }
 
-      if (method === 'eth_getCode') {
-        return '0x60006000'
-      }
+        if (method === 'eth_getCode') {
+          return '0x60006000'
+        }
 
-      if (method === 'eth_call') {
-        return '0x'
-      }
+        if (method === 'eth_call') {
+          return '0x'
+        }
 
-      throw new Error(`Unexpected RPC method: ${method}`)
+        throw new Error(`Unexpected RPC method: ${method}`)
+      } finally {
+        options.onRequestComplete?.()
+      }
     },
   }
 }
@@ -257,21 +262,23 @@ describe('createTokenSecurityService', () => {
   })
 
   it('limits the number of simultaneous inspections', async () => {
-    let active = 0
-    let maximumActive = 0
+    let activeRequests = 0
+    let maximumActiveRequests = 0
 
     const service = createTokenSecurityService({
       maxConcurrentInspections: 2,
       rpcFor: (network) =>
         createRpc(network, {
-          delayMs: 10,
+          delayMs: 20,
           onRequest: () => {
-            active += 1
-            maximumActive = Math.max(maximumActive, active)
-
-            setTimeout(() => {
-              active -= 1
-            }, 10)
+            activeRequests += 1
+            maximumActiveRequests = Math.max(
+              maximumActiveRequests,
+              activeRequests,
+            )
+          },
+          onRequestComplete: () => {
+            activeRequests -= 1
           },
         }),
     })
@@ -285,6 +292,8 @@ describe('createTokenSecurityService', () => {
       ],
     })
 
-    expect(maximumActive).toBeLessThanOrEqual(2)
+    expect(maximumActiveRequests).toBeLessThanOrEqual(2)
+    expect(activeRequests).toBe(0)
   })
 })
+```
