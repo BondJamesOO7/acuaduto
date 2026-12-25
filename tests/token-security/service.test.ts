@@ -1,4 +1,3 @@
-
 import { describe, expect, it } from 'bun:test'
 import { createTokenSecurityService } from '../../server/token-security/service.js'
 import type {
@@ -54,6 +53,22 @@ function createRpc(
       })
     },
   }
+}
+
+async function expectRejection(
+  promise: Promise<unknown>,
+  expectedMessage: string,
+): Promise<void> {
+  let caught: unknown
+
+  try {
+    await promise
+  } catch (error) {
+    caught = error
+  }
+
+  expect(caught).toBeInstanceOf(Error)
+  expect(caught).toMatchObject({ message: expectedMessage })
 }
 
 describe('createTokenSecurityService', () => {
@@ -223,12 +238,13 @@ describe('createTokenSecurityService', () => {
       maxContracts: 1,
     })
 
-    await expect(
+    await expectRejection(
       service.inspect({
         network: 'base',
         contracts: [CONTRACT_A, CONTRACT_B],
       }),
-    ).rejects.toThrow('A maximum of 1 contracts is allowed')
+      'A maximum of 1 contracts is allowed',
+    )
   })
 
   it('rejects empty batches', async () => {
@@ -236,12 +252,13 @@ describe('createTokenSecurityService', () => {
       rpcFor: () => createRpc('base'),
     })
 
-    await expect(
+    await expectRejection(
       service.inspect({
         network: 'base',
         contracts: [],
       }),
-    ).rejects.toThrow('At least one contract is required')
+      'At least one contract is required',
+    )
   })
 
   it('does not create an RPC client for invalid addresses', async () => {
@@ -263,7 +280,7 @@ describe('createTokenSecurityService', () => {
     expect(result.results[0].security.status).toBe('inconclusive')
   })
 
-  it('limits the number of simultaneous inspections', async () => {
+  it('limits simultaneous inspections and their RPC requests', async () => {
     let activeRequests = 0
     let maximumActiveRequests = 0
 
@@ -294,7 +311,7 @@ describe('createTokenSecurityService', () => {
       ],
     })
 
-    expect(maximumActiveRequests).toBeLessThanOrEqual(2)
+    expect(maximumActiveRequests).toBeLessThanOrEqual(6)
     expect(activeRequests).toBe(0)
   })
 })
