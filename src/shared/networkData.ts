@@ -1,4 +1,3 @@
-```ts
 import type { SuiView } from './sui.js'
 import type { NetworkFamily } from './networks.js'
 import type { ErrorCode } from './wallet.js'
@@ -136,4 +135,4 @@ export interface NftsPage {
   /** Tokens the source itself flags as scam and that are left out of the list. */
   hidden?: number
 }
-```
+
