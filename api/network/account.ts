@@ -108,7 +108,7 @@ function parseTokenSecurityRequest(body: unknown): TokenSecurityRequest {
 
   const network = body.network
 
-  if (network !== 'base' && network !== 'ethereum') {
+  if (network !== 'base' && network !== 'ethereum' && network !== 'arbitrum' && network !== 'polygon') {
     throw new TokenSecurityFailure('unsupported_chain')
   }
 

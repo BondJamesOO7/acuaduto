@@ -11,6 +11,8 @@ import type {
 const CHAIN_IDS: Record<TokenSecurityNetwork, bigint> = {
   base: 8453n,
   ethereum: 1n,
+  arbitrum: 42161n,
+  polygon: 137n,
 }
 
 const ERC20_SELECTORS = {

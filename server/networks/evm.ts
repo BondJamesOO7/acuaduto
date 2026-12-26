@@ -49,7 +49,7 @@ export const rpcHosts = (): string[] => [...new Set(Object.values(RPC).map((u) =
 /**
  * Creates a read-only RPC adapter for the independent token inspection engine.
  * It reuses the same fixed public endpoints and Caller infrastructure as the EVM reader.
- * Only Base and Ethereum mainnet are permitted.
+ * The token security runtime permits Base, Ethereum, Arbitrum and Polygon mainnet.
  */
 export function createTokenSecurityRpc(
   network: TokenSecurityNetwork,

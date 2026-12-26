@@ -246,4 +246,17 @@ describe('inspectEvmToken', () => {
       'inspection_rpc_unavailable',
     )
   })
+
+  it('accepts Arbitrum and Polygon when their chain IDs match', async () => {
+    for (const [network, chainId] of [['arbitrum', '0xa4b1'], ['polygon', '0x89']] as const) {
+      const result = await inspectEvmToken(
+        createRpc({ chainId }),
+        network,
+        CONTRACT,
+        fixedDate,
+      )
+
+      expect(result.status).toBe('recognized')
+    }
+  })
 })

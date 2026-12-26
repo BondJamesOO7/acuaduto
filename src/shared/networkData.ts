@@ -23,6 +23,10 @@ export interface NativeAmount {
  * A finding produced by Acuaduto's own token inspection engine.
  * Findings describe observable evidence, not a guarantee that a token is safe or fraudulent.
  */
+/** Networks where a token contract can be checked. */
+export const TOKEN_CHECK_NETWORKS = ['base', 'ethereum', 'arbitrum', 'polygon'] as const
+export type TokenCheckNetwork = (typeof TOKEN_CHECK_NETWORKS)[number]
+
 export interface TokenSecurityFinding {
   /** Stable identifier used by the application to interpret and translate this finding. */
   code: string

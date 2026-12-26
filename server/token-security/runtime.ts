@@ -12,7 +12,7 @@ export interface TokenSecurityRuntimeOptions {
   deps?: ReaderDeps
 }
 
-const EVM_NETWORKS = new Set(['base', 'ethereum'])
+const EVM_NETWORKS = new Set(['base', 'ethereum', 'arbitrum', 'polygon'])
 const EVM_ADDRESS_PATTERN = /^0x[0-9a-fA-F]{40}$/
 
 export function createTokenSecurityRuntime(

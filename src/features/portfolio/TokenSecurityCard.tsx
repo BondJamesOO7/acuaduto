@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { T, useI18n } from '@/lib/i18n'
 import { fetchTokenSecurity } from '@/services/network'
-import type { TokenSecuritySummary } from '@/shared/networkData'
+import type { TokenCheckNetwork, TokenSecuritySummary } from '@/shared/networkData'
 import { Card } from '@/ui/Card'
 
 const STATUS_TEXT: Record<TokenSecuritySummary['status'], string> = {
@@ -31,7 +31,7 @@ const FINDING_TEXT: Record<string, string> = {
 type State = { kind: 'idle' } | { kind: 'loading' } | { kind: 'error' } | { kind: 'done'; security: TokenSecuritySummary }
 
 /** A check of one token contract, run only when asked for. It reports what was observed and never calls a token safe. */
-export function TokenSecurityCard({ network, contract }: { network: 'base' | 'ethereum'; contract: string }) {
+export function TokenSecurityCard({ network, contract }: { network: TokenCheckNetwork; contract: string }) {
   const { t } = useI18n()
   const [state, setState] = useState<State>({ kind: 'idle' })
 
