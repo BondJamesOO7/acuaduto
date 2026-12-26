@@ -1,13 +1,17 @@
+import { useState } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { CheckCircle2, CircleHelp, ExternalLink, Loader2, XCircle } from 'lucide-react'
+import { TokenSecurityCard } from '@/features/portfolio/TokenSecurityCard'
 import { ERROR_TEXT_KEYS, formattersFor } from '@/features/wallets/format'
 import { Notice } from '@/features/wallets/parts'
 import { T, useI18n } from '@/lib/i18n'
 import { fetchNetworkSection } from '@/services/network'
 import { shortAddress } from '@/shared/address'
 import type { ActivityPage, NativeActivity, NativeNft, NativeToken, NetworkSectionName, NetworkSectionResponse, NftsPage, TokensPage } from '@/shared/networkData'
+import { TOKEN_CHECK_NETWORKS } from '@/shared/networkData'
 import { hasNfts, nftSupport } from '@/shared/nfts'
 import { SOURCES, explorerLink, type NetworkDef } from '@/shared/networks'
+import { tokenWarnings, type TokenWarning } from '@/shared/tokenRisk'
 import { Card } from '@/ui/Card'
 import { SuiReading } from './SuiReading'
 import { Capabilities } from './ui'
@@ -86,12 +90,23 @@ export function BalanceSection({ net, address }: { net: NetworkDef; address: str
   )
 }
 
+const WARNING_TEXT: Record<TokenWarning, string> = {
+  link: T('the name contains a website'),
+  contact: T('the name asks you to contact someone'),
+  lure: T('the name offers a prize or asks for a claim'),
+  lookalike: T('the name uses letters that imitate others'),
+}
+
 function TokenRow({ token, net }: { token: NativeToken; net: NetworkDef }) {
   const { t, lang } = useI18n()
   const f = formattersFor(lang)
   const shown = token.decimals !== null ? f.amount(token.raw, token.decimals, 6) : null
+  const [checking, setChecking] = useState(false)
+  const warnings = tokenWarnings(token)
+  const checkNetwork = TOKEN_CHECK_NETWORKS.find((n) => n === net.key)
   return (
-    <li className="glass-inner flex items-center gap-3 rounded-2xl px-3 py-2.5">
+    <li className="glass-inner rounded-2xl px-3 py-2.5">
+      <div className="flex items-center gap-3">
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-semibold" style={{ color: 'var(--ink)' }}>{token.symbol ?? token.name ?? t('Unnamed asset')}</span>
         <span className="mono block truncate text-xs" title={token.id} style={{ color: 'var(--subtle)' }}>{token.id.length > 20 ? shortAddress(token.id) : token.id}</span>
@@ -101,6 +116,20 @@ function TokenRow({ token, net }: { token: NativeToken; net: NetworkDef }) {
         {shown === null && <span className="block text-[11px]" style={{ color: 'var(--subtle)' }}>{t('raw units')}</span>}
       </span>
       {token.explorerUrl && <a href={token.explorerUrl} target="_blank" rel="noopener noreferrer" aria-label={t('Open in {explorer}', { explorer: net.explorer.name })} className="inline-flex size-9 shrink-0 items-center justify-center rounded-full hover:bg-[var(--hover)]" style={{ color: 'var(--subtle)' }}><ExternalLink className="size-4" aria-hidden="true" /></a>}
+      </div>
+      {warnings.length > 0 && (
+        <p className="mt-1 text-xs" style={{ color: 'var(--ink-2)' }}>
+          <strong style={{ color: 'var(--danger)' }}>{t('Possible scam')}</strong>: {warnings.map((w) => t(WARNING_TEXT[w])).join(', ')}. {t('Do not visit links or approve anything because of this token.')}
+        </p>
+      )}
+      {checkNetwork && /^0x[0-9a-fA-F]{40}$/.test(token.id) && (
+        <>
+          <button type="button" aria-expanded={checking} onClick={() => setChecking(!checking)} className="min-h-10 text-xs font-semibold underline-offset-2 hover:underline" style={{ color: 'var(--accent)' }}>
+            {t('Contract check')}
+          </button>
+          {checking && <TokenSecurityCard network={checkNetwork} contract={token.id} />}
+        </>
+      )}
     </li>
   )
 }
@@ -115,6 +144,7 @@ export function TokensSection({ net, address }: { net: NetworkDef; address: stri
     <Card title={t('Tokens')}>
       {query.isPending ? <Loading /> : first?.status === 'unsupported' ? <Unsupported reason={first.reason} /> : first?.status === 'ok' ? (
         <div className="space-y-3">
+          {items.length > 0 && <p className="text-xs" style={{ color: 'var(--subtle)' }}>{t('Warnings come from the token name only. A token without a warning is not proven safe.')}</p>}
           {items.length === 0 ? <p className="text-sm" style={{ color: 'var(--muted)' }}>{t('The source lists no tokens for this address.')}</p> : <ul className="space-y-2">{items.map((x) => <TokenRow key={x.id} token={x} net={net} />)}</ul>}
           <Problem query={query} what={t('more tokens')} />
           <LoadMore query={query} />

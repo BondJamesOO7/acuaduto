@@ -1091,4 +1091,11 @@ export const es: Record<string, string> = {
   "A few basic checks on the token contract. It does not show that a token is safe, audited or possible to sell.": "Algunas comprobaciones básicas del contrato del token. No muestra que un token sea seguro, auditado o que se pueda vender.",
   "The check could not be done now. Try again later.": "No se pudo comprobar ahora. Inténtalo más tarde.",
   "Check this contract": "Comprobar este contrato",
+  "the name contains a website": "el nombre contiene un sitio web",
+  "the name asks you to contact someone": "el nombre pide que contactes a alguien",
+  "the name offers a prize or asks for a claim": "el nombre ofrece un premio o pide un reclamo",
+  "the name uses letters that imitate others": "el nombre usa letras que imitan otras",
+  "Possible scam": "Posible estafa",
+  "Do not visit links or approve anything because of this token.": "No visites enlaces ni apruebes nada por causa de este token.",
+  "Warnings come from the token name only. A token without a warning is not proven safe.": "Los avisos se basan solo en el nombre del token. Un token sin aviso no está demostrado que sea seguro.",
 }
