@@ -2,6 +2,7 @@
 import { createTokenSecurityRpc } from '../networks/evm.js'
 import type { ReaderDeps } from '../networks/common.js'
 import { inspectEvmToken } from './evm.js'
+import { withReputation } from './reputation.js'
 import { createTokenSecurityService } from './service.js'
 import type {
   TokenSecurityAnalyzer,
@@ -28,11 +29,11 @@ export function createTokenSecurityRuntime(
     inspect: (network, assetId, now) => {
       const rpc = createTokenSecurityRpc(network, deps)
 
-      return inspectEvmToken(
-        rpc,
+      return withReputation(
         network,
         assetId,
-        now,
+        inspectEvmToken(rpc, network, assetId, now),
+        fetch,
       )
     },
   }

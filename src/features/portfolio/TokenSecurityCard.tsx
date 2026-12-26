@@ -12,6 +12,16 @@ const STATUS_TEXT: Record<TokenSecuritySummary['status'], string> = {
 }
 
 const FINDING_TEXT: Record<string, string> = {
+  reputation_is_honeypot: T('GoPlus reports that this token may not be sellable (honeypot)'),
+  reputation_cannot_buy: T('GoPlus reports that this token cannot be bought'),
+  reputation_cannot_sell_all: T('GoPlus reports that holders cannot sell all of it'),
+  reputation_honeypot_with_same_creator: T('GoPlus reports that its creator has made honeypot tokens'),
+  reputation_is_airdrop_scam: T('GoPlus reports an airdrop scam'),
+  reputation_fake_token: T('GoPlus reports that it imitates another token'),
+  reputation_high_sell_tax: T('GoPlus reports that half or more is lost as tax when selling'),
+  reputation_trusted: T('This token is on the GoPlus trust list'),
+  reputation_no_report: T('GoPlus reports no risk, but the token is not verified'),
+  reputation_unknown: T('GoPlus has no record of this token. It is not verified'),
   contract_code_present: T('There is a contract at this address'),
   contract_code_missing: T('There is no contract at this address on this network'),
   erc20_name_available: T('The contract gives a name, chosen by its creator'),
@@ -54,6 +64,7 @@ export function TokenSecurityCard({ network, contract }: { network: TokenCheckNe
           <ul className="list-disc space-y-1 pl-5" style={{ color: 'var(--ink-2)' }}>
             {state.security.findings.map((f) => <li key={f.code}>{t(FINDING_TEXT[f.code] ?? f.title)}</li>)}
           </ul>
+          <p className="text-xs" style={{ color: 'var(--subtle)' }}>{t('Reputation data: GoPlus Security. A report can be wrong or missing.')}</p>
         </div>
       )}
       {state.kind === 'error' && <p role="alert" className="mb-3 text-sm" style={{ color: 'var(--ink-2)' }}>{t('The check could not be done now. Try again later.')}</p>}

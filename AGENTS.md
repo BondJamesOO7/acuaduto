@@ -6,6 +6,7 @@ Meridian: Web3 intelligence, productivity and discovery hub (working name). Read
 - Read only. No transactions, contracts, tokens or payments. No private key on the server.
 - Testnet and mainnet reading are both allowed (owner's decision, 2026-12-26). `src/shared/networks.ts` says what each network gives. Base Sepolia is the only network with the analysis and the only active entry in `src/chains`.
 - No paid service or provider key without the owner's approval. AI runs on the server only.
+- Zero cost (owner, 2026-12-26). Token reputation uses the free keyless GoPlus API from the server, on demand, sending only network and contract. A missing report is never shown as safe.
 - Do not copy settings, keys or env values from other projects.
 
 ## Layout
