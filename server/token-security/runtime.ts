@@ -5,7 +5,6 @@ import { inspectEvmToken } from './evm.js'
 import { createTokenSecurityService } from './service.js'
 import type {
   TokenSecurityAnalyzer,
-  TokenSecurityNetwork,
 } from './types.js'
 
 export interface TokenSecurityRuntimeOptions {
@@ -27,11 +26,11 @@ export function createTokenSecurityRuntime(
     isValidAssetId: (assetId) => EVM_ADDRESS_PATTERN.test(assetId),
 
     inspect: (network, assetId, now) => {
-      const rpc = createTokenSecurityRpc(network as 'base' | 'ethereum', deps)
+      const rpc = createTokenSecurityRpc(network, deps)
 
       return inspectEvmToken(
         rpc,
-        network as 'base' | 'ethereum',
+        network,
         assetId,
         now,
       )
