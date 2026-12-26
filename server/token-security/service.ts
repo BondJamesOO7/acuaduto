@@ -3,33 +3,29 @@ import type {
   TokenSecurityFinding,
   TokenSecuritySummary,
 } from '../../src/shared/networkData.js'
-import { inspectEvmToken } from './evm.js'
 import type {
+  TokenSecurityAnalyzer,
   TokenSecurityNetwork,
   TokenSecurityRequest,
   TokenSecurityResponse,
   TokenSecurityResult,
-  TokenSecurityRpc,
 } from './types.js'
 
-const CHAIN_IDS: Record<TokenSecurityNetwork, number> = {
-  base: 8453,
-  ethereum: 1,
-}
-
-const ADDRESS_PATTERN = /^0x[0-9a-fA-F]{40}$/
 const DEFAULT_TTL_MS = 10 * 60 * 1000
 const DEFAULT_MAX_CACHE_ENTRIES = 2000
-const DEFAULT_MAX_CONTRACTS = 10
+const DEFAULT_MAX_ASSETS = 10
 const DEFAULT_MAX_CONCURRENT_INSPECTIONS = 3
 
 export interface TokenSecurityServiceOptions {
-  /** Supplies a read-only RPC client for the requested network. */
-  rpcFor: (network: TokenSecurityNetwork) => TokenSecurityRpc
+  /** Returns the analyzer registered for the requested network. */
+  analyzerFor: (
+    network: TokenSecurityNetwork,
+  ) => TokenSecurityAnalyzer | null
+
   now?: () => Date
   ttlMs?: number
   maxCacheEntries?: number
-  maxContracts?: number
+  maxAssets?: number
   maxConcurrentInspections?: number
 }
 
@@ -59,32 +55,41 @@ function makeSummary(
 
 function validateRequest(
   request: TokenSecurityRequest,
-  maxContracts: number,
+  maxAssets: number,
 ): void {
-  if (request.network !== 'base' && request.network !== 'ethereum') {
-    throw new TypeError('Unsupported token security network')
+  if (
+    typeof request.network !== 'string' ||
+    request.network.trim().length === 0
+  ) {
+    throw new TypeError('A valid network is required')
   }
 
-  if (!Array.isArray(request.contracts)) {
-    throw new TypeError('Contracts must be an array')
+  if (!Array.isArray(request.assets)) {
+    throw new TypeError('Assets must be an array')
   }
 
-  if (request.contracts.length === 0) {
-    throw new TypeError('At least one contract is required')
+  if (request.assets.length === 0) {
+    throw new TypeError('At least one asset is required')
   }
 
-  if (request.contracts.length > maxContracts) {
-    throw new RangeError(`A maximum of ${maxContracts} contracts is allowed`)
+  if (request.assets.length > maxAssets) {
+    throw new RangeError(`A maximum of ${maxAssets} assets is allowed`)
   }
 
-  if (request.contracts.some((contract) => typeof contract !== 'string')) {
-    throw new TypeError('Every contract must be a string')
+  if (
+    request.assets.some(
+      (asset) => typeof asset !== 'string' || asset.trim().length === 0,
+    )
+  ) {
+    throw new TypeError('Every asset identifier must be a non-empty string')
   }
 }
 
 function isTransientFailure(result: TokenSecurityResult): boolean {
   return result.security.findings.some(
-    (item) => item.code === 'inspection_rpc_unavailable',
+    (item) =>
+      item.code === 'inspection_rpc_unavailable' ||
+      item.code === 'inspection_provider_unavailable',
   )
 }
 
@@ -97,10 +102,7 @@ export function createTokenSecurityService(
     1,
     options.maxCacheEntries ?? DEFAULT_MAX_CACHE_ENTRIES,
   )
-  const maxContracts = Math.max(
-    1,
-    options.maxContracts ?? DEFAULT_MAX_CONTRACTS,
-  )
+  const maxAssets = Math.max(1, options.maxAssets ?? DEFAULT_MAX_ASSETS)
   const maxConcurrentInspections = Math.max(
     1,
     options.maxConcurrentInspections ?? DEFAULT_MAX_CONCURRENT_INSPECTIONS,
@@ -146,8 +148,11 @@ export function createTokenSecurityService(
     }
   }
 
-  function cacheKey(network: TokenSecurityNetwork, contract: string): string {
-    return `${CHAIN_IDS[network]}:${contract.toLowerCase()}`
+  function cacheKey(
+    network: TokenSecurityNetwork,
+    assetId: string,
+  ): string {
+    return `${network}:${assetId}`
   }
 
   function readCache(key: string): TokenSecurityResult | null {
@@ -183,26 +188,48 @@ export function createTokenSecurityService(
 
   async function inspectOne(
     network: TokenSecurityNetwork,
-    contract: string,
+    assetId: string,
+    analyzer: TokenSecurityAnalyzer | null,
   ): Promise<TokenSecurityResult> {
-    const normalizedContract = contract.toLowerCase()
-
-    if (!ADDRESS_PATTERN.test(contract)) {
+    if (!analyzer) {
       return {
-        contract,
+        assetId,
         security: makeSummary(
           'inconclusive',
-          'invalid_contract_address',
+          'inspection_analyzer_unavailable',
           'warning',
-          'Invalid contract address',
-          'The supplied value is not a valid 20-byte EVM address. No on-chain inspection was performed.',
+          'Security analysis unavailable',
+          'No security analyzer is currently registered for this network. This asset has not been inspected and must not be considered safe.',
           now,
         ),
       }
     }
 
-    const key = cacheKey(network, normalizedContract)
+    const normalizedAssetId = analyzer.normalizeAssetId
+      ? analyzer.normalizeAssetId(assetId)
+      : assetId.trim()
+
+    if (
+      normalizedAssetId.length === 0 ||
+      (analyzer.isValidAssetId &&
+        !analyzer.isValidAssetId(normalizedAssetId))
+    ) {
+      return {
+        assetId,
+        security: makeSummary(
+          'inconclusive',
+          'invalid_asset_identifier',
+          'warning',
+          'Invalid asset identifier',
+          'The supplied asset identifier is not valid for this network. No on-chain inspection was performed.',
+          now,
+        ),
+      }
+    }
+
+    const key = cacheKey(network, normalizedAssetId)
     const cached = readCache(key)
+
     if (cached) return cached
 
     const existing = inFlight.get(key)
@@ -210,30 +237,23 @@ export function createTokenSecurityService(
 
     const inspection = (async (): Promise<TokenSecurityResult> => {
       try {
-        const security = await withInspectionSlot(async () => {
-          const rpc = options.rpcFor(network)
-
-          return inspectEvmToken(
-            rpc,
-            network,
-            normalizedContract,
-            now,
-          )
-        })
+        const security = await withInspectionSlot(() =>
+          analyzer.inspect(network, normalizedAssetId, now),
+        )
 
         return {
-          contract: normalizedContract,
+          assetId: normalizedAssetId,
           security,
         }
       } catch {
         return {
-          contract: normalizedContract,
+          assetId: normalizedAssetId,
           security: makeSummary(
             'inconclusive',
-            'inspection_rpc_unavailable',
+            'inspection_provider_unavailable',
             'warning',
             'On-chain inspection incomplete',
-            'The RPC client could not be created or a required request failed. The engine cannot draw a conclusion from incomplete data.',
+            'The network analyzer or a required data provider failed. The engine cannot draw a conclusion from incomplete data.',
             now,
           ),
         }
@@ -255,15 +275,20 @@ export function createTokenSecurityService(
 
   return {
     async inspect(request): Promise<TokenSecurityResponse> {
-      validateRequest(request, maxContracts)
+      validateRequest(request, maxAssets)
 
-      const uniqueContracts = [
-        ...new Set(request.contracts.map((contract) => contract.toLowerCase())),
-      ]
+      const analyzer = options.analyzerFor(request.network)
+
+      const normalizedAssets = request.assets.map((asset) => {
+        if (!analyzer?.normalizeAssetId) return asset.trim()
+        return analyzer.normalizeAssetId(asset)
+      })
+
+      const uniqueAssets = [...new Set(normalizedAssets)]
 
       const results = await Promise.all(
-        uniqueContracts.map((contract) =>
-          inspectOne(request.network, contract),
+        uniqueAssets.map((assetId) =>
+          inspectOne(request.network, assetId, analyzer),
         ),
       )
 
