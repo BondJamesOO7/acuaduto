@@ -1,0 +1,65 @@
+import { useState } from 'react'
+import { T, useI18n } from '@/lib/i18n'
+import { fetchTokenSecurity } from '@/services/network'
+import type { TokenSecuritySummary } from '@/shared/networkData'
+import { Card } from '@/ui/Card'
+
+const STATUS_TEXT: Record<TokenSecuritySummary['status'], string> = {
+  recognized: T('Basic information was read from the contract'),
+  unrecognized: T('No token contract was recognized'),
+  suspicious: T('Something needs attention'),
+  inconclusive: T('The check could not reach a conclusion'),
+}
+
+const FINDING_TEXT: Record<string, string> = {
+  contract_code_present: T('There is a contract at this address'),
+  contract_code_missing: T('There is no contract at this address on this network'),
+  erc20_name_available: T('The contract gives a name, chosen by its creator'),
+  erc20_symbol_available: T('The contract gives a symbol, which other tokens can copy'),
+  erc20_decimals_valid: T('The number of decimals can be read'),
+  erc20_decimals_unavailable: T('The number of decimals could not be read'),
+  erc20_decimals_out_of_range: T('The number of decimals is outside the valid range'),
+  erc20_metadata_incomplete: T('The name or the symbol is missing'),
+  network_mismatch: T('The source answered for another network, so nothing was checked'),
+  invalid_contract_address: T('The contract address is not valid'),
+  invalid_asset_identifier: T('The contract address is not valid'),
+  inspection_rpc_unavailable: T('A source did not answer. Try again later'),
+  inspection_provider_unavailable: T('A source did not answer. Try again later'),
+  inspection_analyzer_unavailable: T('This network cannot be checked yet'),
+}
+
+type State = { kind: 'idle' } | { kind: 'loading' } | { kind: 'error' } | { kind: 'done'; security: TokenSecuritySummary }
+
+/** A check of one token contract, run only when asked for. It reports what was observed and never calls a token safe. */
+export function TokenSecurityCard({ network, contract }: { network: 'base' | 'ethereum'; contract: string }) {
+  const { t } = useI18n()
+  const [state, setState] = useState<State>({ kind: 'idle' })
+
+  const check = async () => {
+    setState({ kind: 'loading' })
+    try {
+      const response = await fetchTokenSecurity(network, contract)
+      const security = response.results[0]?.security
+      setState(security ? { kind: 'done', security } : { kind: 'error' })
+    } catch {
+      setState({ kind: 'error' })
+    }
+  }
+
+  return (
+    <Card title={t('Contract check')} description={t('A few basic checks on the token contract. It does not show that a token is safe, audited or possible to sell.')}>
+      {state.kind === 'done' && (
+        <div className="mb-3 space-y-2 text-sm">
+          <p className="font-semibold" style={{ color: 'var(--ink)' }}>{t(STATUS_TEXT[state.security.status])}</p>
+          <ul className="list-disc space-y-1 pl-5" style={{ color: 'var(--ink-2)' }}>
+            {state.security.findings.map((f) => <li key={f.code}>{t(FINDING_TEXT[f.code] ?? f.title)}</li>)}
+          </ul>
+        </div>
+      )}
+      {state.kind === 'error' && <p role="alert" className="mb-3 text-sm" style={{ color: 'var(--ink-2)' }}>{t('The check could not be done now. Try again later.')}</p>}
+      <button type="button" disabled={state.kind === 'loading'} onClick={() => void check()} className="min-h-11 rounded-full px-4 text-sm font-semibold" style={{ background: 'var(--surface-strong)', color: 'var(--ink)' }}>
+        {state.kind === 'loading' ? t('Checking...') : t('Check this contract')}
+      </button>
+    </Card>
+  )
+}

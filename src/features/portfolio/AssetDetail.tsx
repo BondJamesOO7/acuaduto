@@ -8,6 +8,7 @@ import { lineKind, PRICE_TEXT } from './Assets'
 import { shortAddress, useMoney } from './format'
 import type { Holding, Portfolio, SavedWallet } from './model'
 import type { Snapshot } from './snapshots'
+import { TokenSecurityCard } from './TokenSecurityCard'
 
 const CLASS_TEXT = { native: 'Native asset of the network', 'wrapped-native': 'Wrapped form of the native asset', stablecoin: 'Stablecoin, by its known contract', other: 'Not classified' } as const
 
@@ -41,6 +42,9 @@ export function AssetDetail({ holding, portfolio, wallets, snapshots, walletsKey
         {holding.symbolFromPrice && <p className="mt-3 text-sm" style={{ color: 'var(--ink-2)' }}>{t('The chain does not give this token a symbol. The symbol shown is the one the price source uses for this contract.')}</p>}
         {holding.details.pool && <p className="mt-3 break-all text-sm" style={{ color: 'var(--ink-2)' }}>{t('Pool')}: {holding.details.pool}</p>}
       </Card>
+      {(holding.networkKey === 'base' || holding.networkKey === 'ethereum') && contract && /^0x[0-9a-fA-F]{40}$/.test(contract) && (
+        <TokenSecurityCard key={holding.key} network={holding.networkKey} contract={contract} />
+      )}
       <Card title={t('Where it is')} description={t('The addresses that hold it, and how much each holds.')}>
         <ul className="space-y-1 text-sm">
           {holding.wallets.map((w) => {
