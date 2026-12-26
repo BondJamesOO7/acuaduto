@@ -1,10 +1,10 @@
 # Project memory
 
-Meridian: Web3 intelligence, productivity and discovery hub (working name). Base first, multichain ready. Wallet Intelligence V1 is built (Dashboard and Wallets show real Base Sepolia data); the other modules are placeholders.
+Meridian: Web3 intelligence, productivity and discovery hub (working name). Reads testnets and mainnets. All modules in the navigation have screens; the wallet analysis is built for Base Sepolia only.
 
 ## Hard rules
 - Read only. No transactions, contracts, tokens or payments. No private key on the server.
-- Testnet only (Base Sepolia is the single active chain). Mainnet needs an explicit decision first.
+- Testnet and mainnet reading are both allowed (owner's decision, 2026-12-26). `src/shared/networks.ts` says what each network gives. Base Sepolia is the only network with the analysis and the only active entry in `src/chains`.
 - No paid service or provider key without the owner's approval. AI runs on the server only.
 - Do not copy settings, keys or env values from other projects.
 

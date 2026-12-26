@@ -315,7 +315,7 @@ export function createTokenSecurityService(
         analyzer = null
       }
 
-      const preparedAssets = analyzer
+      const preparedAssets: PreparedAsset[] = analyzer
         ? request.assets.map((asset) => prepareAsset(asset, analyzer))
         : request.assets.map((asset) => ({
             originalId: asset,

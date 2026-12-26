@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'bun:test'
-import { createTokenSecurityService } from '../../server/token-security/service.js'
+import { inspectEvmToken } from '../../server/token-security/evm.js'
+import {
+  createTokenSecurityService,
+  type TokenSecurityServiceOptions,
+} from '../../server/token-security/service.js'
 import type {
   TokenSecurityNetwork,
   TokenSecurityRpc,
@@ -55,6 +59,23 @@ function createRpc(
   }
 }
 
+type TestServiceOptions = Omit<TokenSecurityServiceOptions, 'analyzerFor'> & {
+  rpcFor: (network: TokenSecurityNetwork) => TokenSecurityRpc
+}
+
+/** The service with an EVM analyzer, as in runtime.ts, over a fake RPC. */
+function createService({ rpcFor, ...options }: TestServiceOptions) {
+  return createTokenSecurityService({
+    ...options,
+    analyzerFor: (network) => ({
+      normalizeAssetId: (assetId) => assetId.toLowerCase(),
+      isValidAssetId: (assetId) => /^0x[0-9a-f]{40}$/.test(assetId),
+      inspect: (_network, assetId, now) =>
+        inspectEvmToken(rpcFor(network), network, assetId, now),
+    }),
+  })
+}
+
 async function expectRejection(
   promise: Promise<unknown>,
   expectedMessage: string,
@@ -75,7 +96,7 @@ describe('createTokenSecurityService', () => {
   it('deduplicates repeated addresses regardless of letter case', async () => {
     let rpcRequests = 0
 
-    const service = createTokenSecurityService({
+    const service = createService({
       rpcFor: () =>
         createRpc('base', {
           onRequest: () => {
@@ -86,21 +107,21 @@ describe('createTokenSecurityService', () => {
 
     const result = await service.inspect({
       network: 'base',
-      contracts: [
+      assets: [
         CONTRACT_A,
         CONTRACT_A.toUpperCase().replace('0X', '0x'),
       ],
     })
 
     expect(result.results).toHaveLength(1)
-    expect(result.results[0].contract).toBe(CONTRACT_A.toLowerCase())
+    expect(result.results[0].assetId).toBe(CONTRACT_A.toLowerCase())
     expect(rpcRequests).toBeGreaterThan(0)
   })
 
   it('reuses completed results from cache', async () => {
     let rpcRequests = 0
 
-    const service = createTokenSecurityService({
+    const service = createService({
       rpcFor: () =>
         createRpc('base', {
           onRequest: () => {
@@ -111,14 +132,14 @@ describe('createTokenSecurityService', () => {
 
     const first = await service.inspect({
       network: 'base',
-      contracts: [CONTRACT_A],
+      assets: [CONTRACT_A],
     })
 
     const requestsAfterFirst = rpcRequests
 
     const second = await service.inspect({
       network: 'base',
-      contracts: [CONTRACT_A],
+      assets: [CONTRACT_A],
     })
 
     expect(rpcRequests).toBe(requestsAfterFirst)
@@ -128,7 +149,7 @@ describe('createTokenSecurityService', () => {
   it('deduplicates concurrent inspections of the same contract', async () => {
     let rpcRequests = 0
 
-    const service = createTokenSecurityService({
+    const service = createService({
       rpcFor: () =>
         createRpc('base', {
           delayMs: 10,
@@ -139,8 +160,8 @@ describe('createTokenSecurityService', () => {
     })
 
     const [first, second] = await Promise.all([
-      service.inspect({ network: 'base', contracts: [CONTRACT_A] }),
-      service.inspect({ network: 'base', contracts: [CONTRACT_A] }),
+      service.inspect({ network: 'base', assets: [CONTRACT_A] }),
+      service.inspect({ network: 'base', assets: [CONTRACT_A] }),
     ])
 
     expect(first.results[0].security).toEqual(second.results[0].security)
@@ -150,7 +171,7 @@ describe('createTokenSecurityService', () => {
   it('keeps cache entries isolated between Base and Ethereum', async () => {
     const networks: TokenSecurityNetwork[] = []
 
-    const service = createTokenSecurityService({
+    const service = createService({
       rpcFor: (network) => {
         networks.push(network)
         return createRpc(network)
@@ -159,12 +180,12 @@ describe('createTokenSecurityService', () => {
 
     await service.inspect({
       network: 'base',
-      contracts: [CONTRACT_A],
+      assets: [CONTRACT_A],
     })
 
     await service.inspect({
       network: 'ethereum',
-      contracts: [CONTRACT_A],
+      assets: [CONTRACT_A],
     })
 
     expect(networks).toEqual(['base', 'ethereum'])
@@ -174,7 +195,7 @@ describe('createTokenSecurityService', () => {
     let currentTime = new Date('2026-12-24T12:00:00.000Z')
     let rpcCreations = 0
 
-    const service = createTokenSecurityService({
+    const service = createService({
       now: () => currentTime,
       ttlMs: 1000,
       rpcFor: () => {
@@ -185,14 +206,14 @@ describe('createTokenSecurityService', () => {
 
     await service.inspect({
       network: 'base',
-      contracts: [CONTRACT_A],
+      assets: [CONTRACT_A],
     })
 
     currentTime = new Date('2026-12-24T12:00:00.500Z')
 
     await service.inspect({
       network: 'base',
-      contracts: [CONTRACT_A],
+      assets: [CONTRACT_A],
     })
 
     expect(rpcCreations).toBe(1)
@@ -201,7 +222,7 @@ describe('createTokenSecurityService', () => {
 
     await service.inspect({
       network: 'base',
-      contracts: [CONTRACT_A],
+      assets: [CONTRACT_A],
     })
 
     expect(rpcCreations).toBe(2)
@@ -210,7 +231,7 @@ describe('createTokenSecurityService', () => {
   it('does not cache transient RPC failures', async () => {
     let rpcCreations = 0
 
-    const service = createTokenSecurityService({
+    const service = createService({
       rpcFor: () => {
         rpcCreations += 1
         return createRpc('base', { fail: true })
@@ -219,12 +240,12 @@ describe('createTokenSecurityService', () => {
 
     const first = await service.inspect({
       network: 'base',
-      contracts: [CONTRACT_A],
+      assets: [CONTRACT_A],
     })
 
     const second = await service.inspect({
       network: 'base',
-      contracts: [CONTRACT_A],
+      assets: [CONTRACT_A],
     })
 
     expect(first.results[0].security.status).toBe('inconclusive')
@@ -233,38 +254,38 @@ describe('createTokenSecurityService', () => {
   })
 
   it('rejects batches exceeding the configured contract limit', async () => {
-    const service = createTokenSecurityService({
+    const service = createService({
       rpcFor: () => createRpc('base'),
-      maxContracts: 1,
+      maxAssets: 1,
     })
 
     await expectRejection(
       service.inspect({
         network: 'base',
-        contracts: [CONTRACT_A, CONTRACT_B],
+        assets: [CONTRACT_A, CONTRACT_B],
       }),
-      'A maximum of 1 contracts is allowed',
+      'A maximum of 1 assets is allowed',
     )
   })
 
   it('rejects empty batches', async () => {
-    const service = createTokenSecurityService({
+    const service = createService({
       rpcFor: () => createRpc('base'),
     })
 
     await expectRejection(
       service.inspect({
         network: 'base',
-        contracts: [],
+        assets: [],
       }),
-      'At least one contract is required',
+      'At least one asset is required',
     )
   })
 
   it('does not create an RPC client for invalid addresses', async () => {
     let rpcCreations = 0
 
-    const service = createTokenSecurityService({
+    const service = createService({
       rpcFor: () => {
         rpcCreations += 1
         return createRpc('base')
@@ -273,7 +294,7 @@ describe('createTokenSecurityService', () => {
 
     const result = await service.inspect({
       network: 'base',
-      contracts: ['invalid-address'],
+      assets: ['invalid-address'],
     })
 
     expect(rpcCreations).toBe(0)
@@ -284,7 +305,7 @@ describe('createTokenSecurityService', () => {
     let activeRequests = 0
     let maximumActiveRequests = 0
 
-    const service = createTokenSecurityService({
+    const service = createService({
       maxConcurrentInspections: 2,
       rpcFor: (network) =>
         createRpc(network, {
@@ -304,7 +325,7 @@ describe('createTokenSecurityService', () => {
 
     await service.inspect({
       network: 'base',
-      contracts: [
+      assets: [
         CONTRACT_A,
         CONTRACT_B,
         '0x1111111111111111111111111111111111111111',
@@ -313,5 +334,19 @@ describe('createTokenSecurityService', () => {
 
     expect(maximumActiveRequests).toBeLessThanOrEqual(6)
     expect(activeRequests).toBe(0)
+  })
+
+  it('reports a network without an analyzer as not inspected', async () => {
+    const service = createTokenSecurityService({ analyzerFor: () => null })
+
+    const result = await service.inspect({
+      network: 'solana',
+      assets: ['any-asset'],
+    })
+
+    expect(result.results[0].security.status).toBe('inconclusive')
+    expect(result.results[0].security.findings[0].code).toBe(
+      'inspection_analyzer_unavailable',
+    )
   })
 })

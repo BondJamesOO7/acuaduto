@@ -70,6 +70,8 @@ export function createTokenSecurityRpc(
         params,
       })
 
+      // The analyzer treats a revert as "this method is not there", not as a failed source.
+      if (isRecord(out) && isRecord(out.error) && /revert/i.test(String(out.error.message))) throw new Error('execution reverted')
       if (!isRecord(out) || out.error !== undefined) throw bad()
 
       return out.result

@@ -129,7 +129,7 @@ function parseTokenSecurityRequest(body: unknown): TokenSecurityRequest {
 
   return {
     network: network,
-    contracts: contracts as string[],
+    assets: contracts as string[],
   }
 }
 

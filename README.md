@@ -6,10 +6,9 @@ chains.
 
 > Meridian is a working name. It lives in `src/config/brand.ts` and `index.html`.
 
-**Status: Wallet Intelligence V1.** A connected wallet shows its real Base Sepolia data: native ETH balance, ERC-20 tokens
-and recent activity (read as sent, received, approval, bet, market creation or contract interaction, with search, filters and details), on the Dashboard and Wallets pages, with real URLs. Projects, Alerts, Discover and the AI assistant are
-still placeholders marked "Not built yet". Everything is read only: nothing here signs or sends a transaction, and there are
-no contracts, tokens or prices (Base Sepolia assets have no market value).
+**Status.** Meridian reads public data from testnets and mainnets. The connected wallet's analysis (Dashboard, Wallets, Projects, Alerts, Discover and Assistant)
+is built for Base Sepolia only; the portfolio and the Networks module also read other networks. Everything is read only: nothing here signs or sends a transaction.
+Prices are estimates for mainnet assets; testnet funds have no market value and are never counted.
 
 Meridian reads 18 networks (Ethereum, Arbitrum, Polygon, Base, BNB Chain, Avalanche, Solana, Sui, Cardano, HyperEVM, Arc, Robinhood Chain, NEAR, TON, TRON and three test networks); what each one gives, with its source and limits, is in `docs/CHAIN_INTEGRATION_STATUS.md`.
 
@@ -47,7 +46,7 @@ comes from the Base Sepolia RPC and from Blockscout's public API; no account or 
 
 All optional, listed with their purpose in `.env.example`. Public ones start with `VITE_`: `VITE_APP_NAME`,
 `VITE_RPC_URL_BASE_SEPOLIA`, `VITE_API_BASE_URL`. Server only: `BASE_SEPOLIA_RPC_URL`, `BLOCKSCOUT_ENABLED`,
-`BLOCKSCOUT_API_KEY`, `WALLET_RATE_LIMIT_PER_MINUTE`, `NETWORK_RATE_LIMIT_PER_MINUTE` (default 240, for the network and portfolio reads), `TRONGRID_API_KEY` (optional, a free key that lifts the TronGrid request limit; never exposed to the browser), `PROVIDER_TIMEOUT_MS`. The optional `AI_*` variables, `AI_GENERATIVE_ENABLED`, `AI_ACCESS_TOKEN`, `INTELLIGENCE_RATE_LIMIT_PER_MINUTE` and `ASK_RATE_LIMIT_PER_MINUTE` (`AI_PROVIDER`, `AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY` and limits) configure the
+`BLOCKSCOUT_API_KEY`, `ALCHEMY_API_KEY` (optional, token discovery on Ethereum), `WALLET_RATE_LIMIT_PER_MINUTE`, `NETWORK_RATE_LIMIT_PER_MINUTE` (default 240, for the network and portfolio reads), `TRONGRID_API_KEY` (optional, a free key that lifts the TronGrid request limit; never exposed to the browser), `PROVIDER_TIMEOUT_MS`. The optional `AI_*` variables, `AI_GENERATIVE_ENABLED`, `AI_ACCESS_TOKEN`, `INTELLIGENCE_RATE_LIMIT_PER_MINUTE` and `ASK_RATE_LIMIT_PER_MINUTE` (`AI_PROVIDER`, `AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY` and limits) configure the
 server side AI reasoning engine; without them it answers from fixed rules. `UPSTASH_*` is reserved and not read yet. Never commit a `.env` file.
 
 ## Structure
@@ -74,7 +73,7 @@ More in [docs/02-architecture.md](docs/02-architecture.md). Where the code came 
 
 ## Rules of this project
 
-- Testnet only (Base Sepolia). Mainnet needs an explicit decision and a review.
-- Read only: no transactions, no contracts, no tokens, no payments.
+- Testnet and mainnet reading are both allowed. The connected wallet analysis stays on Base Sepolia for now.
+- Read only on every network: no transactions, no contract deployments, no own token, no payments.
 - No paid service or third party key without approval.
 - Secrets live in the host's environment, never in the repository.
