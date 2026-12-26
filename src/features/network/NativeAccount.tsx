@@ -1,17 +1,20 @@
-import { useState } from 'react'
-import { useInfiniteQuery } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { CheckCircle2, CircleHelp, ExternalLink, Loader2, XCircle } from 'lucide-react'
 import { TokenSecurityCard } from '@/features/portfolio/TokenSecurityCard'
 import { ERROR_TEXT_KEYS, formattersFor } from '@/features/wallets/format'
 import { Notice } from '@/features/wallets/parts'
 import { T, useI18n } from '@/lib/i18n'
-import { fetchNetworkSection } from '@/services/network'
+import { fetchNetworkSection, fetchPrices } from '@/services/network'
 import { shortAddress } from '@/shared/address'
 import type { ActivityPage, NativeActivity, NativeNft, NativeToken, NetworkSectionName, NetworkSectionResponse, NftsPage, TokensPage } from '@/shared/networkData'
+import { useSpamTokens } from './spamTokens'
 import { TOKEN_CHECK_NETWORKS } from '@/shared/networkData'
 import { hasNfts, nftSupport } from '@/shared/nfts'
 import { SOURCES, explorerLink, type NetworkDef } from '@/shared/networks'
-import { tokenWarnings, type TokenWarning } from '@/shared/tokenRisk'
+import { orderTokens, tokenValue } from '@/shared/tokenOrder'
+import type { PriceQuote } from '@/shared/portfolioData'
+import { classifyToken, type TokenWarning } from '@/shared/tokenRisk'
 import { Card } from '@/ui/Card'
 import { SuiReading } from './SuiReading'
 import { Capabilities } from './ui'
@@ -95,14 +98,15 @@ const WARNING_TEXT: Record<TokenWarning, string> = {
   contact: T('the name asks you to contact someone'),
   lure: T('the name offers a prize or asks for a claim'),
   lookalike: T('the name uses letters that imitate others'),
+  copy: T('the symbol copies a known token, at another address'),
 }
 
-function TokenRow({ token, net }: { token: NativeToken; net: NetworkDef }) {
+function TokenRow({ token, net, marked, onToggle, value }: { token: NativeToken; net: NetworkDef; marked: boolean; onToggle: () => void; value: number | null }) {
   const { t, lang } = useI18n()
   const f = formattersFor(lang)
   const shown = token.decimals !== null ? f.amount(token.raw, token.decimals, 6) : null
   const [checking, setChecking] = useState(false)
-  const warnings = tokenWarnings(token)
+  const { kind, warnings } = classifyToken(net.key, token)
   const checkNetwork = TOKEN_CHECK_NETWORKS.find((n) => n === net.key)
   return (
     <li className="glass-inner rounded-2xl px-3 py-2.5">
@@ -113,25 +117,42 @@ function TokenRow({ token, net }: { token: NativeToken; net: NetworkDef }) {
       </span>
       <span className="shrink-0 text-right text-sm tabular-nums" style={{ color: 'var(--ink)' }}>
         {shown ?? token.raw}
+        {value !== null && <span className="block text-[11px]" style={{ color: 'var(--subtle)' }}>≈ {value.toLocaleString(lang, { style: 'currency', currency: 'USD' })}</span>}
         {shown === null && <span className="block text-[11px]" style={{ color: 'var(--subtle)' }}>{t('raw units')}</span>}
       </span>
       {token.explorerUrl && <a href={token.explorerUrl} target="_blank" rel="noopener noreferrer" aria-label={t('Open in {explorer}', { explorer: net.explorer.name })} className="inline-flex size-9 shrink-0 items-center justify-center rounded-full hover:bg-[var(--hover)]" style={{ color: 'var(--subtle)' }}><ExternalLink className="size-4" aria-hidden="true" /></a>}
       </div>
+      {kind === 'known' && <p className="mt-1 text-xs font-semibold" style={{ color: 'var(--success)' }}>{t('Known token')}</p>}
       {warnings.length > 0 && (
         <p className="mt-1 text-xs" style={{ color: 'var(--ink-2)' }}>
           <strong style={{ color: 'var(--danger)' }}>{t('Possible scam')}</strong>: {warnings.map((w) => t(WARNING_TEXT[w])).join(', ')}. {t('Do not visit links or approve anything because of this token.')}
         </p>
       )}
+      {kind !== 'known' && <button type="button" onClick={onToggle} className="mr-4 min-h-10 text-xs font-semibold underline-offset-2 hover:underline" style={{ color: 'var(--subtle)' }}>
+        {marked ? t('Not spam') : t('Mark as spam')}
+      </button>}
       {checkNetwork && /^0x[0-9a-fA-F]{40}$/.test(token.id) && (
         <>
           <button type="button" aria-expanded={checking} onClick={() => setChecking(!checking)} className="min-h-10 text-xs font-semibold underline-offset-2 hover:underline" style={{ color: 'var(--accent)' }}>
             {t('Contract check')}
           </button>
-          {checking && <TokenSecurityCard network={checkNetwork} contract={token.id} />}
+          {checking && <TokenSecurityCard network={checkNetwork} contract={token.id} autoStart />}
         </>
       )}
     </li>
   )
+}
+
+/** Pages read on their own, so the order covers more than the first page. The rest stays behind "Load more". */
+const AUTO_PAGES = 8
+const SHOWN_AT_FIRST = 25
+/** The shape the price endpoint accepts; anything else would refuse the whole request. */
+const PRICE_ID = /^[A-Za-z0-9:_.<>-]{1,200}$/
+
+async function readQuotes(network: string, ids: string[]): Promise<Record<string, PriceQuote>> {
+  const quotes: Record<string, PriceQuote> = {}
+  for (let at = 0; at < ids.length; at += 40) Object.assign(quotes, (await fetchPrices(network, ids.slice(at, at + 40))).quotes)
+  return quotes
 }
 
 export function TokensSection({ net, address }: { net: NetworkDef; address: string }) {
@@ -140,14 +161,56 @@ export function TokensSection({ net, address }: { net: NetworkDef; address: stri
   const pages = query.data?.pages ?? []
   const first = pages[0]?.result
   const items = pages.flatMap((p) => (p.result.status === 'ok' ? (p.result.data as TokensPage).items : []))
+  const spam = useSpamTokens()
+  const [limit, setLimit] = useState(SHOWN_AT_FIRST)
+
+  const { hasNextPage, isFetchingNextPage, isError, fetchNextPage } = query
+  const reading = hasNextPage && !isError && pages.length < AUTO_PAGES
+  useEffect(() => {
+    if (reading && !isFetchingNextPage) void fetchNextPage()
+  }, [reading, isFetchingNextPage, fetchNextPage])
+
+  const ids = [...new Set(items.map((x) => x.id).filter((id) => PRICE_ID.test(id)))]
+  const prices = useQuery({
+    queryKey: ['token-prices', net.key, ids.join(',')],
+    queryFn: () => readQuotes(net.key, ids),
+    enabled: net.environment === 'mainnet' && !reading && ids.length > 0,
+    staleTime: 60_000,
+    retry: false,
+    refetchOnWindowFocus: false,
+  })
+
+  const idOf = (x: NativeToken) => `${net.key}:${x.id}`
+  const isMarked = (x: NativeToken) => spam.marked.includes(idOf(x))
+  const order = orderTokens(net.key, items, prices.data ?? null, isMarked)
+  const rows = (list: NativeToken[]) => (
+    <ul className="space-y-2">
+      {list.map((x) => <TokenRow key={x.id} token={x} net={net} marked={isMarked(x)} onToggle={() => spam.toggle(idOf(x))} value={tokenValue(x, prices.data?.[x.id])} />)}
+    </ul>
+  )
+  const groups = [
+    { title: t('Not verified'), list: order.unverified },
+    { title: t('Suspects'), list: order.suspects },
+    { title: t('Marked by you as spam'), list: order.marked },
+  ]
   return (
     <Card title={t('Tokens')}>
       {query.isPending ? <Loading /> : first?.status === 'unsupported' ? <Unsupported reason={first.reason} /> : first?.status === 'ok' ? (
         <div className="space-y-3">
-          {items.length > 0 && <p className="text-xs" style={{ color: 'var(--subtle)' }}>{t('Warnings come from the token name only. A token without a warning is not proven safe.')}</p>}
-          {items.length === 0 ? <p className="text-sm" style={{ color: 'var(--muted)' }}>{t('The source lists no tokens for this address.')}</p> : <ul className="space-y-2">{items.map((x) => <TokenRow key={x.id} token={x} net={net} />)}</ul>}
+          {items.length > 0 && <p className="text-xs" style={{ color: 'var(--subtle)' }}>{t('Sorted automatically. If you do not know where a token came from, do not interact with it.')}</p>}
+          {(reading || prices.isLoading) && <Loading />}
+          {prices.isError && <p className="text-xs" style={{ color: 'var(--subtle)' }}>{t('Prices could not be read, so the tokens are not ordered by value.')}</p>}
+          {items.length === 0 ? <p className="text-sm" style={{ color: 'var(--muted)' }}>{t('The source lists no tokens for this address.')}</p> : rows(order.main.slice(0, limit))}
+          {items.length > 0 && order.main.length === 0 && <p className="text-sm" style={{ color: 'var(--muted)' }}>{t('No known or priced token among the ones read.')}</p>}
+          {order.main.length > limit && <button type="button" onClick={() => setLimit(limit + SHOWN_AT_FIRST)} className="glass-inner min-h-11 w-full rounded-2xl text-sm font-semibold" style={{ color: 'var(--ink)' }}>{t('Show more')}</button>}
+          {groups.map((group) => group.list.length > 0 && (
+            <details key={group.title}>
+              <summary className="min-h-10 cursor-pointer text-sm font-semibold" style={{ color: 'var(--ink-2)' }}>{group.title} ({group.list.length})</summary>
+              <div className="mt-2">{rows(group.list)}</div>
+            </details>
+          ))}
           <Problem query={query} what={t('more tokens')} />
-          <LoadMore query={query} />
+          {!reading && <LoadMore query={query} />}
         </div>
       ) : <Problem query={query} what={t('the tokens')} />}
     </Card>

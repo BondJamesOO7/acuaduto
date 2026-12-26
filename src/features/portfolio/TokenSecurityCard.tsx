@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { T, useI18n } from '@/lib/i18n'
 import { fetchTokenSecurity } from '@/services/network'
 import type { TokenCheckNetwork, TokenSecuritySummary } from '@/shared/networkData'
@@ -41,19 +41,30 @@ const FINDING_TEXT: Record<string, string> = {
 type State = { kind: 'idle' } | { kind: 'loading' } | { kind: 'error' } | { kind: 'done'; security: TokenSecuritySummary }
 
 /** A check of one token contract, run only when asked for. It reports what was observed and never calls a token safe. */
-export function TokenSecurityCard({ network, contract }: { network: TokenCheckNetwork; contract: string }) {
+export function TokenSecurityCard({ network, contract, autoStart = false }: { network: TokenCheckNetwork; contract: string; autoStart?: boolean }) {
   const { t } = useI18n()
-  const [state, setState] = useState<State>({ kind: 'idle' })
+  const [state, setState] = useState<State>({ kind: autoStart ? 'loading' : 'idle' })
+
+  const request = useCallback(
+    (): Promise<State> =>
+      fetchTokenSecurity(network, contract).then(
+        (response): State => {
+          const security = response.results[0]?.security
+          return security ? { kind: 'done', security } : { kind: 'error' }
+        },
+        (): State => ({ kind: 'error' }),
+      ),
+    [network, contract],
+  )
+
+  // Opened by a click that already asked for the check.
+  useEffect(() => {
+    if (autoStart) void request().then(setState)
+  }, [autoStart, request])
 
   const check = async () => {
     setState({ kind: 'loading' })
-    try {
-      const response = await fetchTokenSecurity(network, contract)
-      const security = response.results[0]?.security
-      setState(security ? { kind: 'done', security } : { kind: 'error' })
-    } catch {
-      setState({ kind: 'error' })
-    }
+    setState(await request())
   }
 
   return (
