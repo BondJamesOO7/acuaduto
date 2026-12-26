@@ -17,11 +17,9 @@ const DEFAULT_MAX_ASSETS = 10
 const DEFAULT_MAX_CONCURRENT_INSPECTIONS = 3
 
 export interface TokenSecurityServiceOptions {
-  /** Returns the analyzer registered for the requested network. */
   analyzerFor: (
     network: TokenSecurityNetwork,
   ) => TokenSecurityAnalyzer | null
-
   now?: () => Date
   ttlMs?: number
   maxCacheEntries?: number
@@ -36,6 +34,12 @@ export interface TokenSecurityService {
 interface CacheEntry {
   result: TokenSecurityResult
   expiresAt: number
+}
+
+interface PreparedAsset {
+  originalId: string
+  normalizedId: string
+  error?: string
 }
 
 function makeSummary(
@@ -186,48 +190,74 @@ export function createTokenSecurityService(
     }
   }
 
+  function prepareAsset(
+    assetId: string,
+    analyzer: TokenSecurityAnalyzer,
+  ): PreparedAsset {
+    try {
+      const normalizedId = analyzer.normalizeAssetId
+        ? analyzer.normalizeAssetId(assetId.trim())
+        : assetId.trim()
+
+      if (
+        !normalizedId ||
+        (analyzer.isValidAssetId &&
+          !analyzer.isValidAssetId(normalizedId))
+      ) {
+        return {
+          originalId: assetId,
+          normalizedId,
+          error: 'invalid_asset_identifier',
+        }
+      }
+
+      return {
+        originalId: assetId,
+        normalizedId,
+      }
+    } catch {
+      return {
+        originalId: assetId,
+        normalizedId: assetId,
+        error: 'invalid_asset_identifier',
+      }
+    }
+  }
+
   async function inspectOne(
     network: TokenSecurityNetwork,
-    assetId: string,
+    asset: PreparedAsset,
     analyzer: TokenSecurityAnalyzer | null,
   ): Promise<TokenSecurityResult> {
+    if (asset.error) {
+      return {
+        assetId: asset.originalId,
+        security: makeSummary(
+          'inconclusive',
+          asset.error,
+          'warning',
+          'Invalid asset identifier',
+          'The supplied asset identifier could not be validated for this network. No on-chain inspection was performed.',
+          now,
+        ),
+      }
+    }
+
     if (!analyzer) {
       return {
-        assetId,
+        assetId: asset.originalId,
         security: makeSummary(
           'inconclusive',
           'inspection_analyzer_unavailable',
           'warning',
           'Security analysis unavailable',
-          'No security analyzer is currently registered for this network. This asset has not been inspected and must not be considered safe.',
+          'No security analyzer is registered for this network. This asset has not been inspected and must not be considered safe.',
           now,
         ),
       }
     }
 
-    const normalizedAssetId = analyzer.normalizeAssetId
-      ? analyzer.normalizeAssetId(assetId)
-      : assetId.trim()
-
-    if (
-      normalizedAssetId.length === 0 ||
-      (analyzer.isValidAssetId &&
-        !analyzer.isValidAssetId(normalizedAssetId))
-    ) {
-      return {
-        assetId,
-        security: makeSummary(
-          'inconclusive',
-          'invalid_asset_identifier',
-          'warning',
-          'Invalid asset identifier',
-          'The supplied asset identifier is not valid for this network. No on-chain inspection was performed.',
-          now,
-        ),
-      }
-    }
-
-    const key = cacheKey(network, normalizedAssetId)
+    const key = cacheKey(network, asset.normalizedId)
     const cached = readCache(key)
 
     if (cached) return cached
@@ -238,16 +268,16 @@ export function createTokenSecurityService(
     const inspection = (async (): Promise<TokenSecurityResult> => {
       try {
         const security = await withInspectionSlot(() =>
-          analyzer.inspect(network, normalizedAssetId, now),
+          analyzer.inspect(network, asset.normalizedId, now),
         )
 
         return {
-          assetId: normalizedAssetId,
+          assetId: asset.normalizedId,
           security,
         }
       } catch {
         return {
-          assetId: normalizedAssetId,
+          assetId: asset.normalizedId,
           security: makeSummary(
             'inconclusive',
             'inspection_provider_unavailable',
@@ -277,18 +307,36 @@ export function createTokenSecurityService(
     async inspect(request): Promise<TokenSecurityResponse> {
       validateRequest(request, maxAssets)
 
-      const analyzer = options.analyzerFor(request.network)
+      let analyzer: TokenSecurityAnalyzer | null
 
-      const normalizedAssets = request.assets.map((asset) => {
-        if (!analyzer?.normalizeAssetId) return asset.trim()
-        return analyzer.normalizeAssetId(asset)
-      })
+      try {
+        analyzer = options.analyzerFor(request.network)
+      } catch {
+        analyzer = null
+      }
 
-      const uniqueAssets = [...new Set(normalizedAssets)]
+      const preparedAssets = analyzer
+        ? request.assets.map((asset) => prepareAsset(asset, analyzer))
+        : request.assets.map((asset) => ({
+            originalId: asset,
+            normalizedId: asset.trim(),
+          }))
+
+      const uniqueAssets = new Map<string, PreparedAsset>()
+
+      for (const asset of preparedAssets) {
+        const key = asset.error
+          ? `invalid:${asset.originalId}`
+          : asset.normalizedId
+
+        if (!uniqueAssets.has(key)) {
+          uniqueAssets.set(key, asset)
+        }
+      }
 
       const results = await Promise.all(
-        uniqueAssets.map((assetId) =>
-          inspectOne(request.network, assetId, analyzer),
+        [...uniqueAssets.values()].map((asset) =>
+          inspectOne(request.network, asset, analyzer),
         ),
       )
 
