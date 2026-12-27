@@ -1,8 +1,8 @@
-import type { CSSProperties } from 'react'
-import { Link } from '@/app/router'
+import { useCallback, useEffect, useState, type CSSProperties } from 'react'
+import { Link, navigate } from '@/app/router'
 import { NetworkChip } from '@/features/network/ui'
 import { useI18n } from '@/lib/i18n'
-import { NETWORKS } from '@/shared/networks'
+import { NETWORKS, type NetworkDef } from '@/shared/networks'
 
 /** Where each letter comes from: down, up, left to right, right to left and the four diagonals. */
 const FROM: Record<string, [number, number]> = {
@@ -24,24 +24,69 @@ const CSS = `
 @media (prefers-reduced-motion:reduce){.aq-letter{animation:none}}
 `
 
+/** Three tiers of arches, drawn once per layer of depth: the layers behind show the thickness of the stone. */
 function Aqueduct() {
   const arch = (x: number, y: number, w: number, h: number) => `M${x} ${y + h}V${y + w / 2}a${w / 2} ${w / 2} 0 0 1 ${w} 0V${y + h}Z`
-  const upper = Array.from({ length: 18 }, (_, i) => arch(6 + i * 33, 16, 24, 30)).join('')
-  const lower = Array.from({ length: 9 }, (_, i) => arch(10 + i * 66, 62, 52, 58)).join('')
+  const tier = (top: number, height: number, count: number, width: number) => {
+    const step = 576 / count
+    return `M0 ${top}H576V${top + height}H0Z` + Array.from({ length: count }, (_, i) => arch(i * step + (step - width) / 2, top + 7, width, height - 7)).join('')
+  }
+  const tiers = [tier(30, 34, 18, 22), tier(70, 70, 9, 48), tier(148, 96, 6, 76)]
+  const ledges = 'M-4 24H580V32H-4ZM-4 63H580V72H-4ZM-4 139H580V150H-4ZM-6 242H582V252H-6Z'
   return (
-    <svg viewBox="0 0 600 120" className="block w-full" aria-hidden="true">
-      <path fillRule="evenodd" fill="var(--stone)" d={`M0 10H600V52H0Z${upper}`} />
-      <path fillRule="evenodd" fill="var(--stone)" d={`M0 52H600V120H0Z${lower}`} />
-      <path fill="var(--shade)" d="M0 46H600V56H0ZM0 7H600V12H0Z" />
-      <path fill="var(--water)" d="M0 2H600V7H0Z" />
-      <path fill="none" stroke="var(--vein)" strokeWidth=".6" opacity=".55" d="M20 60q30 8 40 28t34 26M190 12q14 16 44 18t40 22M330 58q-8 22 18 34t20 28M470 10q22 26 60 24t50 20" />
+    <svg viewBox="-8 0 608 264" className="block w-full drop-shadow-2xl" aria-hidden="true">
+      <defs>
+        <linearGradient id="aq-front" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#f4f0e6" />
+          <stop offset="1" stopColor="#c4bcaa" />
+        </linearGradient>
+      </defs>
+      <ellipse cx="300" cy="254" rx="300" ry="8" fill="#000" opacity=".25" />
+      {Array.from({ length: 9 }, (_, k) => 9 - k).map((depth) => (
+        <g key={depth} transform={`translate(${depth * 1.8} ${-depth * 1.4})`} fill={depth > 4 ? '#6f685a' : '#8a8273'}>
+          {tiers.map((d) => <path key={d} d={d} fillRule="evenodd" />)}
+          <path d={ledges} />
+        </g>
+      ))}
+      {tiers.map((d) => <path key={d} d={d} fillRule="evenodd" fill="url(#aq-front)" stroke="#9c9483" strokeWidth=".8" />)}
+      <path d={ledges} fill="#e7e1d3" stroke="#9c9483" strokeWidth=".8" />
+      <path d="M-4 24L12 11H596L580 24Z" fill="#d8d1c0" />
+      <path d="M2 21L13 13H590L579 21Z" fill="var(--water)" />
+      <path fill="none" stroke="#857d6d" strokeWidth=".7" opacity=".45" d="M14 80q34 10 42 40t30 34M176 152q20 26 50 24t36 40M330 74q-10 26 20 40t18 30M470 156q24 34 62 30t40 34" />
     </svg>
+  )
+}
+
+/** The chosen network's name forms, letter by letter from its own direction, and then its page opens. */
+function Reveal({ net, from, onDone }: { net: NetworkDef; from: [number, number]; onDone: () => void }) {
+  useEffect(() => {
+    const timer = setTimeout(onDone, 1500)
+    return () => clearTimeout(timer)
+  }, [onDone])
+  return (
+    <button type="button" onClick={onDone} className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 px-4" style={{ background: '#0a0d14' }}>
+      <span className="scale-[2.5]"><NetworkChip net={net} /></span>
+      <span className="sr-only">{net.name}</span>
+      <span aria-hidden="true" className="display text-center text-4xl font-semibold sm:text-6xl" style={{ color: '#fff', textShadow: `0 0 24px ${net.color}` }}>
+        {net.name.split(' ').map((word, w) => (
+          <span key={w} className="inline-block whitespace-nowrap px-2">
+            {[...word].map((letter, l) => (
+              <span key={l} className="aq-letter" style={{ '--dx': `${from[0] * 90}px`, '--dy': `${from[1] * 90}px`, animationDelay: `${(w * 6 + l) * 60}ms` } as CSSProperties}>{letter}</span>
+            ))}
+          </span>
+        ))}
+      </span>
+    </button>
   )
 }
 
 /** The front picture: a marble aqueduct that feeds one channel to each network the product can read. */
 export function NetworkAqueduct() {
   const { t } = useI18n()
+  const [picked, setPicked] = useState<{ net: NetworkDef; from: [number, number] } | null>(null)
+  const open = useCallback(() => {
+    if (picked) navigate(`/networks/${picked.net.key}`)
+  }, [picked])
   return (
     <nav className="aq" aria-label={t('Networks')}>
       <style>{CSS}</style>
@@ -56,7 +101,16 @@ export function NetworkAqueduct() {
             const [dx, dy] = FROM[net.key] ?? DIRECTIONS[i % DIRECTIONS.length]
             return (
               <li key={net.key} className="absolute -translate-x-1/2 -translate-y-4" style={{ left: `${place(i).x}%`, top: `${place(i).y}%`, width: '15%' }}>
-                <Link to={`/networks/${net.key}`} className="flex flex-col items-center gap-1">
+                <Link
+                  to={`/networks/${net.key}`}
+                  className="flex flex-col items-center gap-1"
+                  onClick={(e) => {
+                    // New tab clicks and reduced motion go straight to the page.
+                    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+                    e.preventDefault()
+                    setPicked({ net, from: [dx, dy] })
+                  }}
+                >
                   <NetworkChip net={net} />
                   <span className="sr-only">{name}</span>
                   <span aria-hidden="true" className="rounded px-0.5 text-center text-[10px] font-semibold leading-tight sm:text-xs" style={{ color: 'var(--ink)' }}>
@@ -74,6 +128,7 @@ export function NetworkAqueduct() {
           })}
         </ul>
       </div>
+      {picked && <Reveal net={picked.net} from={picked.from} onDone={open} />}
     </nav>
   )
 }

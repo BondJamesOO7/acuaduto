@@ -1122,4 +1122,7 @@ export const es: Record<string, string> = {
   "No known or priced token among the ones read.": "Ningún token conocido o con precio entre los leídos.",
   "Show more": "Ver más",
   "Enter": "Entrar",
+  "Install app": "Instalar la app",
+  "iPhone or iPad: tap Share, then \"Add to Home Screen\".": "iPhone o iPad: toca Compartir y luego \"Añadir a pantalla de inicio\".",
+  "Android: open the browser menu, then \"Install app\" or \"Add to Home screen\".": "Android: abre el menú del navegador y toca \"Instalar aplicación\" o \"Añadir a pantalla de inicio\".",
 }

@@ -2,6 +2,7 @@ import { Moon, Sun } from 'lucide-react'
 import { Link } from '@/app/router'
 import { BRAND } from '@/config/brand'
 import { NetworkAqueduct } from '@/features/dashboard/NetworkAqueduct'
+import { InstallButton } from './InstallButton'
 import { useT } from '@/lib/i18n'
 import { useTheme } from '@/lib/theme'
 import { LanguageSwitcher } from '@/ui/LanguageSwitcher'
@@ -24,6 +25,7 @@ export function Home() {
         <Link to="/dashboard" className="btn-primary mx-auto inline-flex min-h-12 items-center rounded-full px-10 text-base font-semibold">
           {t('Enter')}
         </Link>
+        <InstallButton />
       </main>
     </div>
   )

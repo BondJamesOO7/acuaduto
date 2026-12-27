@@ -84,7 +84,7 @@ export default function App() {
   return (
     <div className="mx-auto min-h-dvh max-w-6xl px-4 pb-16 pt-6">
       <header className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <Link to="/dashboard" className="flex items-center gap-2.5" style={{ color: 'var(--accent)' }} aria-label={BRAND.name}>
+        <Link to="/" className="flex items-center gap-2.5" style={{ color: 'var(--accent)' }} aria-label={BRAND.name}>
           <AppLogo />
           <span className="display text-xl font-semibold" style={{ color: 'var(--ink)' }}>{BRAND.name}</span>
         </Link>
