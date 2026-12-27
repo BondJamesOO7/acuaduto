@@ -3,13 +3,14 @@ import { Link } from '@/app/router'
 import { BRAND } from '@/config/brand'
 import { NetworkAqueduct } from '@/features/dashboard/NetworkAqueduct'
 import { InstallButton } from './InstallButton'
-import { useT } from '@/lib/i18n'
+import { ROADMAP } from '@/features/roadmap/texts'
+import { useI18n } from '@/lib/i18n'
 import { useTheme } from '@/lib/theme'
 import { LanguageSwitcher } from '@/ui/LanguageSwitcher'
 
 /** The front page: the aqueduct and its networks, and one way in. */
 export function Home() {
-  const t = useT()
+  const { t, lang } = useI18n()
   const { theme, toggle } = useTheme()
   return (
     <div className="mx-auto flex min-h-dvh max-w-4xl flex-col px-4 pb-10 pt-6">
@@ -37,6 +38,9 @@ export function Home() {
           {t('Enter')}
         </Link>
         <InstallButton />
+        <Link to="/roadmap" className="mx-auto min-h-11 text-sm font-semibold underline underline-offset-4" style={{ color: 'var(--accent)' }}>
+          {ROADMAP[lang].title}
+        </Link>
       </main>
     </div>
   )

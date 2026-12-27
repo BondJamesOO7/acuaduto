@@ -9,6 +9,7 @@ import { AppLogo } from '@/ui/AppLogo'
 import { LanguageSwitcher } from '@/ui/LanguageSwitcher'
 import { Card } from '@/ui/Card'
 import { Home } from '@/features/home'
+import { Roadmap } from '@/features/roadmap'
 import { NativeAccount, NoAnalysis } from '@/features/network/NativeAccount'
 import { useSelection } from '@/features/network/selection'
 import { SelectionBar } from '@/features/network/ui'
@@ -75,11 +76,12 @@ export default function App() {
   }, [planet, theme])
 
   useEffect(() => {
-    document.title = path === '/' ? BRAND.name : route ? `${t(route.label)} · ${BRAND.name}` : `${t('Page not found')} · ${BRAND.name}`
+    document.title = path === '/' ? BRAND.name : path === '/roadmap' ? `Roadmap · ${BRAND.name}` : route ? `${t(route.label)} · ${BRAND.name}` : `${t('Page not found')} · ${BRAND.name}`
   }, [path, route, t])
 
   // The front page stands on its own, without the app's header and modules.
   if (path === '/') return <Home />
+  if (path === '/roadmap') return <Roadmap />
 
   return (
     <div className="mx-auto min-h-dvh max-w-6xl px-4 pb-16 pt-6">
