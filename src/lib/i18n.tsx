@@ -7,7 +7,8 @@ export const LANGUAGES = [
   { code: 'pt', label: 'Português', short: 'PT', tag: 'pt-BR', dir: 'ltr', group: 'west' },
   { code: 'es', label: 'Español', short: 'ES', tag: 'es', dir: 'ltr', group: 'west' },
   { code: 'fr', label: 'Français', short: 'FR', tag: 'fr', dir: 'ltr', group: 'west' },
-  { code: 'it', label: 'Italiano', short: 'IT', tag: 'it', dir: 'ltr', group: 'west' },
+  { code: 'de', label: 'Deutsch', short: 'DE', tag: 'de', dir: 'ltr', group: 'west' },
+  { code: 'it', label: 'Italiano', short: 'IT', tag: 'it', dir: 'ltr', group: 'emea' },
   { code: 'el', label: 'Ελληνικά', short: 'EL', tag: 'el', dir: 'ltr', group: 'emea' },
   { code: 'tr', label: 'Türkçe', short: 'TR', tag: 'tr', dir: 'ltr', group: 'emea' },
   { code: 'ar', label: 'العربية', short: 'AR', tag: 'ar', dir: 'rtl', group: 'emea' },
@@ -17,7 +18,6 @@ export const LANGUAGES = [
   { code: 'ko', label: '한국어', short: 'KO', tag: 'ko', dir: 'ltr', group: 'asia' },
   { code: 'hi', label: 'हिन्दी', short: 'HI', tag: 'hi', dir: 'ltr', group: 'asia' },
   { code: 'bn', label: 'বাংলা', short: 'BN', tag: 'bn', dir: 'ltr', group: 'asia' },
-  { code: 'vi', label: 'Tiếng Việt', short: 'VI', tag: 'vi', dir: 'ltr', group: 'asia' },
 ] as const
 
 

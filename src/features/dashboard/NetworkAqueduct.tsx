@@ -33,7 +33,11 @@ const RX = 288
 const RY = 74
 
 /** A point of the oval wall: angle 0 is the right end, a quarter turn the front, and `lift` raises it. */
-const point = (angle: number, lift: number) => `${(CX + RX * Math.cos(angle)).toFixed(1)} ${(CY + RY * Math.sin(angle) - lift).toFixed(1)}`
+// The wall gets lower towards the two ends, which makes the sides round instead of straight.
+const point = (angle: number, lift: number) => {
+  const rise = lift * (0.3 + 0.7 * Math.sqrt(Math.abs(Math.sin(angle))))
+  return `${(CX + RX * Math.cos(angle)).toFixed(1)} ${(CY + RY * Math.sin(angle) - rise).toFixed(1)}`
+}
 const curve = (from: number, to: number, lift: number) => Array.from({ length: 25 }, (_, i) => point(from + ((to - from) * i) / 24, lift)).join('L')
 /** The band of wall between two heights, over part of the oval. */
 const band = (from: number, to: number, bottom: number, top: number) => `M${curve(from, to, top)}L${curve(to, from, bottom)}Z`
@@ -73,6 +77,7 @@ function Aqueduct() {
       <path d={band(...back, 68, 76)} fill="#e6e1d5" />
       <ellipse cx={CX} cy={CY} rx={RX - 34} ry={RY - 20} fill="url(#aq-pool)" />
       <ellipse className="aq-ripple" cx={CX} cy={CY} rx={RX - 90} ry={RY - 40} fill="none" stroke="#fff" strokeWidth="1.5" opacity=".5" strokeDasharray="30 22" />
+      <text x={CX} y={CY - 4} textAnchor="middle" dominantBaseline="middle" className="display" fontSize="44" fontWeight="700" fill="#fff" style={{ textShadow: '0 2px 6px rgba(0,0,0,.45)' }}>Web3</text>
       {/* The near side. */}
       <path d={band(...front, -58, 26)} fill="url(#aq-stone)" />
       <path d={arches(...front, 15, -52, 32)} fill="#353128" />
@@ -80,6 +85,8 @@ function Aqueduct() {
       <path d={band(...front, -62, -54)} fill="#e6e1d5" />
       <path d={band(...front, -18, -12)} fill="#e6e1d5" />
       <path d={band(...front, 20, 28)} fill="#f4f0e6" />
+      {/* Rounded ends, joining the near and the far wall. */}
+      {[CX - RX, CX + RX].map((x) => <ellipse key={x} cx={x} cy={CY - 3} rx="10" ry="23" fill="url(#aq-stone)" />)}
     </svg>
   )
 }

@@ -20,7 +20,16 @@ export function Home() {
         </button>
       </header>
       <main className="flex flex-1 flex-col justify-center gap-6">
-        <h1 className="display text-center text-4xl font-semibold sm:text-5xl" style={{ color: 'var(--ink)' }}>{BRAND.name}</h1>
+        {/* Gold letters: the gradient paints them and the stacked shadows give them depth. */}
+        <h1
+          className="display mx-auto bg-clip-text text-center text-5xl font-bold text-transparent sm:text-7xl"
+          style={{
+            backgroundImage: 'linear-gradient(180deg, #fff3b0 0%, #f5c542 40%, #b8860b 62%, #ffe58a 100%)',
+            filter: 'drop-shadow(0 1px 0 #9a6f0a) drop-shadow(0 2px 0 #7d5907) drop-shadow(0 3px 0 #5f4305) drop-shadow(0 6px 8px rgba(0,0,0,.45))',
+          }}
+        >
+          {BRAND.name}
+        </h1>
         <NetworkAqueduct />
         <Link to="/dashboard" className="btn-primary mx-auto inline-flex min-h-12 items-center rounded-full px-10 text-base font-semibold">
           {t('Enter')}

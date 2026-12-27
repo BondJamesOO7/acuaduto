@@ -10,7 +10,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 const REQUIRED = ['pt', 'es']
-const OPTIONAL = ['zh', 'fr', 'it', 'el', 'tr', 'vi', 'ko', 'hi', 'ar', 'bn', 'ur', 'sw']
+const OPTIONAL = ['zh', 'fr', 'it', 'el', 'tr', 'de', 'ko', 'hi', 'ar', 'bn', 'ur', 'sw']
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {

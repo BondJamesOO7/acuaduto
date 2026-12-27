@@ -103,10 +103,11 @@ const FLAGS: Record<Lang, ReactNode> = {
       <circle cx="11" cy="12" r="5" fill="#F42A41" />
     </svg>
   ),
-  vi: (
+  de: (
     <svg viewBox="0 0 24 24" className="size-5 shrink-0 rounded-full">
-      <rect width="24" height="24" fill="#DA251D" />
-      <polygon points="12,6 13.5,10.5 18.2,10.5 14.4,13.2 15.8,17.7 12,15 8.2,17.7 9.6,13.2 5.8,10.5 10.5,10.5" fill="#FFFF00" />
+      <rect width="24" height="8" fill="#000" />
+      <rect y="8" width="24" height="8" fill="#DD0000" />
+      <rect y="16" width="24" height="8" fill="#FFCE00" />
     </svg>
   ),
 }
