@@ -100,6 +100,8 @@ export const NETWORK_TEXTS: readonly string[] = [
   T('graphql.mainnet.sui.io: public, rate limited, no availability promise. The older public JSON-RPC was verified to be deprecated and is not used.'),
   T('Koios public API'),
   T('Only a short list of well-known tokens is checked. Other tokens are not seen.'),
+  T('No keyless source with history was found, and the explorers need a key.'),
+  T('All tokens are listed when the Alchemy key for this network is configured; otherwise only a short list of well-known tokens.'),
   T('DefiLlama public API'),
   T('api.llama.fi: public, no key. Its figures are measurements and labels published by DefiLlama from adapters kept by its community; Acuaduto does not verify them. Its terms and rate limits were not checked beyond the fact that it answers without a key.'),
   T('api.koios.rest public tier: no key, 5,000 requests per day, 100 per 10 seconds; its terms permit commercial and automated use within those limits.'),
