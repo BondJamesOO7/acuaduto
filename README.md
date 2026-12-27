@@ -4,7 +4,25 @@ A hub for people who live in Web3: one place to follow wallets, protocols and pr
 that matter and discover opportunities, with an AI assistant that explains what it sees. Base first, built to grow to more
 chains.
 
-> Acuaduto is a working name. It lives in `src/config/brand.ts` and `index.html`.
+
+**Live:** https://acuaduto.vercel.app
+
+## The problem
+
+Anyone can send a token to a wallet, and many of those carry links or promises built to trick newcomers. A beginner sees them next to real assets and cannot tell them apart. Public data is also spread over many explorers, one per network.
+
+## What Acuaduto does
+
+- Reads public data of 18 networks in one place, without connecting a wallet.
+- Sorts tokens automatically into known, not verified and suspicious, and says why.
+- Checks a token contract on demand (Base, Ethereum, Arbitrum, Polygon) with a third party reputation report.
+- Installs on iPhone and Android as a web app, free and without an app store.
+
+It is read only: it never asks for a private key and never signs a transaction. Coverage differs between networks, and a token without a warning is **not** proven safe.
+
+## Roadmap
+
+Possible next steps, without dates: full translation of every language, wallet analysis on mainnets, better history on more networks, DeFi positions, sync between devices, alerts with the app closed and more reputation sources.
 
 **Status.** Acuaduto reads public data from testnets and mainnets. The connected wallet's analysis (Dashboard, Wallets, Projects, Alerts, Discover and Assistant)
 is built for Base Sepolia only; the portfolio and the Networks module also read other networks. Everything is read only: nothing here signs or sends a transaction.
@@ -77,3 +95,7 @@ More in [docs/02-architecture.md](docs/02-architecture.md). Where the code came 
 - Read only on every network: no transactions, no contract deployments, no own token, no payments.
 - No paid service or third party key without approval.
 - Secrets live in the host's environment, never in the repository.
+
+## License
+
+[MIT](LICENSE)

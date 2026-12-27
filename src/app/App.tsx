@@ -9,6 +9,7 @@ import { AppLogo } from '@/ui/AppLogo'
 import { LanguageSwitcher } from '@/ui/LanguageSwitcher'
 import { Card } from '@/ui/Card'
 import { Home } from '@/features/home'
+import { Privacy } from '@/features/privacy'
 import { Roadmap } from '@/features/roadmap'
 import { NativeAccount, NoAnalysis } from '@/features/network/NativeAccount'
 import { useSelection } from '@/features/network/selection'
@@ -76,12 +77,13 @@ export default function App() {
   }, [planet, theme])
 
   useEffect(() => {
-    document.title = path === '/' ? BRAND.name : path === '/roadmap' ? `Roadmap · ${BRAND.name}` : route ? `${t(route.label)} · ${BRAND.name}` : `${t('Page not found')} · ${BRAND.name}`
+    document.title = path === '/' ? BRAND.name : path === '/roadmap' ? `Roadmap · ${BRAND.name}` : path === '/privacy' ? `Privacy · ${BRAND.name}` : route ? `${t(route.label)} · ${BRAND.name}` : `${t('Page not found')} · ${BRAND.name}`
   }, [path, route, t])
 
   // The front page stands on its own, without the app's header and modules.
   if (path === '/') return <Home />
   if (path === '/roadmap') return <Roadmap />
+  if (path === '/privacy') return <Privacy />
 
   return (
     <div className="mx-auto min-h-dvh max-w-6xl px-4 pb-16 pt-6">

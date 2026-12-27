@@ -4,6 +4,7 @@ import { BRAND } from '@/config/brand'
 import { NetworkAqueduct } from '@/features/dashboard/NetworkAqueduct'
 import { InstallButton } from './InstallButton'
 import { ROADMAP } from '@/features/roadmap/texts'
+import { privacyTitle } from '@/features/privacy'
 import { useI18n } from '@/lib/i18n'
 import { useTheme } from '@/lib/theme'
 import { LanguageSwitcher } from '@/ui/LanguageSwitcher'
@@ -40,6 +41,9 @@ export function Home() {
         <InstallButton />
         <Link to="/roadmap" className="mx-auto min-h-11 text-sm font-semibold underline underline-offset-4" style={{ color: 'var(--accent)' }}>
           {ROADMAP[lang].title}
+        </Link>
+        <Link to="/privacy" className="mx-auto text-xs underline underline-offset-4" style={{ color: 'var(--muted)' }}>
+          {privacyTitle(lang)}
         </Link>
       </main>
     </div>
