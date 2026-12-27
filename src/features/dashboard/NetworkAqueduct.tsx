@@ -58,7 +58,8 @@ function Aqueduct() {
   const front = [0, Math.PI] as const
   const back = [Math.PI, 2 * Math.PI] as const
   return (
-    <svg viewBox="0 -60 600 298" className="mx-auto block w-full max-w-3xl" aria-hidden="true">
+    <div className="relative mx-auto w-full max-w-3xl" aria-hidden="true">
+    <svg viewBox="0 -60 600 298" className="block w-full">
       <defs>
         <linearGradient id="aq-stone" x1="0" y1="0" x2="1" y2="0">
           <stop offset="0" stopColor="#8f887a" />
@@ -77,7 +78,6 @@ function Aqueduct() {
       <path d={band(...back, 68, 76)} fill="#e6e1d5" />
       <ellipse cx={CX} cy={CY} rx={RX - 34} ry={RY - 20} fill="url(#aq-pool)" />
       <ellipse className="aq-ripple" cx={CX} cy={CY} rx={RX - 90} ry={RY - 40} fill="none" stroke="#fff" strokeWidth="1.5" opacity=".5" strokeDasharray="30 22" />
-      <text x={CX} y={CY - 4} textAnchor="middle" dominantBaseline="middle" className="display" fontSize="44" fontWeight="700" fill="#fff" style={{ textShadow: '0 2px 6px rgba(0,0,0,.45)' }}>Web3</text>
       {/* The near side. */}
       <path d={band(...front, -58, 26)} fill="url(#aq-stone)" />
       <path d={arches(...front, 15, -52, 32)} fill="#353128" />
@@ -88,6 +88,14 @@ function Aqueduct() {
       {/* Rounded ends, joining the near and the far wall. */}
       {[CX - RX, CX + RX].map((x) => <ellipse key={x} cx={x} cy={CY - 3} rx="10" ry="23" fill="url(#aq-stone)" />)}
     </svg>
+      {/* Drawn over the water in HTML, because a lean in depth does not work on SVG text. */}
+      <span
+        className="display absolute left-1/2 top-[51%] text-4xl font-bold sm:text-6xl"
+        style={{ color: '#fff', textShadow: '0 3px 8px rgba(0,0,0,.5)', transform: 'translate(-50%, -50%) perspective(240px) rotateX(30deg)' }}
+      >
+        Web3
+      </span>
+    </div>
   )
 }
 

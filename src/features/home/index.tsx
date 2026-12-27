@@ -24,6 +24,8 @@ export function Home() {
         <h1
           className="display mx-auto bg-clip-text text-center text-5xl font-bold text-transparent sm:text-7xl"
           style={{
+            // Leaning back, as if the top of the word were farther away.
+            transform: 'perspective(320px) rotateX(22deg)',
             backgroundImage: 'linear-gradient(180deg, #fff3b0 0%, #f5c542 40%, #b8860b 62%, #ffe58a 100%)',
             filter: 'drop-shadow(0 1px 0 #9a6f0a) drop-shadow(0 2px 0 #7d5907) drop-shadow(0 3px 0 #5f4305) drop-shadow(0 6px 8px rgba(0,0,0,.45))',
           }}
