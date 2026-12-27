@@ -2,7 +2,7 @@ import { useAccount } from 'wagmi'
 import { activeChainById } from '@/chains/registry'
 import { SUPPORTED_CHAIN } from '@/shared/wallet'
 
-/** Where the connected wallet stands against the one network Meridian reads. */
+/** Where the connected wallet stands against the one network Acuaduto reads. */
 export type NetworkState = 'none' | 'unknown' | 'supported' | 'unsupported'
 
 export function networkStateOf(isConnected: boolean, chainId: number | undefined): NetworkState {

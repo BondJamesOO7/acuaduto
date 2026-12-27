@@ -112,7 +112,7 @@ export interface ContractView {
   id: EntityId
   address: string
   roles: Array<'call-target' | 'token'>
-  /** Always "unknown": Meridian does not identify contracts or protocols. */
+  /** Always "unknown": Acuaduto does not identify contracts or protocols. */
   identity: 'unknown'
   interactions: number
   failedInteractions: number

@@ -31,13 +31,19 @@ export function Planet({
   const { x, y, r } = at
 
   const badgeRadius = r * 0.88
-  const logoSize = network.id === 'thorchain' ? r * 1.42 : r * 1.72
+  const base = network.id === 'base' || network.id === 'base-sepolia'
+  // Base is a solid square, so it is drawn smaller. The TON shape sits high in its box.
+  const logoSize = network.id === 'thorchain' ? r * 1.42 : base ? r * 0.95 : r * 1.72
+  const nudge = network.id === 'ton' ? r * 0.12 : 0
   const haloRadius = r + (test ? 4 : 3)
 
+  // Bright logos need a dark disc to stay sharp; dark ones and Base need a light disc. Both in either theme.
   const badgeFill =
-    network.id === 'arc' || network.id === 'arc-testnet'
+    base || network.id === 'arc' || network.id === 'arc-testnet'
       ? 'var(--badge-light)'
-      : 'var(--planet-badge)'
+      : network.id === 'near' || network.id === 'robinhood-chain' || network.id === 'hyperevm'
+        ? '#0b1118'
+        : 'var(--planet-badge)'
 
   const body = (
     <>
@@ -71,7 +77,7 @@ export function Planet({
         data-part="logo"
         href={network.logo}
         x={x - logoSize / 2}
-        y={y - logoSize / 2}
+        y={y - logoSize / 2 + nudge}
         width={logoSize}
         height={logoSize}
         preserveAspectRatio="xMidYMid meet"

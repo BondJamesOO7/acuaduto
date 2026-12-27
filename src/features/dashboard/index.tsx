@@ -102,7 +102,7 @@ export function Dashboard() {
       )}
 
       <Card title={t('Not available yet')}>
-        <p className="text-sm" style={{ color: 'var(--muted)' }}>{t('Following several wallets and projects is not available yet. Meridian analyses the wallet you connect.')}</p>
+        <p className="text-sm" style={{ color: 'var(--muted)' }}>{t('Following several wallets and projects is not available yet. Acuaduto analyses the wallet you connect.')}</p>
       </Card>
     </section>
   )

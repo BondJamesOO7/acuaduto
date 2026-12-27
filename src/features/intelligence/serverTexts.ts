@@ -7,7 +7,7 @@ import { T } from '@/lib/i18n'
  * example) is shown in English.
  */
 export const SERVER_TEXTS: readonly string[] = [
-  T('Meridian does not read or verify contracts: a method name is only what the indexer decoded.'),
+  T('Acuaduto does not read or verify contracts: a method name is only what the indexer decoded.'),
   T('An approval grants a permission. It does not move assets by itself.'),
   T('Unusual relative to the loaded history only. It does not indicate fraud, an attack or malicious behaviour.'),
   T('Reported as failed: its intended effect is not expected to have taken place.'),

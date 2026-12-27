@@ -61,4 +61,4 @@ export const LIMITS = {
 
 export const ANOMALY_DISCLAIMER = 'Unusual relative to the loaded history only. It does not indicate fraud, an attack or malicious behaviour.'
 export const APPROVAL_NOTE = 'An approval grants a permission. It does not move assets by itself.'
-export const CONTRACT_NOTE = 'Meridian does not read or verify contracts: a method name is only what the indexer decoded.'
+export const CONTRACT_NOTE = 'Acuaduto does not read or verify contracts: a method name is only what the indexer decoded.'

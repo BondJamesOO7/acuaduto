@@ -60,7 +60,7 @@ function classifyTransaction(view: ContextView, book: EvidenceBook, tx: Canonica
         criterion('recipient-is-contract', 'supporting', tx.toKind === 'contract', 'The indexer marked the recipient as a contract.'),
         criterion('transaction-succeeded', 'supporting', tx.status === 'success', 'The indexer reports the transaction as successful.'),
         ...(interp.type === 'approval' ? [criterion('arguments-decoded', 'supporting', tx.approval !== null, 'The approve arguments were decoded.')] : []),
-        criterion('contract-semantics-verified', 'unverifiable', false, 'Meridian does not read the contract; the name is not proof of behaviour.'),
+        criterion('contract-semantics-verified', 'unverifiable', false, 'Acuaduto does not read the contract; the name is not proof of behaviour.'),
       ]
     : null
 

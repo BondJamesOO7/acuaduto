@@ -1,5 +1,5 @@
 /**
- * What an asset is, from its CONTRACT and never from its name: a token can call itself anything. Only contracts Meridian knows are
+ * What an asset is, from its CONTRACT and never from its name: a token can call itself anything. Only contracts Acuaduto knows are
  * classed. A stablecoin class says what the token aims to track, not that it is safe: it can lose its peg or its issuer can fail.
  * Governance tokens cannot be told apart from any other token without a curated list, so they are not classed at all.
  */

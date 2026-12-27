@@ -21,7 +21,7 @@ interface Busy {
 }
 
 /**
- * The one hook behind the Dashboard and the Wallets page. It reads the connected wallet, asks the Meridian API for the
+ * The one hook behind the Dashboard and the Wallets page. It reads the connected wallet, asks the Acuaduto API for the
  * overview of that address on Base Sepolia, and keeps the extra pages ("load more") on top of it. Both screens share the same
  * query, so opening the second one does not call the API again.
  *

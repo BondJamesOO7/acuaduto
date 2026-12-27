@@ -101,7 +101,7 @@ export const NETWORK_TEXTS: readonly string[] = [
   T('Koios public API'),
   T('Only a short list of well-known tokens is checked. Other tokens are not seen.'),
   T('DefiLlama public API'),
-  T('api.llama.fi: public, no key. Its figures are measurements and labels published by DefiLlama from adapters kept by its community; Meridian does not verify them. Its terms and rate limits were not checked beyond the fact that it answers without a key.'),
+  T('api.llama.fi: public, no key. Its figures are measurements and labels published by DefiLlama from adapters kept by its community; Acuaduto does not verify them. Its terms and rate limits were not checked beyond the fact that it answers without a key.'),
   T('api.koios.rest public tier: no key, 5,000 requests per day, 100 per 10 seconds; its terms permit commercial and automated use within those limits.'),
   T('Transactions of the address, newest first, from a public indexer. Token transfers are not listed here.'),
   T('Transactions of the address, newest first, from a public indexer.'),

@@ -34,7 +34,7 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
   )
 }
 
-/** One row of activity. What the indexer reported is shown as fact; what Meridian read into it says so in the details. */
+/** One row of activity. What the indexer reported is shown as fact; what Acuaduto read into it says so in the details. */
 export function ActivityRow({ item, sameTransaction, insights }: { item: ActivityItem; sameTransaction: number; insights?: ActivityInsights }) {
   const f = useFormatters()
   const t = f.t
@@ -111,7 +111,7 @@ export function ActivityRow({ item, sameTransaction, insights }: { item: Activit
           {item.statusDetail && <Detail label={t('Reason reported by the indexer')}>{item.statusDetail}</Detail>}
         </dl>
         <p className="pb-1 text-[11px] leading-relaxed" style={{ color: 'var(--subtle)' }}>
-          {interpretation.inferred ? t('Meridian read this as "{type}" only from the method name "{method}". The contract was not checked.', { type: title, method: interpretation.method ?? '' }) : t('Read from the data reported by the indexer.')}
+          {interpretation.inferred ? t('Acuaduto read this as "{type}" only from the method name "{method}". The contract was not checked.', { type: title, method: interpretation.method ?? '' }) : t('Read from the data reported by the indexer.')}
           {item.statusBasis === 'event' && ` ${t('Completed is deduced from the transfer event: events are only recorded for transactions that succeeded.')}`}
         </p>
       </details>
@@ -174,7 +174,7 @@ export interface ActivityCardProps {
   limit?: number
   /** Start with search and filters already set (used by tests and by links from other modules). */
   initialFilters?: ActivityFilters
-  /** Meridian's reading of each row (interpretation, confidence, possible sessions). Optional: the list works without it. */
+  /** Acuaduto's reading of each row (interpretation, confidence, possible sessions). Optional: the list works without it. */
   insights?: ActivityInsights
 }
 

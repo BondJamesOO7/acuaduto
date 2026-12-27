@@ -1,6 +1,6 @@
 # Project memory
 
-Meridian: Web3 intelligence, productivity and discovery hub (working name). Reads testnets and mainnets. All modules in the navigation have screens; the wallet analysis is built for Base Sepolia only.
+Acuaduto: Web3 intelligence, productivity and discovery hub (working name). Reads testnets and mainnets. All modules in the navigation have screens; the wallet analysis is built for Base Sepolia only.
 
 ## Hard rules
 - Read only. No transactions, contracts, tokens or payments. No private key on the server.
@@ -17,7 +17,7 @@ Details of the wallet data layer: `docs/03-wallet-intelligence-v1.md`. Intellige
 ## Habits
 - Texts are written in English inside `t('...')` or `T('...')` and translated for pt and es (`bun run check:i18n`).
 - `bun run check` (lint, typecheck and tests), `bun run check:api`, `bun run check:i18n` and `bun run build` before every commit. `bun run lint` never writes files; `bun run lint:fix` does.
-- No blockchain or provider call in a React component: component, hook, `src/services`, Meridian API, `server/engine`, provider adapter.
+- No blockchain or provider call in a React component: component, hook, `src/services`, Acuaduto API, `server/engine`, provider adapter.
 - Raw amounts are digit strings and `bigint`, never floats. No prices for testnet assets.
 - Only `src/config/env.ts` reads `import.meta.env`. Server code reads `process.env`.
 - Serverless code never imports from the `@/` alias (`check:api` enforces it).

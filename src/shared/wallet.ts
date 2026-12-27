@@ -1,5 +1,5 @@
 /**
- * The contract between the Meridian API and the app: the shapes of every wallet response. The server builds them from
+ * The contract between the Acuaduto API and the app: the shapes of every wallet response. The server builds them from
  * provider data after validating it, and the frontend only reads them. Nothing here depends on a provider.
  *
  * Money rules: amounts are raw integer strings plus decimals. There is no price, no fiat value and no total, because

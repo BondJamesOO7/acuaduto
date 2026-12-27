@@ -11,7 +11,7 @@ export type StatsSection = 'network' | 'apps'
 /** current: read now (or within the cache time). stale: the last good reading, kept after a failure. partial: covers only part of its period. */
 export type Freshness = 'current' | 'stale' | 'partial' | 'unavailable' | 'rate-limited'
 
-/** observed: a number the source reports. derived: computed by Meridian from observed numbers (the formula is in the definition). estimated: not used unless a source says so. */
+/** observed: a number the source reports. derived: computed by Acuaduto from observed numbers (the formula is in the definition). estimated: not used unless a source says so. */
 export type Basis = 'observed' | 'derived' | 'estimated'
 
 export type MetricId =

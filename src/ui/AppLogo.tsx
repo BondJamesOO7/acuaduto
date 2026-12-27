@@ -1,4 +1,4 @@
-/** The product mark: a ring crossed by a line (a meridian). Drawn here, so it carries no outside artwork. */
+/** The product mark: a ring crossed by a line . Drawn here, so it carries no outside artwork. */
 export function AppLogo({ size = 28 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" fill="none" aria-hidden="true">

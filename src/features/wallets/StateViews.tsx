@@ -9,7 +9,7 @@ import { ERROR_TEXT_KEYS } from './format'
 export function DisconnectedState({ children }: { children?: ReactNode }) {
   const t = useT()
   return (
-    <Card title={t('Connect a wallet')} description={t('Meridian reads the public data of your wallet on Base Sepolia. It only reads: it never asks you to sign or send anything.')}>
+    <Card title={t('Connect a wallet')} description={t('Acuaduto reads the public data of your wallet on Base Sepolia. It only reads: it never asks you to sign or send anything.')}>
       <div className="flex items-center gap-3">
         <Plug className="size-5" style={{ color: 'var(--accent)' }} aria-hidden="true" />
         {children}
@@ -21,7 +21,7 @@ export function DisconnectedState({ children }: { children?: ReactNode }) {
 export function UnsupportedNetworkState({ chainId, onSwitch, switching, failed }: { chainId?: number; onSwitch: () => void; switching: boolean; failed: boolean }) {
   const t = useT()
   return (
-    <Card title={t('Unsupported network')} description={t('Meridian reads {network} only. Your wallet is on another network{id}.', { network: SUPPORTED_CHAIN.name, id: chainId === undefined ? '' : ` (${chainId})` })}>
+    <Card title={t('Unsupported network')} description={t('Acuaduto reads {network} only. Your wallet is on another network{id}.', { network: SUPPORTED_CHAIN.name, id: chainId === undefined ? '' : ` (${chainId})` })}>
       <div role="alert" className="flex items-start gap-3 text-sm" style={{ color: 'var(--ink-2)' }}>
         <ShieldAlert className="mt-0.5 size-5 shrink-0" style={{ color: 'var(--danger)' }} aria-hidden="true" />
         <div className="space-y-3">
@@ -69,7 +69,7 @@ export function TestnetNote() {
   const t = useT()
   return (
     <p className="text-xs leading-relaxed" style={{ color: 'var(--subtle)' }}>
-      {t('{network} is a test network. Its tokens have no market value, so Meridian shows no prices or totals.', { network: SUPPORTED_CHAIN.name })}
+      {t('{network} is a test network. Its tokens have no market value, so Acuaduto shows no prices or totals.', { network: SUPPORTED_CHAIN.name })}
     </p>
   )
 }

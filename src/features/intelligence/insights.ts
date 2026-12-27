@@ -1,6 +1,6 @@
 import type { ApiMeta, FindingView, OverviewData, RecordReading } from '@/shared/intelligence/product/types'
 
-/** What an activity row needs to show what Meridian read into it, without knowing where it came from. */
+/** What an activity row needs to show what Acuaduto read into it, without knowing where it came from. */
 export interface ActivityInsights {
   caip2: string
   readings: Record<string, RecordReading>

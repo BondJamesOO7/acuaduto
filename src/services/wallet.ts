@@ -2,7 +2,7 @@ import { api } from './api'
 import type { ActivityData, Address, Section, TokensData, WalletOverview } from '@/shared/wallet'
 
 /**
- * The frontend side of the Data Engine: typed calls to the Meridian API. A screen never talks to a provider or to the chain;
+ * The frontend side of the Data Engine: typed calls to the Acuaduto API. A screen never talks to a provider or to the chain;
  * it calls these functions through a hook. The chain is always Base Sepolia, which the server enforces too.
  */
 const CHAIN = 'base-sepolia'

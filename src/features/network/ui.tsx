@@ -13,14 +13,25 @@ export const ENV_TEXT = { mainnet: T('Mainnet'), testnet: T('Testnet') } as cons
 const CAP_TEXT: Record<CapabilityKey, string> = { balance: T('Balance'), tokens: T('Tokens'), activity: T('Activity'), analysis: T('Analysis') }
 const CAP_STATE_TEXT = { available: T('available'), limited: T('limited'), unavailable: T('not available') } as const
 
+/** The backdrop that keeps each logo sharp in both themes: dark behind bright marks, white behind the others. */
+const CHIP_BACKGROUND: Record<string, string> = { hyperevm: '#062a25', near: '#0b1118', 'robinhood-chain': '#111500' }
+/** Optical corrections: a solid square looks bigger than it is, and the TON shape sits high. */
+const LOGO_CLASS: Record<string, string> = { base: 'size-4 rounded-[3px]', 'base-sepolia': 'size-4 rounded-[3px]', ton: 'size-5 translate-y-px' }
+
+export function NetworkChip({ net }: { net: NetworkDef }) {
+  return (
+    <span className="flex size-8 shrink-0 items-center justify-center rounded-full" style={{ background: CHIP_BACKGROUND[net.key] ?? '#ffffff', boxShadow: `0 0 0 1.5px ${net.color}` }}>
+      <img src={NETWORK_LOGOS[net.key]} alt="" width={20} height={20} className={LOGO_CLASS[net.key] ?? 'size-5'} />
+    </span>
+  )
+}
+
 /** The network's own logo and name, with a discreet accent in its own colour. The accent is a small mark, never a background. */
 export function NetworkMark({ net, showEnv = true }: { net: NetworkDef; showEnv?: boolean }) {
   const { t } = useI18n()
   return (
     <span className="inline-flex min-w-0 items-center gap-2">
-      <span className="flex size-8 shrink-0 items-center justify-center rounded-full" style={{ background: 'var(--surface-strong)', boxShadow: `inset 0 0 0 2px ${net.color}` }}>
-        <img src={NETWORK_LOGOS[net.key]} alt="" width={20} height={20} className="size-5" />
-      </span>
+      <NetworkChip net={net} />
       <span className="min-w-0 truncate text-sm font-semibold" style={{ color: 'var(--ink)' }}>
         {net.name}
         {showEnv && net.environment === 'testnet' && <span className="ml-1.5 text-xs font-normal" style={{ color: 'var(--subtle)' }}>{t(ENV_TEXT.testnet)}</span>}
@@ -106,7 +117,7 @@ function LookupForm({ onDone }: { onDone: () => void }) {
         <input value={text} onChange={(e) => (setText(e.target.value), setProblem(null))} placeholder={t('Paste a public address')} autoComplete="off" spellCheck={false} aria-invalid={problem !== null} className={`${FIELD} mono`} style={{ color: 'var(--ink)' }} />
       </label>
       {problem && <p role="alert" className="text-sm" style={{ color: 'var(--danger)' }}>{problem}</p>}
-      <p className="text-xs" style={{ color: 'var(--subtle)' }}>{t('Read only. Nothing is connected, signed or sent, and Meridian never asks for a seed phrase or a private key.')}</p>
+      <p className="text-xs" style={{ color: 'var(--subtle)' }}>{t('Read only. Nothing is connected, signed or sent, and Acuaduto never asks for a seed phrase or a private key.')}</p>
       <Capabilities net={net} />
       <button type="submit" className="btn-primary inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold">
         <Search className="size-4" aria-hidden="true" /> {t('Look up')}

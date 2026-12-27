@@ -298,7 +298,7 @@ export function cardanoStats(ctx: Ctx): Task {
 
 // ---------------------------------------------------------------------------------------------------------------- Applications (DeFiLlama)
 
-/** Chain totals and the busiest exchanges as DeFiLlama reports them. Names are theirs, not Meridian's. HyperEVM is left out: their "Hyperliquid L1" does not separate HyperEVM from HyperCore. */
+/** Chain totals and the busiest exchanges as DeFiLlama reports them. Names are theirs, not Acuaduto's. HyperEVM is left out: their "Hyperliquid L1" does not separate HyperEVM from HyperCore. */
 export function llamaApps(net: NetworkDef, ctx: Ctx): Task | null {
   const chain = LLAMA_CHAIN[net.key]
   if (!chain) return null

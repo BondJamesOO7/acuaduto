@@ -5,7 +5,7 @@ import { looksLikeNear, parseNearAccount } from './near.js'
 import { parseTronAddress } from './tron.js'
 
 /**
- * The networks Meridian can READ, in one list, by family. A family is a way of identifying accounts and activity: EVM has chain ids,
+ * The networks Acuaduto can READ, in one list, by family. A family is a way of identifying accounts and activity: EVM has chain ids,
  * 0x addresses, transaction hashes and logs; Solana has base58 accounts and signatures; Sui has 32-byte addresses and digests;
  * Cardano has bech32 addresses, UTxOs and transaction hashes. They are never forced into one model and an address is never converted
  * from one family to another. Every account and every record is scoped by its network, so the same EVM address on two networks is
@@ -49,7 +49,7 @@ export const SOURCES: Record<string, NetworkSource> = {
   },
   'solana-rpc': { id: 'solana-rpc', label: 'Solana public RPC', terms: 'api.mainnet-beta.solana.com: free, rate limited per IP and per method (the response reports them); meant for light use, no availability promise.' },
   'sui-graphql': { id: 'sui-graphql', label: 'Sui GraphQL (public)', terms: 'graphql.mainnet.sui.io: public, rate limited, no availability promise. The older public JSON-RPC was verified to be deprecated and is not used.' },
-  defillama: { id: 'defillama', label: 'DefiLlama public API', terms: 'api.llama.fi: public, no key. Its figures are measurements and labels published by DefiLlama from adapters kept by its community; Meridian does not verify them. Its terms and rate limits were not checked beyond the fact that it answers without a key.' },
+  defillama: { id: 'defillama', label: 'DefiLlama public API', terms: 'api.llama.fi: public, no key. Its figures are measurements and labels published by DefiLlama from adapters kept by its community; Acuaduto does not verify them. Its terms and rate limits were not checked beyond the fact that it answers without a key.' },
   tonapi: { id: 'tonapi', label: 'TonAPI (public)', terms: 'tonapi.io: keyless access answers (checked 2026-12-23) with a low request rate, so calls are spaced about one per second; a key lifts the limit. Verified jetton flags and prices are the service\'s own.' },
   trongrid: { id: 'trongrid', label: 'TronGrid (public)', terms: 'api.trongrid.io: keyless access answers (checked 2026-12-23) at a low rate, so calls are spaced; an API key from the TRON developer portal lifts the limit. Amounts are the network\'s own.' },
   'near-rpc': { id: 'near-rpc', label: 'NEAR public RPC', terms: 'rpc.mainnet.fastnear.com first and rpc.mainnet.near.org as the fallback: public, rate limited (the second throttles bursts with HTTP 429), no availability promise. Used for balances and for what token contracts publish about themselves.' },

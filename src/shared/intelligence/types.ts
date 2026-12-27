@@ -226,7 +226,7 @@ export interface ContractEntity {
   id: EntityId
   address: Party
   roles: Array<'call-target' | 'token'>
-  /** Always "unverified": Meridian does not read or verify contracts. */
+  /** Always "unverified": Acuaduto does not read or verify contracts. */
   identity: 'unverified'
 }
 

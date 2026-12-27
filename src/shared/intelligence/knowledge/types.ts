@@ -42,7 +42,7 @@ export interface ContractKnowledge {
   id: EntityId
   address: string
   roles: Array<'call-target' | 'token'>
-  /** Always "unverified": Meridian does not read or verify contracts. */
+  /** Always "unverified": Acuaduto does not read or verify contracts. */
   identity: 'unverified'
   /** Always null: nothing in the records names a protocol, so none is claimed. */
   protocol: null

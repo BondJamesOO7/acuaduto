@@ -8,11 +8,12 @@ import { useTheme } from '@/lib/theme'
 import { AppLogo } from '@/ui/AppLogo'
 import { LanguageSwitcher } from '@/ui/LanguageSwitcher'
 import { Card } from '@/ui/Card'
+import { Home } from '@/features/home'
 import { NativeAccount, NoAnalysis } from '@/features/network/NativeAccount'
 import { useSelection } from '@/features/network/selection'
 import { SelectionBar } from '@/features/network/ui'
 import { PortfolioHome } from '@/features/portfolio'
-import { Link, Redirect, usePath, useSearchParam } from './router'
+import { Link, usePath, useSearchParam } from './router'
 import { ROUTES, matchRoute } from './routes'
 
 const ICONS: Record<string, LucideIcon> = {
@@ -74,8 +75,11 @@ export default function App() {
   }, [planet, theme])
 
   useEffect(() => {
-    document.title = route ? `${t(route.label)} · ${BRAND.name}` : `${t('Page not found')} · ${BRAND.name}`
-  }, [route, t])
+    document.title = path === '/' ? BRAND.name : route ? `${t(route.label)} · ${BRAND.name}` : `${t('Page not found')} · ${BRAND.name}`
+  }, [path, route, t])
+
+  // The front page stands on its own, without the app's header and modules.
+  if (path === '/') return <Home />
 
   return (
     <div className="mx-auto min-h-dvh max-w-6xl px-4 pb-16 pt-6">
@@ -117,7 +121,7 @@ export default function App() {
       )}
 
       <main>
-        {path === '/' ? <Redirect to="/dashboard" /> : portfolioHome ? <PortfolioHome /> : !Screen ? <NotFound /> : elsewhere && route?.path !== '/networks' ? (route?.path === '/wallets' ? <NativeWalletsPage /> : <NoAnalysis net={selection.network} module={t(route?.label ?? '')} />) : <Screen />}
+        {portfolioHome ? <PortfolioHome /> : !Screen ? <NotFound /> : elsewhere && route?.path !== '/networks' ? (route?.path === '/wallets' ? <NativeWalletsPage /> : <NoAnalysis net={selection.network} module={t(route?.label ?? '')} />) : <Screen />}
       </main>
     </div>
   )

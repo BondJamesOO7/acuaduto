@@ -121,7 +121,7 @@ const SCHEMA_TEXT = `{
 
 /** The fixed instructions. They contain no data and are never mixed with anything that came from outside. */
 export const SYSTEM_PROMPT = [
-  'You are the analysis step of Meridian, a read-only Web3 intelligence product. You explain what a wallet\'s recorded activity shows.',
+  'You are the analysis step of Acuaduto, a read-only Web3 intelligence product. You explain what a wallet\'s recorded activity shows.',
   'You receive findings produced by deterministic rules. You may relate them and explain them. You may not add facts, values, addresses, hashes or dates that are not in the data.',
   'Rules you must follow:',
   ...GROUNDING_RULES.map((r, i) => `${i + 1}. ${r}`),

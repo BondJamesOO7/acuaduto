@@ -7,7 +7,7 @@ import { EpistemicBadge, LevelBadge } from './ui'
 const LINK = 'inline-flex min-h-9 items-center text-xs font-semibold underline-offset-2 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--accent)]'
 
 /**
- * Under a row of activity: what kind of statement Meridian's reading is (a fact, or an interpretation with its level), a way to
+ * Under a row of activity: what kind of statement Acuaduto's reading is (a fact, or an interpretation with its level), a way to
  * see why, and the possible sessions the record belongs to. The row itself, its numbers and its explorer link are not touched.
  */
 export function InsightLine({ item, insights }: { item: ActivityItem; insights: ActivityInsights }) {

@@ -24,7 +24,7 @@ export interface WalletViewProps {
   tokens: { items: TokenHolding[]; hasMore: boolean; loading: boolean; loadMore: () => void }
   activity: { items: ActivityItem[]; hasMore: boolean; loading: boolean; loadMore: () => void }
   moreError: string | null
-  /** Meridian's analysis of the activity, drawn between the tokens and the history. Optional: the page works without it. */
+  /** Acuaduto's analysis of the activity, drawn between the tokens and the history. Optional: the page works without it. */
   insights?: ReactNode
   /** What the activity rows show about each record. */
   activityInsights?: ActivityInsights

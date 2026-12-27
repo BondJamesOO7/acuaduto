@@ -13,7 +13,7 @@ import { WalletView } from './WalletView'
 import { useWalletOverview } from './useWalletOverview'
 
 /**
- * The Wallets page: the connected wallet's real data on Base Sepolia, in whatever state it is, and Meridian's reading of the
+ * The Wallets page: the connected wallet's real data on Base Sepolia, in whatever state it is, and Acuaduto's reading of the
  * activity. The two load independently: the analysis can be slow or fail without touching the balance, tokens or history.
  */
 export function Wallets() {

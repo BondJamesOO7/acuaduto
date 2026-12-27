@@ -93,7 +93,7 @@ export function ProjectsView({ data, meta, refreshing, onRefresh }: ViewProps) {
   const findings = new Map(data.findings.map((x) => [x.id, x]))
   return (
     <>
-      <Notice>{t('Meridian does not identify projects or protocols. Contracts are shown by address, as unknown, with only what this wallet\'s own activity shows about them. Nothing is linked by name or by closeness in time.')}</Notice>
+      <Notice>{t('Acuaduto does not identify projects or protocols. Contracts are shown by address, as unknown, with only what this wallet\'s own activity shows about them. Nothing is linked by name or by closeness in time.')}</Notice>
       <Card title={t('Contracts in this wallet\'s activity')}>
         <div className="space-y-4">
           {data.contracts.length === 0 ? (

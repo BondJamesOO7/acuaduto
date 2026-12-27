@@ -75,7 +75,7 @@ function Section({ net, section, title, empty }: { net: NetworkDef; section: 'ne
   const { t } = useI18n()
   const offered = NETWORK_METRICS[net.key]?.[section] ?? []
   const query = useNetworkStats(net, section, offered.length > 0)
-  const description = section === 'network' ? t('Whole network. These figures do not depend on any address or wallet.') : t('Applications as DefiLlama reports them. Names and totals are theirs, not verified by Meridian.')
+  const description = section === 'network' ? t('Whole network. These figures do not depend on any address or wallet.') : t('Applications as DefiLlama reports them. Names and totals are theirs, not verified by Acuaduto.')
   return (
     <Card title={title} description={description}>
       <p className="mb-3 inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: 'var(--surface-strong)', color: 'var(--accent)' }}>{t(SCOPE_NETWORK)}</p>

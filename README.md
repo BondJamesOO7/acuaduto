@@ -1,16 +1,16 @@
-# Meridian
+# Acuaduto
 
 A hub for people who live in Web3: one place to follow wallets, protocols and projects, organize what you do, get alerts
 that matter and discover opportunities, with an AI assistant that explains what it sees. Base first, built to grow to more
 chains.
 
-> Meridian is a working name. It lives in `src/config/brand.ts` and `index.html`.
+> Acuaduto is a working name. It lives in `src/config/brand.ts` and `index.html`.
 
-**Status.** Meridian reads public data from testnets and mainnets. The connected wallet's analysis (Dashboard, Wallets, Projects, Alerts, Discover and Assistant)
+**Status.** Acuaduto reads public data from testnets and mainnets. The connected wallet's analysis (Dashboard, Wallets, Projects, Alerts, Discover and Assistant)
 is built for Base Sepolia only; the portfolio and the Networks module also read other networks. Everything is read only: nothing here signs or sends a transaction.
 Prices are estimates for mainnet assets; testnet funds have no market value and are never counted.
 
-Meridian reads 18 networks (Ethereum, Arbitrum, Polygon, Base, BNB Chain, Avalanche, Solana, Sui, Cardano, HyperEVM, Arc, Robinhood Chain, NEAR, TON, TRON and three test networks); what each one gives, with its source and limits, is in `docs/CHAIN_INTEGRATION_STATUS.md`.
+Acuaduto reads 18 networks (Ethereum, Arbitrum, Polygon, Base, BNB Chain, Avalanche, Solana, Sui, Cardano, HyperEVM, Arc, Robinhood Chain, NEAR, TON, TRON and three test networks); what each one gives, with its source and limits, is in `docs/CHAIN_INTEGRATION_STATUS.md`.
 
 Wallets opens on the portfolio of the public addresses you follow (connect a wallet or look up an address: both work, no extension needed), with one page per address. The Networks module shows what is happening on a whole blockchain (activity and applications, with source, period and freshness on every figure), apart from the wallet views that describe one address.
 

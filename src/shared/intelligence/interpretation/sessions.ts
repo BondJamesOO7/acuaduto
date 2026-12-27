@@ -124,7 +124,7 @@ function approvalThenOperation(view: ContextView, book: EvidenceBook): SessionFi
       criterion('operation-within-window', 'required', withinWindow, `The call follows the approval within ${MINUTES(LIMITS.approvalWindowMs)} minutes (a bound, not proof).`),
       criterion('approved-token-moved-in-operation', 'supporting', tokenMoved, 'A transfer event of the approved token leaves the wallet in the operation.'),
       criterion('operation-succeeded', 'supporting', b.status === 'success', 'The operation succeeded.'),
-      criterion('contract-semantics-verified', 'unverifiable', false, 'Meridian does not read the contract.'),
+      criterion('contract-semantics-verified', 'unverifiable', false, 'Acuaduto does not read the contract.'),
     ]
     const s = session(view, book, {
       rule: RULES.approvalThenOperation,

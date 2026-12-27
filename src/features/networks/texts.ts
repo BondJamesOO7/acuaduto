@@ -56,8 +56,8 @@ export const CAVEAT_TEXT: Record<CaveatCode, string> = {
   'recent-sample-only': T('It describes a short recent window, not a day or a long-run average.'),
   'counts-failed-transactions': T('Failed transactions are counted too.'),
   'current-period-incomplete': T('The latest period is still running, so its number is not final.'),
-  'definition-is-the-sources': T('The definition is the source\'s own and was not checked by Meridian.'),
-  'third-party-labels': T('Names and totals are labels published by DefiLlama. Meridian does not verify them.'),
+  'definition-is-the-sources': T('The definition is the source\'s own and was not checked by Acuaduto.'),
+  'third-party-labels': T('Names and totals are labels published by DefiLlama. Acuaduto does not verify them.'),
   'tvl-is-not-usage': T('Value locked says how much is held in applications, not how much they are used.'),
   'testnet-is-not-adoption': T('Test network activity is not adoption.'),
   'votes-excluded': T('Consensus vote transactions are left out.'),
@@ -89,7 +89,7 @@ export const FRESHNESS_HELP: Record<Freshness, string> = {
 export const BASIS_TEXT: Record<Basis, string> = { observed: T('Observed'), derived: T('Derived'), estimated: T('Estimated') }
 export const BASIS_HELP: Record<Basis, string> = {
   observed: T('A number the source reports.'),
-  derived: T('Computed by Meridian from numbers the source reports. The definition shows how.'),
+  derived: T('Computed by Acuaduto from numbers the source reports. The definition shows how.'),
   estimated: T('An estimate the source itself labels as one.'),
 }
 

@@ -8,7 +8,7 @@ import type { ActivityItem } from './wallet.js'
  * interpretation of those facts:
  *  - sent / received / self: derived from the from and to addresses of a transfer the indexer reports. Not a guess.
  *  - approval, bet, create-market: inferred ONLY from the exact method name the indexer decoded ("approve", "bet",
- *    "createMarket"). Meridian does not read the contract, so a contract that happens to use the same name is read the same way.
+ *    "createMarket"). Acuaduto does not read the contract, so a contract that happens to use the same name is read the same way.
  *  - contract-interaction: a call to a contract with any other (or no) decoded method. Nothing more is claimed.
  *  - unidentified: the row does not carry enough data to say anything.
  */
@@ -25,7 +25,7 @@ export interface Interpretation {
   method: string | null
 }
 
-/** Exact method names (case sensitive) that Meridian reads as a specific action. Everything else stays a plain contract interaction. */
+/** Exact method names (case sensitive) that Acuaduto reads as a specific action. Everything else stays a plain contract interaction. */
 export const METHOD_TYPES: Readonly<Record<string, ActivityType>> = {
   approve: 'approval',
   bet: 'bet',
