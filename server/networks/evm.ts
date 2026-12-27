@@ -26,6 +26,7 @@ const RPC: Record<string, string> = {
 const ALCHEMY_HOSTS: Record<string, string> = {
   base: 'base-mainnet.g.alchemy.com',
   ethereum: 'eth-mainnet.g.alchemy.com',
+  bnb: 'bnb-mainnet.g.alchemy.com',
 }
 
 /** Ethereum mainnet moved to Routescan: eth.blockscout.com began answering server requests with a bot challenge (verified 2026-12-23). */
@@ -89,7 +90,7 @@ export function createEvmReader(net: NetworkDef, deps: ReaderDeps): NetworkReade
   const routescan = net.sources.includes('routescan') ? new Caller([ROUTESCAN_HOST], deps, { concurrency: 1, minGapMs: 550 }) : null
 
   const alchemyHost = ALCHEMY_HOSTS[net.key]
-  const alchemyKey = deps.alchemyApiKeys?.[net.key as 'base' | 'ethereum']
+  const alchemyKey = deps.alchemyApiKeys?.[net.key as 'base' | 'ethereum' | 'bnb']
   const alchemy = alchemyHost && alchemyKey ? new Caller([alchemyHost], deps, { concurrency: 3 }) : null
   const alchemyUrl = alchemy && alchemyKey ? new URL(`https://${alchemyHost}/v2/${encodeURIComponent(alchemyKey)}`) : null
 

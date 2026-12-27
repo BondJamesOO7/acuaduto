@@ -24,35 +24,23 @@ const CSS = `
 @media (prefers-reduced-motion:reduce){.aq-letter{animation:none}}
 `
 
-/** Three tiers of arches, drawn once per layer of depth: the layers behind show the thickness of the stone. */
+/** Two calm tiers of arches, with a slight depth. */
 function Aqueduct() {
   const arch = (x: number, y: number, w: number, h: number) => `M${x} ${y + h}V${y + w / 2}a${w / 2} ${w / 2} 0 0 1 ${w} 0V${y + h}Z`
   const tier = (top: number, height: number, count: number, width: number) => {
-    const step = 576 / count
-    return `M0 ${top}H576V${top + height}H0Z` + Array.from({ length: count }, (_, i) => arch(i * step + (step - width) / 2, top + 7, width, height - 7)).join('')
+    const step = 600 / count
+    return `M0 ${top}H600V${top + height}H0Z` + Array.from({ length: count }, (_, i) => arch(i * step + (step - width) / 2, top + 8, width, height - 8)).join('')
   }
-  const tiers = [tier(30, 34, 18, 22), tier(70, 70, 9, 48), tier(148, 96, 6, 76)]
-  const ledges = 'M-4 24H580V32H-4ZM-4 63H580V72H-4ZM-4 139H580V150H-4ZM-6 242H582V252H-6Z'
+  const stone = tier(10, 40, 12, 24) + tier(56, 72, 6, 68)
+  const ledges = 'M0 5H600V11H0ZM0 49H600V57H0ZM0 127H600V132H0Z'
   return (
-    <svg viewBox="-8 0 608 264" className="block w-full drop-shadow-2xl" aria-hidden="true">
-      <defs>
-        <linearGradient id="aq-front" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#f4f0e6" />
-          <stop offset="1" stopColor="#c4bcaa" />
-        </linearGradient>
-      </defs>
-      <ellipse cx="300" cy="254" rx="300" ry="8" fill="#000" opacity=".25" />
-      {Array.from({ length: 9 }, (_, k) => 9 - k).map((depth) => (
-        <g key={depth} transform={`translate(${depth * 1.8} ${-depth * 1.4})`} fill={depth > 4 ? '#6f685a' : '#8a8273'}>
-          {tiers.map((d) => <path key={d} d={d} fillRule="evenodd" />)}
-          <path d={ledges} />
-        </g>
-      ))}
-      {tiers.map((d) => <path key={d} d={d} fillRule="evenodd" fill="url(#aq-front)" stroke="#9c9483" strokeWidth=".8" />)}
-      <path d={ledges} fill="#e7e1d3" stroke="#9c9483" strokeWidth=".8" />
-      <path d="M-4 24L12 11H596L580 24Z" fill="#d8d1c0" />
-      <path d="M2 21L13 13H590L579 21Z" fill="var(--water)" />
-      <path fill="none" stroke="#857d6d" strokeWidth=".7" opacity=".45" d="M14 80q34 10 42 40t30 34M176 152q20 26 50 24t36 40M330 74q-10 26 20 40t18 30M470 156q24 34 62 30t40 34" />
+    <svg viewBox="0 0 606 134" className="mx-auto block w-full max-w-2xl" aria-hidden="true">
+      <g transform="translate(5 -2)" fill="#7d776a" opacity=".55">
+        <path d={stone} fillRule="evenodd" />
+      </g>
+      <path d={stone} fillRule="evenodd" fill="#d6d0c1" />
+      <path d={ledges} fill="#e6e1d5" />
+      <path d="M0 1H600V5H0Z" fill="var(--water)" />
     </svg>
   )
 }

@@ -1127,4 +1127,11 @@ export const pt: Record<string, string> = {
   "Install app": "Instalar o app",
   "iPhone or iPad: tap Share, then \"Add to Home Screen\".": "iPhone ou iPad: toque em Compartilhar e depois em \"Adicionar à Tela de Início\".",
   "Android: open the browser menu, then \"Install app\" or \"Add to Home screen\".": "Android: abra o menu do navegador e toque em \"Instalar app\" ou \"Adicionar à tela inicial\".",
+  "All tokens are listed when the Alchemy key for this network is configured; otherwise only a short list of well-known tokens.": "Todos os tokens aparecem quando a chave da Alchemy desta rede está configurada; sem ela, só uma lista curta de tokens conhecidos.",
+  "No keyless source with history was found, and the explorers need a key.": "Nenhuma fonte de histórico sem chave foi encontrada, e os exploradores exigem uma chave.",
+  "Free app for your phone, no app store needed": "App grátis para o seu celular, sem precisar de loja",
+  "Install on iPhone": "Instalar no iPhone",
+  "Install on Android": "Instalar no Android",
+  "On your iPhone, open this site in Safari, tap Share, then \"Add to Home Screen\".": "No iPhone, abra este site no Safari, toque em Compartilhar e depois em \"Adicionar à Tela de Início\".",
+  "On your Android phone, open this site in Chrome, tap the menu, then \"Install app\" or \"Add to Home screen\".": "No Android, abra este site no Chrome, toque no menu e depois em \"Instalar app\" ou \"Adicionar à tela inicial\".",
 }

@@ -27,6 +27,7 @@ export function createNetworkRuntime(env: Record<string, string | undefined> = p
 
   const baseAlchemyKey = env.BASE_ALCHEMY_API_KEY?.trim()
   const ethereumAlchemyKey = env.ETHEREUM_ALCHEMY_API_KEY?.trim()
+  const bnbAlchemyKey = env.BNB_ALCHEMY_API_KEY?.trim()
 
   const runtimeService = service ?? createNetworkService({
     deps: {
@@ -34,6 +35,7 @@ export function createNetworkRuntime(env: Record<string, string | undefined> = p
       alchemyApiKeys: {
         ...(baseAlchemyKey ? { base: baseAlchemyKey } : {}),
         ...(ethereumAlchemyKey ? { ethereum: ethereumAlchemyKey } : {}),
+        ...(bnbAlchemyKey ? { bnb: bnbAlchemyKey } : {}),
       },
     },
   })

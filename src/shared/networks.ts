@@ -133,8 +133,8 @@ export const NETWORKS: readonly NetworkDef[] = [
     key: 'bnb', name: 'BNB Smart Chain', family: 'evm', environment: 'mainnet', nativeId: '56', scope: 'eip155:56', chainId: 56, symbol: 'BNB', decimals: 18,
     explorer: { name: 'BscScan', base: 'https://bscscan.com', addressPath: '/address/', txPath: '/tx/' },
     color: '#F0B90B', state: 'limited', sources: ['rpc-public'], verifiedAt: '2026-12-18',
-    blocker: 'Balance and a short list of well-known tokens can be read. No keyless source with history was found, and the explorers need a key.',
-    capabilities: { balance: { state: 'available', source: 'rpc-public' }, tokens: { state: 'limited', source: 'rpc-public', note: 'Only a short list of well-known tokens is checked. Other tokens are not seen.' }, activity: unavailable('No keyless indexer found.'), analysis: NO_ANALYSIS },
+    blocker: 'No keyless source with history was found, and the explorers need a key.',
+    capabilities: { balance: { state: 'available', source: 'rpc-public' }, tokens: { state: 'limited', source: 'rpc-public', note: 'All tokens are listed when the Alchemy key for this network is configured; otherwise only a short list of well-known tokens.' }, activity: unavailable('No keyless indexer found.'), analysis: NO_ANALYSIS },
   },
   {
     key: 'hyperevm', name: 'HyperEVM', family: 'evm', environment: 'mainnet', nativeId: '999', scope: 'eip155:999', chainId: 999, symbol: 'HYPE', decimals: 18,

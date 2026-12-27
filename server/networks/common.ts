@@ -11,7 +11,7 @@ export interface ReaderDeps {
   /** Spacing between calls to a source with a low keyless rate (tests set 0). */
   paceMs?: number
   /** Optional server-side Alchemy keys, scoped to the corresponding EVM mainnet. */
-  alchemyApiKeys?: Partial<Record<'base' | 'ethereum', string>>
+  alchemyApiKeys?: Partial<Record<'base' | 'ethereum' | 'bnb', string>>
 }
 /** Calls a fixed host with the shared safe fetch (https only, fixed hosts, no redirects, size and time caps, safe errors). */
 export class Caller {

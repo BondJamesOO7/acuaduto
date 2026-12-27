@@ -46,7 +46,7 @@ comes from the Base Sepolia RPC and from Blockscout's public API; no account or 
 
 All optional, listed with their purpose in `.env.example`. Public ones start with `VITE_`: `VITE_APP_NAME`,
 `VITE_RPC_URL_BASE_SEPOLIA`, `VITE_API_BASE_URL`. Server only: `BASE_SEPOLIA_RPC_URL`, `BLOCKSCOUT_ENABLED`,
-`BLOCKSCOUT_API_KEY`, `ALCHEMY_API_KEY` (optional, token discovery on Ethereum), `WALLET_RATE_LIMIT_PER_MINUTE`, `NETWORK_RATE_LIMIT_PER_MINUTE` (default 240, for the network and portfolio reads), `TRONGRID_API_KEY` (optional, a free key that lifts the TronGrid request limit; never exposed to the browser), `PROVIDER_TIMEOUT_MS`. The optional `AI_*` variables, `AI_GENERATIVE_ENABLED`, `AI_ACCESS_TOKEN`, `INTELLIGENCE_RATE_LIMIT_PER_MINUTE` and `ASK_RATE_LIMIT_PER_MINUTE` (`AI_PROVIDER`, `AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY` and limits) configure the
+`BLOCKSCOUT_API_KEY`, `BASE_ALCHEMY_API_KEY`, `ETHEREUM_ALCHEMY_API_KEY`, `BNB_ALCHEMY_API_KEY` (optional, full token lists on those networks), `WALLET_RATE_LIMIT_PER_MINUTE`, `NETWORK_RATE_LIMIT_PER_MINUTE` (default 240, for the network and portfolio reads), `TRONGRID_API_KEY` (optional, a free key that lifts the TronGrid request limit; never exposed to the browser), `PROVIDER_TIMEOUT_MS`. The optional `AI_*` variables, `AI_GENERATIVE_ENABLED`, `AI_ACCESS_TOKEN`, `INTELLIGENCE_RATE_LIMIT_PER_MINUTE` and `ASK_RATE_LIMIT_PER_MINUTE` (`AI_PROVIDER`, `AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY` and limits) configure the
 server side AI reasoning engine; without them it answers from fixed rules. `UPSTASH_*` is reserved and not read yet. Never commit a `.env` file.
 
 ## Structure
